@@ -126,10 +126,10 @@ pub fn display_deadband(prev_cents_cc: u64, raw_cents_cc: u64, deadband_cc: u64)
     if diff <= deadband_cc { prev_cents_cc } else { raw_cents_cc }
 }
 
-/// Fixed-capacity `dt`-invariant pitch stabilizer (0 heap allocations).
+/// Fixed-capacity `dt`-invariant pitch stabilizer (5-hop median + 1€ adaptive cents filter, 0 heap allocs).
 #[derive(Clone, Debug)]
 pub struct PitchSmoother {
-    ring: [f64; 11],
+    ring: [f64; 5],
     len: usize,
     head: usize,
     smoothed_hz: Option<f64>,
@@ -137,6 +137,7 @@ pub struct PitchSmoother {
     onset_accum_us: u64,
     pending_hz: Option<f64>,
     pending_accum_us: u64,
+    vel_ema_c_per_s: f64,
     last_delta_sign: i8,
     same_dir_us: u64,
     peg_turn_active: bool,
@@ -151,7 +152,7 @@ impl Default for PitchSmoother {
 impl PitchSmoother {
     pub const fn new() -> Self {
         Self {
-            ring: [0.0; 11],
+            ring: [0.0; 5],
             len: 0,
             head: 0,
             smoothed_hz: None,
@@ -159,6 +160,7 @@ impl PitchSmoother {
             onset_accum_us: 0,
             pending_hz: None,
             pending_accum_us: 0,
+            vel_ema_c_per_s: 0.0,
             last_delta_sign: 0,
             same_dir_us: 0,
             peg_turn_active: false,
@@ -196,7 +198,7 @@ impl PitchSmoother {
     }
 
     /// Push a new pitch observation with physical elapsed hop `dt_us` (microseconds),
-    /// frame `snr_db`, and `env_ratio = env_rms / peak_rms`.
+    /// real detector `confidence`, frame `snr_db`, and `env_ratio = env_rms / peak_rms`.
     pub fn push(
         &mut self,
         freq_hz: f64,
@@ -207,10 +209,14 @@ impl PitchSmoother {
         env_ratio: f32,
     ) -> Option<f64> {
         const ONSET_HOLD_US: u64 = 55_000;
-        const SWITCH_HOLD_US: u64 = 110_000;
+        const SWITCH_HOLD_US: u64 = 90_000;
+        const FC_MIN_HZ: f64 = 0.42;
+        const FC_MAX_HZ: f64 = 2.6;
+        const BETA_ONE_EURO: f64 = 0.025;
+        const FC_DERIV_HZ: f64 = 1.0;
         let dt_s = (dt_us as f64) * 1e-6;
-        let c_norm = ((confidence - 0.72) / 0.24).clamp(0.0, 1.0);
-        let snr_norm = ((snr_db - 10.0) / 14.0).clamp(0.0, 1.0);
+        let c_norm = ((confidence - 0.50) / 0.35).clamp(0.0, 1.0);
+        let snr_norm = ((snr_db - 6.0) / 16.0).clamp(0.0, 1.0);
         let meas_weight = c_norm * c_norm * snr_norm;
 
         if self.smoothed_hz.is_none() {
@@ -275,15 +281,15 @@ impl PitchSmoother {
         self.pending_hz = None;
         self.pending_accum_us = 0;
 
-        // Ring push (11 hops = 220 ms)
+        // Ring push (5 hops = 100 ms median outlier rejection guard)
         self.ring[self.head] = freq_hz;
-        self.head = (self.head + 1) % 11;
-        if self.len < 11 {
+        self.head = (self.head + 1) % 5;
+        if self.len < 5 {
             self.len += 1;
         }
 
-        // Fixed-stack insertion sort (0 heap alloc) for trimmed mean of middle 3-5
-        let mut sorted = [0.0_f64; 11];
+        // Fixed-stack insertion sort (0 heap alloc) for median pre-filter
+        let mut sorted = [0.0_f64; 5];
         sorted[..self.len].copy_from_slice(&self.ring[..self.len]);
         for i in 1..self.len {
             let key = sorted[i];
@@ -294,19 +300,15 @@ impl PitchSmoother {
             }
             sorted[j] = key;
         }
-        let robust = if self.len >= 9 {
-            let mid = self.len / 2;
-            (sorted[mid - 2] + sorted[mid - 1] + sorted[mid] + sorted[mid + 1] + sorted[mid + 2]) / 5.0
-        } else if self.len >= 5 {
-            let mid = self.len / 2;
-            (sorted[mid - 1] + sorted[mid] + sorted[mid + 1]) / 3.0
+        let robust = if self.len == 5 {
+            (sorted[1] + sorted[2] + sorted[3]) / 3.0
         } else {
             sorted[self.len / 2]
         };
 
         let diff_cents = 1200.0 * (robust / current.max(1.0)).log2();
         let abs_cents = diff_cents.abs();
-        if abs_cents > 1.2 {
+        if abs_cents > 1.0 {
             let sign = if diff_cents > 0.0 { 1 } else { -1 };
             if sign == self.last_delta_sign {
                 self.same_dir_us = self.same_dir_us.saturating_add(dt_us);
@@ -320,18 +322,17 @@ impl PitchSmoother {
 
         // Micro-deadband (< 0.40 cents) removes shimmer while preserving sub-0.5c convergence
         if abs_cents < 0.40 || meas_weight <= 0.0 {
+            self.vel_ema_c_per_s *= (-2.0 * std::f64::consts::PI * FC_DERIV_HZ * dt_s).exp();
             return Some(current);
         }
 
-        // Time-constant tau (seconds) -> exact dt-invariant alpha = 1 - exp(-dt / tau)
-        // Fast peg-turn tracking only fires while signal is strong (>= 0.40 * peak_rms).
-        // Once confirmed, hold peg_turn_active with hysteresis until the latest 3-hop median
-        // settles within 1.5c so tracking stays silky smooth (no staircase stutter).
+        // dt-invariant 1-Euro adaptive low-pass filter on cents velocity (Casiez et al. 2012):
+        // calm fc=1.2 Hz when holding near center, crisp up to fc=10 Hz during fast peg turns.
         let recent_hz = if self.len >= 3 {
             let mut r3 = [
-                self.ring[(self.head + 10) % 11],
-                self.ring[(self.head + 9) % 11],
-                self.ring[(self.head + 8) % 11],
+                self.ring[(self.head + 4) % 5],
+                self.ring[(self.head + 3) % 5],
+                self.ring[(self.head + 2) % 5],
             ];
             if r3[0] > r3[1] { r3.swap(0, 1); }
             if r3[1] > r3[2] { r3.swap(1, 2); }
@@ -348,15 +349,19 @@ impl PitchSmoother {
         } else if self.peg_turn_active && recent_diff_cents.abs() < 1.5 {
             self.peg_turn_active = false;
         }
-        let (target_diff_cents, tau_s) = if self.peg_turn_active {
-            (recent_diff_cents, 0.065)
-        } else if abs_cents < 3.5 {
-            (diff_cents, 0.300)
+        let inst_diff_cents = if self.peg_turn_active { recent_diff_cents } else { diff_cents };
+        let inst_vel = if dt_s > 1e-6 { inst_diff_cents.abs() / dt_s } else { 0.0 };
+        let alpha_d = 1.0 - (-2.0 * std::f64::consts::PI * FC_DERIV_HZ * dt_s).exp();
+        self.vel_ema_c_per_s += alpha_d * (inst_vel - self.vel_ema_c_per_s);
+        let fc = if self.peg_turn_active {
+            FC_MAX_HZ
         } else {
-            (diff_cents, 0.180)
+            let vel_excess = (self.vel_ema_c_per_s - 18.0).max(0.0);
+            let dir_boost = if self.same_dir_us >= 80_000 && env_ratio >= 0.40 { 1.35 } else { 0.0 };
+            (FC_MIN_HZ + BETA_ONE_EURO * vel_excess).max(dir_boost).clamp(FC_MIN_HZ, FC_MAX_HZ)
         };
-        let alpha = (1.0 - (-dt_s / tau_s).exp()) * meas_weight;
-        let next = current * 2.0_f64.powf((target_diff_cents * alpha) / 1200.0);
+        let alpha = (1.0 - (-2.0 * std::f64::consts::PI * fc * dt_s).exp()) * meas_weight;
+        let next = current * 2.0_f64.powf((inst_diff_cents * alpha) / 1200.0);
         self.smoothed_hz = Some(next);
         Some(next)
     }

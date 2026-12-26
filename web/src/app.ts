@@ -1567,7 +1567,7 @@ function renderTunerFrameDom(): void {
   const needleG = document.getElementById("tonus-gauge-needle-g");
   if (needleG) {
     needleG.style.transform = `rotate(${d.needleAngle.toFixed(2)}deg)`;
-    needleG.style.transition = d.hasPitch ? "transform 180ms cubic-bezier(0.25,0.8,0.35,1)" : "transform 420ms cubic-bezier(0.22,1,0.36,1)";
+    needleG.style.transition = d.hasPitch ? "transform 45ms linear" : "transform 420ms cubic-bezier(0.22,1,0.36,1)";
     needleG.setAttribute("opacity", d.hasPitch ? "1" : "0.32");
   }
   document.getElementById("tonus-gauge-needle-poly")?.setAttribute("fill", d.pitchCol);
@@ -2294,7 +2294,7 @@ function render(): void {
               <path d="${describeArc(arcCX, arcCY, arcR, -MAX_ANGLE, MAX_ANGLE)}" fill="none" stroke="var(--tonus-border-strong)" stroke-width="2" stroke-linecap="round"/>
               <path id="tonus-gauge-tol-arc" d="${describeArc(arcCX, arcCY, arcR, -tolAngle, tolAngle)}" fill="none" stroke="var(--tonus-accent-bright)" stroke-width="${inTune ? "6.5" : "4"}" stroke-linecap="round" opacity="${inTune ? "1" : "0.55"}" ${inTune ? 'filter="url(#tonusNeedleGlow)"' : ""}/>
               ${ticksSvg}
-              <g id="tonus-gauge-needle-g" style="transform-origin:${arcCX}px ${arcCY}px;transform:rotate(${needleAngle.toFixed(2)}deg);transition:${hasPitch ? "transform 180ms cubic-bezier(0.25,0.8,0.35,1)" : "transform 420ms cubic-bezier(0.22,1,0.36,1)"};" opacity="${hasPitch ? "1" : "0.32"}">
+              <g id="tonus-gauge-needle-g" style="transform-origin:${arcCX}px ${arcCY}px;transform:rotate(${needleAngle.toFixed(2)}deg);transition:${hasPitch ? "transform 45ms linear" : "transform 420ms cubic-bezier(0.22,1,0.36,1)"};" opacity="${hasPitch ? "1" : "0.32"}">
                 <polygon id="tonus-gauge-needle-poly" points="${arcCX - 2.8},${arcCY - 82} ${arcCX + 2.8},${arcCY - 82} ${arcCX + 0.7},${arcCY - arcR + 6} ${arcCX - 0.7},${arcCY - arcR + 6}" fill="${needleCol}" ${hasPitch ? 'filter="url(#tonusNeedleGlow)"' : ""}/>
                 <circle id="tonus-gauge-needle-dot" cx="${arcCX}" cy="${arcCY - arcR + 2}" r="${inTune ? "4.5" : "3.2"}" fill="${needleCol}"/>
               </g>

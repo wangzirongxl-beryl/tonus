@@ -252,7 +252,7 @@ def eval_tone_rows(
     total_locked = 0
     for r in rows:
         t = float(r["t_s"])
-        if t < start_s:
+        if t <= start_s:
             continue
         if end_s is not None and t > end_s:
             continue
@@ -323,12 +323,12 @@ def make_family_1_cases(td: Path) -> list[dict]:
     for idx, (cid, sr, inst, mat, midis, midi, b_val, is_sub_bass) in enumerate(specs):
         rng = random.Random(1000 + idx)
         f0 = midi_to_hz(midi)
-        sig = gen_pluck(sr, 1.5, f0, -18.0, b_inharm=b_val, decay_rate=0.6 if is_sub_bass else 0.9, rng=rng)
+        sig = gen_pluck(sr, 1.8, f0, -18.0, b_inharm=b_val, start_s=0.3, decay_rate=0.6 if is_sub_bass else 0.9, rng=rng)
         wav_path = td / f"{cid}.wav"
         write_wav_f32_or_pcm16(wav_path, sr, sig)
         cases.append({
             "id": cid, "family": 1, "wav": wav_path, "instrument": inst, "material": mat,
-            "custom_midis": midis, "f0": f0, "start_s": 0.0, "is_sub_bass": is_sub_bass,
+            "custom_midis": midis, "f0": f0, "start_s": 0.3, "is_sub_bass": is_sub_bass,
             "steady_offset_s": 0.35 if is_sub_bass else 0.25,
             "ttl_limit_ms": 220.0 if is_sub_bass else 110.0,
             "rmse_limit_c": 0.6,
@@ -390,12 +390,12 @@ def make_family_3_cases(td: Path) -> list[dict]:
     for idx, (cid, midi, harms, h1_off) in enumerate(specs):
         rng = random.Random(3000 + idx)
         f0 = midi_to_hz(midi)
-        sig = gen_pluck(sr, 1.5, f0, -18.0, harm_amps=harms, h1_cents_off=h1_off, decay_rate=0.7, rng=rng)
+        sig = gen_pluck(sr, 1.8, f0, -18.0, start_s=0.3, harm_amps=harms, h1_cents_off=h1_off, decay_rate=0.7, rng=rng)
         wav_path = td / f"{cid}.wav"
         write_wav_f32_or_pcm16(wav_path, sr, sig)
         cases.append({
             "id": cid, "family": 3, "wav": wav_path, "instrument": "guitar", "material": "steel",
-            "custom_midis": None, "f0": f0, "start_s": 0.0,
+            "custom_midis": None, "f0": f0, "start_s": 0.3,
             "steady_offset_s": 0.25, "ttl_limit_ms": 160.0, "rmse_limit_c": 1.0,
         })
     return cases
@@ -481,14 +481,16 @@ def make_family_5_cases(td: Path) -> list[dict]:
 def make_family_6_cases(td: Path) -> list[dict]:
     """Fast string switches (0.5 s steps E2->A2->D3->G3->B3->E4), +-20c smooth peg turn, hard B3->E2 jump."""
     sr = 48000
-    # 1. 6-string sequence (0.5 s each = 3.0 s)
+    # 1. 6-string sequence (0.3 s warmed mic pre-roll + 0.5 s each = 3.3 s)
     midis = [40, 45, 50, 55, 59, 64]
-    seq = [0.0] * (sr * 3)
+    pre_s = 0.3
+    pre_n = int(round(sr * pre_s))
+    seq = [0.0] * (pre_n + sr * 3)
     rng = random.Random(6001)
     for si, m in enumerate(midis):
         f0 = midi_to_hz(m)
         seg = gen_pluck(sr, 0.5, f0, -18.0, decay_rate=1.2, rng=rng)
-        off = si * (sr // 2)
+        off = pre_n + si * (sr // 2)
         seq[off:off + len(seg)] = seg
     w_seq = td / "f6_fast_switch_6str.wav"
     write_wav_f32_or_pcm16(w_seq, sr, seq)
@@ -522,7 +524,7 @@ def make_family_6_cases(td: Path) -> list[dict]:
     write_wav_f32_or_pcm16(w_jump, sr, jump)
 
     return [
-        {"id": "f6_fast_switch_6str", "family": 6, "kind": "seq", "wav": w_seq, "midis": midis},
+        {"id": "f6_fast_switch_6str", "family": 6, "kind": "seq", "wav": w_seq, "midis": midis, "pre_s": pre_s},
         {"id": "f6_peg_turn_a2", "family": 6, "kind": "peg", "wav": w_peg, "f0": f_a2, "settle_start_s": 1.0},
         {"id": "f6_hard_jump_b3_e2", "family": 6, "kind": "jump", "wav": w_jump, "f_from": midi_to_hz(59), "f_to": midi_to_hz(40), "jump_s": 0.8},
     ]
@@ -669,14 +671,15 @@ def main() -> int:
                 return res
             if fam == 6 and c["kind"] == "seq":
                 midis = c["midis"]
+                pre_s = float(c.get("pre_s", 0.0))
                 seg_results = []
                 wrong_pairings = 0
                 ttls = []
                 rmses = []
                 oct_errs = 0
                 for si, m in enumerate(midis):
-                    s0 = si * 0.5
-                    s1 = (si + 1) * 0.5
+                    s0 = pre_s + si * 0.5
+                    s1 = pre_s + (si + 1) * 0.5
                     f0 = midi_to_hz(m)
                     ev = eval_tone_rows(rows, f0, s0, steady_offset_s=0.22, end_s=s1)
                     if ev["first_lock_ms"] is not None:

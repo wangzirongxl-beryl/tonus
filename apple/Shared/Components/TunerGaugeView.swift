@@ -1025,7 +1025,7 @@ private struct ArcNeedleGaugeCanvas: View {
             .rotationEffect(.degrees(needleAngleDeg), anchor: UnitPoint(x: 0.5, y: 196.0 / 212.0))
             .animation(
                 hasSignal
-                    ? .timingCurve(0.22, 0.78, 0.30, 1.0, duration: 0.18)
+                    ? .easeOut(duration: 0.045)
                     : .timingCurve(0.22, 1.0, 0.36, 1.0, duration: 0.42),
                 value: needleAngleDeg
             )

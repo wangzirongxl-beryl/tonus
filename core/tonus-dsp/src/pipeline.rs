@@ -29,15 +29,33 @@ const BASS_RING_CAP: usize = 4096;
 const ANALYSIS_48K_CAP: usize = 8192;
 const CENTS_ZERO_OFFSET_CC: u64 = 50_000;
 const DISPLAY_DEADBAND_CC: u64 = 50;
+const PRO_DISPLAY_DEADBAND_CC: u64 = 35;
 const DIRECTION_EXIT_HYST_CC: u64 = 200;
+const ATTACK_SKIP_US: u64 = 55_000;
 const ONSET_STABILITY_HOLD_US: u64 = 55_000;
 const SWITCH_STABILITY_HOLD_US: u64 = 110_000;
 const LOCKED_RANGE_SWITCH_HOLD_US: u64 = 380_000;
 const DOWN_HARMONIC_SWITCH_HOLD_US: u64 = 480_000;
 const CHIME_UNLATCH_HOLD_US: u64 = 180_000;
 const AUTO_MATCH_SWITCH_HOLD_ONSET_US: u64 = 120_000;
-const IN_TUNE_ENTER_HOLD_US: u64 = 150_000;
 const GAUGE_LOCK_RANGE_CENTS: f64 = 230.0;
+
+#[inline]
+fn register_effective_tol_cc(base_tol_cc: u64, f0_hz: f64) -> u64 {
+    // Pro tight mode (<= ±2.0c) stays strictly flat across all strings.
+    if base_tol_cc <= 200 || f0_hz <= 1.0 || f0_hz >= 110.0 {
+        return base_tol_cc;
+    }
+    let base_c = (base_tol_cc as f64) * 0.01;
+    let oct_below_a2 = (110.0 / f0_hz).log2().max(0.0);
+    let eff_c = (base_c * (1.0 + 0.55 * oct_below_a2)).clamp(base_c, 8.0);
+    (eff_c * 100.0).round() as u64
+}
+
+#[inline]
+fn cycle_aware_enter_hold_us(target_hz: f64) -> u64 {
+    ((16.0 * 1_000_000.0 / target_hz.max(20.0)).round() as u64).clamp(120_000, 260_000)
+}
 const NEIGHBOR_CLEAR_BAND_CENTS: f64 = 65.0;
 const WRONG_STRING_MATCH_BAND_CENTS: f64 = 90.0;
 
@@ -1711,7 +1729,7 @@ impl TonusPipeline {
 
         // During chime blanking, keep L1/L2 warm so the ring drains cleanly without emitting stale actions.
         if is_blanked {
-            self.attack_skip_rem_us = attack_skip_update(self.attack_skip_rem_us, hop_dt_us, false, 55_000);
+            self.attack_skip_rem_us = attack_skip_update(self.attack_skip_rem_us, hop_dt_us, false, ATTACK_SKIP_US);
             self.commit_silent(SIGNAL_MUTED);
             self.last_gate_state = 2;
             self.last_reject_reason = 2;
@@ -1767,7 +1785,7 @@ impl TonusPipeline {
                 self.stability_accum_us = 0;
                 self.tracker.reset();
                 self.smoother.reset();
-                self.attack_skip_rem_us = attack_skip_update(self.attack_skip_rem_us, hop_dt_us, true, 55_000);
+                self.attack_skip_rem_us = attack_skip_update(self.attack_skip_rem_us, hop_dt_us, true, ATTACK_SKIP_US);
                 if !tentative_low_flux {
                     if self.cfg.manual_string_index >= 0 {
                         self.commit_silent(SIGNAL_WEAK);
@@ -1781,7 +1799,7 @@ impl TonusPipeline {
             }
         }
 
-        self.attack_skip_rem_us = attack_skip_update(self.attack_skip_rem_us, hop_dt_us, false, 55_000);
+        self.attack_skip_rem_us = attack_skip_update(self.attack_skip_rem_us, hop_dt_us, false, ATTACK_SKIP_US);
         if !self.tail_rearm_required && env_rms > self.peak_rms {
             self.peak_rms = env_rms;
         }
@@ -2443,7 +2461,8 @@ impl TonusPipeline {
                     if self.smoother.smoothed().is_none() {
                         self.smoother.seed(current);
                     }
-                    self.smoother.push(raw_hz, 0.96, hop_dt_us, 0, 28.0, env_ratio)
+                    let win_snr_db = (win.total_exc_db / (win.n_supported.max(1) as f64)).clamp(0.0, 35.0);
+                    self.smoother.push(raw_hz, conf, hop_dt_us, 0, win_snr_db, env_ratio)
                 }
             }
         };
@@ -2503,11 +2522,20 @@ impl TonusPipeline {
                     } else {
                         self.last_display_cents_signed_cc
                     };
-                    let disp_signed_cc = display_deadband(prev_signed_cc, raw_signed_cc, DISPLAY_DEADBAND_CC);
+                    let deadband_cc = if self.cfg.tolerance_centi_cents <= 200 {
+                        PRO_DISPLAY_DEADBAND_CC
+                    } else {
+                        DISPLAY_DEADBAND_CC
+                    };
+                    let disp_signed_cc = display_deadband(prev_signed_cc, raw_signed_cc, deadband_cc);
                     self.last_display_cents_signed_cc = disp_signed_cc;
                     let disp_cents = (disp_signed_cc as i64 - CENTS_ZERO_OFFSET_CC as i64) as f64 * 0.01;
                     let disp_abs_cc = disp_signed_cc.abs_diff(CENTS_ZERO_OFFSET_CC);
-                    let tol_cc = self.cfg.tolerance_centi_cents as u64;
+                    let tol_cc = register_effective_tol_cc(self.cfg.tolerance_centi_cents as u64, target_hz);
+                    let exit_hyst_cc = ((tol_cc as f64) * 0.45).round() as u64;
+                    let exit_hyst_cc = exit_hyst_cc.max(DIRECTION_EXIT_HYST_CC);
+                    let enter_hold_us = cycle_aware_enter_hold_us(target_hz);
+                    let chime_hold_us = 250_000_u64.max(enter_hold_us.saturating_add(80_000));
 
                     let dir = if self.confirmed_in_tune && matched_idx == self.last_matched_idx {
                         let next_dir = direction_hysteresis(
@@ -2515,7 +2543,7 @@ impl TonusPipeline {
                             disp_abs_cc,
                             disp_cents > 0.0,
                             tol_cc,
-                            DIRECTION_EXIT_HYST_CC,
+                            exit_hyst_cc,
                         );
                         if next_dir == 3 {
                             self.in_tune_accum_us = self.in_tune_accum_us.saturating_add(hop_dt_us);
@@ -2533,7 +2561,7 @@ impl TonusPipeline {
                     } else if disp_abs_cc <= tol_cc {
                         self.out_of_tune_accum_us = 0;
                         self.in_tune_accum_us = self.in_tune_accum_us.saturating_add(hop_dt_us);
-                        if self.in_tune_accum_us >= IN_TUNE_ENTER_HOLD_US {
+                        if self.in_tune_accum_us >= enter_hold_us {
                             self.confirmed_in_tune = true;
                             3
                         } else {
@@ -2542,7 +2570,7 @@ impl TonusPipeline {
                     } else {
                         self.confirmed_in_tune = false;
                         self.in_tune_accum_us = 0;
-                        if disp_abs_cc > tol_cc.saturating_add(DIRECTION_EXIT_HYST_CC) {
+                        if disp_abs_cc > tol_cc.saturating_add(exit_hyst_cc) {
                             self.out_of_tune_accum_us = self.out_of_tune_accum_us.saturating_add(hop_dt_us);
                             if self.out_of_tune_accum_us >= CHIME_UNLATCH_HOLD_US {
                                 self.set_string_chimed(matched_idx, false);
@@ -2584,7 +2612,7 @@ impl TonusPipeline {
                         && chime_should_fire(
                             true,
                             self.in_tune_accum_us,
-                            250_000,
+                            chime_hold_us,
                             self.is_string_chimed(matched_idx),
                             self.chime_cooldown_rem_us,
                         )
@@ -3044,6 +3072,24 @@ mod tests {
             }
         }
         assert!(saw_wrong, "expected SIGNAL_WRONG_STRING prompt");
+    }
+
+    #[test]
+    fn register_tol_and_cycle_hold_match_plan_spec() {
+        // Pro tight mode (<= 2.0c) stays strictly flat across all registers.
+        assert_eq!(register_effective_tol_cc(200, 27.5), 200);
+        assert_eq!(register_effective_tol_cc(100, 41.2), 100);
+        // Standard 4.0c anchors A2..E5 at 4.0c exact and widens gently below A2 up to 8.0c.
+        assert_eq!(register_effective_tol_cc(400, 659.25), 400);
+        assert_eq!(register_effective_tol_cc(400, 110.0), 400);
+        assert!((register_effective_tol_cc(400, 82.407) as i64 - 492).abs() <= 2);
+        assert!((register_effective_tol_cc(400, 41.203) as i64 - 712).abs() <= 2);
+        assert_eq!(register_effective_tol_cc(400, 27.5), 800);
+        // Cycle-aware enter hold bounded to [120 ms, 260 ms].
+        assert_eq!(cycle_aware_enter_hold_us(329.63), 120_000);
+        assert!((cycle_aware_enter_hold_us(110.0) as i64 - 145_455).abs() <= 10);
+        assert!((cycle_aware_enter_hold_us(82.407) as i64 - 194_158).abs() <= 10);
+        assert_eq!(cycle_aware_enter_hold_us(27.5), 260_000);
     }
 
     #[test]
