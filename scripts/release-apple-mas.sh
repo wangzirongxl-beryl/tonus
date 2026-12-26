@@ -19,6 +19,7 @@ set -euo pipefail
 #   --platform <p>       macos | ios | both (default: both)
 #   --output <dir>       Output directory (default: dist/apple-mas)
 #   --archive-only       Stop after creating & verifying .xcarchive(s) (preserves existing exports)
+#   --upload             Upload via xcodebuild -exportArchive with destination=upload
 #   --unsigned           Unsigned .xcarchive dry-run (implies --archive-only, preserves existing exports)
 #   -h, --help           Show this help
 
@@ -29,10 +30,11 @@ BUILD_NUMBER="1"
 PLATFORM="both"
 OUT_DIR="$ROOT_DIR/dist/apple-mas"
 ARCHIVE_ONLY=0
+UPLOAD=0
 UNSIGNED=0
 
 usage() {
-  sed -n '3,24p' "$0" | sed 's/^# \{0,1\}//' >&2
+  sed -n '3,25p' "$0" | sed 's/^# \{0,1\}//' >&2
   exit "${1:-2}"
 }
 
@@ -44,7 +46,8 @@ while [[ $# -gt 0 ]]; do
     --platform) PLATFORM="${2:?Missing value for --platform}"; shift 2 ;;
     --output) OUT_DIR="${2:?Missing value for --output}"; shift 2 ;;
     --archive-only) ARCHIVE_ONLY=1; shift ;;
-    --unsigned) UNSIGNED=1; ARCHIVE_ONLY=1; shift ;;
+    --upload) UPLOAD=1; shift ;;
+    --unsigned) UNSIGNED=1; ARCHIVE_ONLY=1; UPLOAD=0; shift ;;
     -h|--help) usage 0 ;;
     *) echo "Unknown option: $1" >&2; usage 2 ;;
   esac
@@ -98,15 +101,32 @@ PY
 assert_no_network_entitlements() {
   local json="$1"
   local label="$2"
-  python3 - "$json" "$label" <<'PY'
+  local require_sandbox="$3"
+  python3 - "$json" "$label" "$require_sandbox" <<'PY'
 import json, sys
 data = json.loads(sys.argv[1])
 label = sys.argv[2]
+require_sandbox = sys.argv[3] == "1"
 net_keys = sorted(k for k in data.keys() if k.startswith("com.apple.security.network.") and data[k])
 if net_keys:
     sys.stderr.write(f"FAIL: {label} entitlements contain forbidden network keys: {net_keys}\n")
     sys.exit(1)
+if require_sandbox:
+    for req in ("com.apple.security.app-sandbox", "com.apple.security.device.audio-input"):
+        if data.get(req) is not True:
+            sys.stderr.write(f"FAIL: {label} missing required entitlement {req}=true\n")
+            sys.exit(1)
 PY
+}
+
+prepare_export_options() {
+  local src="$1"
+  local dst="$2"
+  cp "$src" "$dst"
+  /usr/libexec/PlistBuddy -c "Set :teamID $TEAM_ID" "$dst"
+  if [[ "$UPLOAD" -eq 1 ]]; then
+    /usr/libexec/PlistBuddy -c "Set :destination upload" "$dst"
+  fi
 }
 
 verify_macos_mas() {
@@ -137,16 +157,17 @@ verify_macos_mas() {
   assert_no_su_keys "$plist" "macOS MAS" "1"
 
   if [[ "$UNSIGNED" -eq 0 ]]; then
+    codesign --verify --deep --strict "$app"
     local ent_xml ent_json
     ent_xml="$(codesign -d --entitlements :- "$app")"
     ent_json="$(printf '%s' "$ent_xml" | plutil -convert json -o - -)"
-    assert_no_network_entitlements "$ent_json" "macOS MAS (signed)"
+    assert_no_network_entitlements "$ent_json" "macOS MAS (signed)" "1"
   else
     local src_ent_json
     src_ent_json="$(plutil -convert json -o - "$ROOT_DIR/apple/macOS/Tonus.entitlements")"
-    assert_no_network_entitlements "$src_ent_json" "macOS MAS (unsigned source entitlements)"
+    assert_no_network_entitlements "$src_ent_json" "macOS MAS (unsigned source entitlements)" "1"
   fi
-  echo "OK: macOS MAS verified (no Sparkle framework/symbols, no SU* keys, no com.apple.security.network.* entitlements, Music category + PrivacyInfo present)"
+  echo "OK: macOS MAS verified (no Sparkle framework/symbols, no SU* keys, app-sandbox + audio-input present, no com.apple.security.network.* entitlements, Music category + PrivacyInfo present)"
 }
 
 verify_ios_mas() {
@@ -162,7 +183,10 @@ verify_ios_mas() {
     exit 1
   fi
   assert_no_su_keys "$plist" "iOS MAS" "0"
-  echo "OK: iOS MAS verified (no Sparkle framework, no SU* keys, PrivacyInfo present)"
+  if [[ "$UNSIGNED" -eq 0 ]]; then
+    codesign --verify --deep --strict "$app"
+  fi
+  echo "OK: iOS MAS verified (no Sparkle framework, no SU* keys, PrivacyInfo present$(if [[ "$UNSIGNED" -eq 0 ]]; then echo ", signature strict-valid"; fi))"
 }
 
 if [[ "$PLATFORM" == "macos" || "$PLATFORM" == "both" ]]; then
@@ -183,18 +207,22 @@ if [[ "$PLATFORM" == "macos" || "$PLATFORM" == "both" ]]; then
   if [[ "$UNSIGNED" -eq 1 ]]; then
     mac_args+=(CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO)
   else
-    mac_args+=(DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic 'CODE_SIGN_IDENTITY=' -allowProvisioningUpdates)
+    mac_args+=(DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic -allowProvisioningUpdates)
   fi
   echo "==> [3/3] Archiving Mac App Store (TonusAppStore)..."
   xcodebuild "${mac_args[@]}"
   verify_macos_mas "$MAC_ARCHIVE/Products/Applications/Tonus.app"
   if [[ "$ARCHIVE_ONLY" -eq 0 ]]; then
     rm -rf "$MAC_EXPORT"
-    xcodebuild -exportArchive \
+    MAC_OPTS="$OUT_DIR/.ExportOptions-macOS.plist"
+    prepare_export_options "$ROOT_DIR/apple/macOS/ExportOptions-AppStore.plist" "$MAC_OPTS"
+    # Put /usr/bin first so Apple openrsync never spawns Homebrew rsync as --server during IPA/PKG packaging.
+    PATH="/usr/bin:/bin:/usr/sbin:/sbin:$PATH" xcodebuild -exportArchive \
       -archivePath "$MAC_ARCHIVE" \
-      -exportOptionsPlist "$ROOT_DIR/apple/macOS/ExportOptions-AppStore.plist" \
+      -exportOptionsPlist "$MAC_OPTS" \
       -exportPath "$MAC_EXPORT" \
       -allowProvisioningUpdates
+    rm -f "$MAC_OPTS"
   fi
 fi
 
@@ -216,18 +244,22 @@ if [[ "$PLATFORM" == "ios" || "$PLATFORM" == "both" ]]; then
   if [[ "$UNSIGNED" -eq 1 ]]; then
     ios_args+=(CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO)
   else
-    ios_args+=(DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic 'CODE_SIGN_IDENTITY=' -allowProvisioningUpdates)
+    ios_args+=(DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic -allowProvisioningUpdates)
   fi
   echo "==> [3/3] Archiving iOS/iPadOS App Store (TonusIOS)..."
   xcodebuild "${ios_args[@]}"
   verify_ios_mas "$IOS_ARCHIVE/Products/Applications/Tonus.app"
   if [[ "$ARCHIVE_ONLY" -eq 0 ]]; then
     rm -rf "$IOS_EXPORT"
-    xcodebuild -exportArchive \
+    IOS_OPTS="$OUT_DIR/.ExportOptions-iOS.plist"
+    prepare_export_options "$ROOT_DIR/apple/iOS/ExportOptions-AppStore.plist" "$IOS_OPTS"
+    # Put /usr/bin first so Apple openrsync never spawns Homebrew rsync as --server during IPA/PKG packaging.
+    PATH="/usr/bin:/bin:/usr/sbin:/sbin:$PATH" xcodebuild -exportArchive \
       -archivePath "$IOS_ARCHIVE" \
-      -exportOptionsPlist "$ROOT_DIR/apple/iOS/ExportOptions-AppStore.plist" \
+      -exportOptionsPlist "$IOS_OPTS" \
       -exportPath "$IOS_EXPORT" \
       -allowProvisioningUpdates
+    rm -f "$IOS_OPTS"
   fi
 fi
 
