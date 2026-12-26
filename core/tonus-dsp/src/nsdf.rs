@@ -7,11 +7,13 @@
 use std::f64::consts::PI;
 
 /// Pre-allocated FFT-NSDF detector for a fixed power-of-two window size `n`.
+/// Uses a packed `fft_n / 2` complex FFT for purely real signals (zero alloc, >2x faster than complex N-pt).
 pub struct NsdfDetector {
     n: usize,
     fft_n: usize,
     re: Vec<f64>,
     im: Vec<f64>,
+    pwr: Vec<f64>,
     bit_rev: Vec<usize>,
     tw_re: Vec<f64>,
     tw_im: Vec<f64>,
@@ -24,14 +26,15 @@ impl NsdfDetector {
     pub fn new(window_size: usize) -> Self {
         assert!(window_size.is_power_of_two() && window_size >= 256);
         let fft_n = window_size * 2;
-        let bits = fft_n.trailing_zeros();
-        let mut bit_rev = vec![0usize; fft_n];
+        let half_n = fft_n / 2;
+        let bits = half_n.trailing_zeros();
+        let mut bit_rev = vec![0usize; half_n];
         for (i, slot) in bit_rev.iter_mut().enumerate() {
             *slot = i.reverse_bits() >> (usize::BITS - bits);
         }
-        let mut tw_re = Vec::with_capacity(fft_n / 2);
-        let mut tw_im = Vec::with_capacity(fft_n / 2);
-        for k in 0..(fft_n / 2) {
+        let mut tw_re = Vec::with_capacity(half_n);
+        let mut tw_im = Vec::with_capacity(half_n);
+        for k in 0..half_n {
             let angle = -2.0 * PI * (k as f64) / (fft_n as f64);
             tw_re.push(angle.cos());
             tw_im.push(angle.sin());
@@ -39,8 +42,9 @@ impl NsdfDetector {
         Self {
             n: window_size,
             fft_n,
-            re: vec![0.0; fft_n],
-            im: vec![0.0; fft_n],
+            re: vec![0.0; half_n],
+            im: vec![0.0; half_n],
+            pwr: vec![0.0; half_n + 1],
             bit_rev,
             tw_re,
             tw_im,
@@ -55,45 +59,131 @@ impl NsdfDetector {
         self.n
     }
 
+    /// In-place radix-2 complex FFT over `m = fft_n / 2` elements reusing full-`fft_n` twiddles (`step = fft_n / len`).
     #[inline]
-    fn fft_in_place(&mut self, inverse: bool) {
-        let n = self.fft_n;
-        for i in 0..n {
-            let j = self.bit_rev[i];
+    fn fft_half_in_place(&mut self, inverse: bool) {
+        let m = self.fft_n / 2;
+        let re = &mut self.re[..m];
+        let im = &mut self.im[..m];
+        let bit_rev = &self.bit_rev[..m];
+        for i in 0..m {
+            let j = bit_rev[i];
             if i < j {
-                self.re.swap(i, j);
-                self.im.swap(i, j);
+                re.swap(i, j);
+                im.swap(i, j);
             }
         }
+        let tw_re = &self.tw_re;
+        let tw_im = &self.tw_im;
         let mut len = 2usize;
-        while len <= n {
+        while len <= m {
             let half = len / 2;
-            let step = n / len;
+            let step = self.fft_n / len;
             let mut start = 0usize;
-            while start < n {
+            while start < m {
+                let mut tw_idx = 0usize;
                 for k in 0..half {
-                    let tw_idx = k * step;
-                    let wr = self.tw_re[tw_idx];
-                    let wi = if inverse { -self.tw_im[tw_idx] } else { self.tw_im[tw_idx] };
+                    let wr = tw_re[tw_idx];
+                    let wi = if inverse { -tw_im[tw_idx] } else { tw_im[tw_idx] };
                     let a = start + k;
                     let b = a + half;
-                    let tr = wr * self.re[b] - wi * self.im[b];
-                    let ti = wr * self.im[b] + wi * self.re[b];
-                    self.re[b] = self.re[a] - tr;
-                    self.im[b] = self.im[a] - ti;
-                    self.re[a] += tr;
-                    self.im[a] += ti;
+                    let rb = re[b];
+                    let ib = im[b];
+                    let tr = wr * rb - wi * ib;
+                    let ti = wr * ib + wi * rb;
+                    let ra = re[a];
+                    let ia = im[a];
+                    re[b] = ra - tr;
+                    im[b] = ia - ti;
+                    re[a] = ra + tr;
+                    im[a] = ia + ti;
+                    tw_idx += step;
                 }
                 start += len;
             }
             len <<= 1;
         }
         if inverse {
-            let inv_n = 1.0 / (n as f64);
-            for i in 0..n {
-                self.re[i] *= inv_n;
-                self.im[i] *= inv_n;
+            let inv_m = 1.0 / (m as f64);
+            for i in 0..m {
+                re[i] *= inv_m;
+                im[i] *= inv_m;
             }
+        }
+    }
+
+    /// Compute real autocorrelation `acf[0..n]` using packed `fft_n / 2` forward+inverse real FFT.
+    #[inline]
+    fn compute_real_acf(&mut self, win: &[f32]) {
+        let n = self.n;
+        let m = self.fft_n / 2;
+        let half_pairs = n / 2;
+        for i in 0..half_pairs {
+            self.re[i] = win[2 * i] as f64;
+            self.im[i] = win[2 * i + 1] as f64;
+        }
+        for i in half_pairs..m {
+            self.re[i] = 0.0;
+            self.im[i] = 0.0;
+        }
+        self.fft_half_in_place(false);
+
+        let r0 = self.re[0];
+        let i0 = self.im[0];
+        let dc = r0 + i0;
+        let nyq = r0 - i0;
+        self.pwr[0] = dc * dc;
+        self.pwr[m] = nyq * nyq;
+        let q = m / 2;
+        for k in 1..q {
+            let mk = m - k;
+            let r1 = self.re[k];
+            let i1 = self.im[k];
+            let r2 = self.re[mk];
+            let i2 = self.im[mk];
+            let ur = 0.5 * (r1 + r2);
+            let ui = 0.5 * (i1 - i2);
+            let vr = 0.5 * (i1 + i2);
+            let vi = -0.5 * (r1 - r2);
+            let wr = self.tw_re[k];
+            let wi = self.tw_im[k];
+            let tr = wr * vr - wi * vi;
+            let ti = wr * vi + wi * vr;
+            let xkr = ur + tr;
+            let xki = ui + ti;
+            let xmr = ur - tr;
+            let xmi = -(ui - ti);
+            self.pwr[k] = xkr * xkr + xki * xki;
+            self.pwr[mk] = xmr * xmr + xmi * xmi;
+        }
+        let rq = self.re[q];
+        let iq = self.im[q];
+        self.pwr[q] = rq * rq + iq * iq;
+
+        // Pack purely real even power spectrum back for m-pt inverse FFT (0.5 / m = 1 / fft_n).
+        self.re[0] = 0.5 * (self.pwr[0] + self.pwr[m]);
+        self.im[0] = 0.5 * (self.pwr[0] - self.pwr[m]);
+        for k in 1..q {
+            let mk = m - k;
+            let pk = self.pwr[k];
+            let pm = self.pwr[mk];
+            let u = 0.5 * (pk + pm);
+            let d = 0.5 * (pk - pm);
+            let wr = self.tw_re[k];
+            let wi = self.tw_im[k];
+            let im_val = wr * d;
+            self.re[k] = u + wi * d;
+            self.im[k] = im_val;
+            self.re[mk] = u - wi * d;
+            self.im[mk] = im_val;
+        }
+        self.re[q] = self.pwr[q];
+        self.im[q] = 0.0;
+
+        self.fft_half_in_place(true);
+        for i in 0..half_pairs {
+            self.acf[2 * i] = self.re[i];
+            self.acf[2 * i + 1] = self.im[i];
         }
     }
 
@@ -129,29 +219,8 @@ impl NsdfDetector {
         let offset = window.len() - n;
         let win = &window[offset..];
 
-        // Zero-pad into FFT buffer
-        for i in 0..n {
-            self.re[i] = win[i] as f64;
-            self.im[i] = 0.0;
-        }
-        for i in n..self.fft_n {
-            self.re[i] = 0.0;
-            self.im[i] = 0.0;
-        }
-
-        // Autocorrelation via FFT -> |X|^2 -> IFFT
-        self.fft_in_place(false);
-        for i in 0..self.fft_n {
-            let r = self.re[i];
-            let im = self.im[i];
-            self.re[i] = r * r + im * im;
-            self.im[i] = 0.0;
-        }
-        self.fft_in_place(true);
-
-        for tau in 0..n {
-            self.acf[tau] = self.re[tau];
-        }
+        // Real autocorrelation via packed fft_n/2 FFT -> |X|^2 -> IFFT
+        self.compute_real_acf(win);
 
         // McLeod normalizing term m(tau) = sum(x_i^2, i=0..n-tau-1) + sum(x_{i+tau}^2, i=0..n-tau-1)
         let mut total_energy = 0.0_f64;
@@ -319,24 +388,63 @@ impl NsdfDetector {
     }
 
     /// Compute zero-padded Hann-windowed one-sided power spectral density into `out_psd`
-    /// reusing this detector's pre-allocated FFT buffers. Zero heap allocations.
+    /// using packed `fft_n / 2` real FFT (0 heap allocations).
     pub(crate) fn compute_hann_psd(&mut self, window: &[f32], hann: &[f64], norm: f64, out_psd: &mut [f64]) {
         // Allow zero-padded windows larger than `self.n` (e.g. 3072-sample bass window in 4096-pt FFT).
         let n = window.len().min(hann.len()).min(self.fft_n);
-        for i in 0..n {
-            self.re[i] = (window[i] as f64) * hann[i];
-            self.im[i] = 0.0;
+        let m = self.fft_n / 2;
+        let full_pairs = n / 2;
+        for i in 0..full_pairs {
+            self.re[i] = (window[2 * i] as f64) * hann[2 * i];
+            self.im[i] = (window[2 * i + 1] as f64) * hann[2 * i + 1];
         }
-        for i in n..self.fft_n {
+        let mut start = full_pairs;
+        if n & 1 == 1 {
+            self.re[full_pairs] = (window[n - 1] as f64) * hann[n - 1];
+            self.im[full_pairs] = 0.0;
+            start = full_pairs + 1;
+        }
+        for i in start..m {
             self.re[i] = 0.0;
             self.im[i] = 0.0;
         }
-        self.fft_in_place(false);
-        let bins = out_psd.len().min(self.fft_n / 2);
-        for k in 0..bins {
-            let r = self.re[k];
-            let im = self.im[k];
-            out_psd[k] = (r * r + im * im) * norm;
+        self.fft_half_in_place(false);
+
+        let bins = out_psd.len().min(m);
+        if bins > 0 {
+            let dc = self.re[0] + self.im[0];
+            out_psd[0] = dc * dc * norm;
+        }
+        let q = m / 2;
+        for k in 1..q {
+            let mk = m - k;
+            let r1 = self.re[k];
+            let i1 = self.im[k];
+            let r2 = self.re[mk];
+            let i2 = self.im[mk];
+            let ur = 0.5 * (r1 + r2);
+            let ui = 0.5 * (i1 - i2);
+            let vr = 0.5 * (i1 + i2);
+            let vi = -0.5 * (r1 - r2);
+            let wr = self.tw_re[k];
+            let wi = self.tw_im[k];
+            let tr = wr * vr - wi * vi;
+            let ti = wr * vi + wi * vr;
+            if k < bins {
+                let xkr = ur + tr;
+                let xki = ui + ti;
+                out_psd[k] = (xkr * xkr + xki * xki) * norm;
+            }
+            if mk < bins {
+                let xmr = ur - tr;
+                let xmi = -(ui - ti);
+                out_psd[mk] = (xmr * xmr + xmi * xmi) * norm;
+            }
+        }
+        if q < bins {
+            let rq = self.re[q];
+            let iq = self.im[q];
+            out_psd[q] = (rq * rq + iq * iq) * norm;
         }
         for slot in &mut out_psd[bins..] {
             *slot = 0.0;
@@ -361,25 +469,7 @@ impl NsdfDetector {
         let offset = window.len() - n;
         let win = &window[offset..];
 
-        for i in 0..n {
-            self.re[i] = win[i] as f64;
-            self.im[i] = 0.0;
-        }
-        for i in n..self.fft_n {
-            self.re[i] = 0.0;
-            self.im[i] = 0.0;
-        }
-        self.fft_in_place(false);
-        for i in 0..self.fft_n {
-            let r = self.re[i];
-            let im = self.im[i];
-            self.re[i] = r * r + im * im;
-            self.im[i] = 0.0;
-        }
-        self.fft_in_place(true);
-        for tau in 0..n {
-            self.acf[tau] = self.re[tau];
-        }
+        self.compute_real_acf(win);
 
         let mut total_energy = 0.0_f64;
         for &x in win {
@@ -474,5 +564,45 @@ impl NsdfDetector {
             }
         }
         count
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn packed_real_fft_matches_direct_acf_and_dft() {
+        let n = 256usize;
+        let mut det = NsdfDetector::new(n);
+        let mut win = vec![0.0_f32; n];
+        let mut hann = vec![0.0_f64; n];
+        for i in 0..n {
+            win[i] = ((i as f64 * 0.13).sin() + 0.5 * (i as f64 * 0.37).cos()) as f32;
+            hann[i] = 0.5 * (1.0 - (2.0 * PI * i as f64 / (n - 1) as f64).cos());
+        }
+        det.compute_real_acf(&win);
+        for lag in [0usize, 1, 2, 7, 19, 64, 127, 255] {
+            let mut exact = 0.0_f64;
+            for i in 0..(n - lag) {
+                exact += (win[i] as f64) * (win[i + lag] as f64);
+            }
+            assert!((det.acf[lag] - exact).abs() < 1e-9, "acf lag={lag}: got {} want {exact}", det.acf[lag]);
+        }
+        let mut psd = vec![0.0_f64; n];
+        det.compute_hann_psd(&win, &hann, 1.0, &mut psd);
+        let fft_n = n * 2;
+        for k in [0usize, 1, 5, 63, 128, 255] {
+            let mut re = 0.0_f64;
+            let mut im = 0.0_f64;
+            for i in 0..n {
+                let ang = -2.0 * PI * (k * i) as f64 / fft_n as f64;
+                let s = (win[i] as f64) * hann[i];
+                re += s * ang.cos();
+                im += s * ang.sin();
+            }
+            let exact = re * re + im * im;
+            assert!((psd[k] - exact).abs() < 1e-7, "psd k={k}: got {} want {exact}", psd[k]);
+        }
     }
 }

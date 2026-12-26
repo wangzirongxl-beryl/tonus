@@ -103,14 +103,8 @@ pub struct AcousticProfile {
     pub max_freq_hz: f64,
     pub high_pass_hz: f64,
     pub low_pass_hz: f64,
-    pub clarity_threshold: f64,
-    pub comb_ratio_threshold: f64,
-    pub odd_thresh_bps: u64,
-    pub attack_ratio: f32,
-    pub attack_skip_us: u64,
     pub decay_tail_ratio_bps: u64,
     pub decay_hold_us: u64,
-    pub check_sub_octave: bool,
     pub use_bass_band: bool,
 }
 
@@ -121,14 +115,8 @@ pub fn acoustic_profile(instrument: u8, string_material: u8) -> AcousticProfile 
             max_freq_hz: 320.0,
             high_pass_hz: 22.0,
             low_pass_hz: 480.0,
-            clarity_threshold: 0.72,
-            comb_ratio_threshold: 5.5,
-            odd_thresh_bps: 150,
-            attack_ratio: 1.7,
-            attack_skip_us: 80_000,
             decay_tail_ratio_bps: 1100,
             decay_hold_us: 1_500_000,
-            check_sub_octave: true,
             use_bass_band: true,
         },
         2 => AcousticProfile { // ukulele (incl. Low-G G3 = 196 Hz flat tracking)
@@ -136,14 +124,8 @@ pub fn acoustic_profile(instrument: u8, string_material: u8) -> AcousticProfile 
             max_freq_hz: 980.0,
             high_pass_hz: 120.0,
             low_pass_hz: 1350.0,
-            clarity_threshold: 0.74,
-            comb_ratio_threshold: 7.0,
-            odd_thresh_bps: 2000,
-            attack_ratio: 1.7,
-            attack_skip_us: 45_000,
             decay_tail_ratio_bps: 1100,
             decay_hold_us: 1_500_000,
-            check_sub_octave: false,
             use_bass_band: false,
         },
         3 => AcousticProfile { // chromatic
@@ -151,14 +133,8 @@ pub fn acoustic_profile(instrument: u8, string_material: u8) -> AcousticProfile 
             max_freq_hz: 1200.0,
             high_pass_hz: 22.0,
             low_pass_hz: 1600.0,
-            clarity_threshold: 0.72,
-            comb_ratio_threshold: 3.0,
-            odd_thresh_bps: 1600,
-            attack_ratio: 1.7,
-            attack_skip_us: 55_000,
             decay_tail_ratio_bps: 1100,
             decay_hold_us: 1_500_000,
-            check_sub_octave: true,
             use_bass_band: false,
         },
         _ if string_material == 1 => AcousticProfile { // nylon guitar
@@ -166,14 +142,8 @@ pub fn acoustic_profile(instrument: u8, string_material: u8) -> AcousticProfile 
             max_freq_hz: 760.0,
             high_pass_hz: 44.0,
             low_pass_hz: 820.0,
-            clarity_threshold: 0.73,
-            comb_ratio_threshold: 6.5,
-            odd_thresh_bps: 2000,
-            attack_ratio: 1.7,
-            attack_skip_us: 55_000,
             decay_tail_ratio_bps: 1100,
             decay_hold_us: 1_500_000,
-            check_sub_octave: true,
             use_bass_band: false,
         },
         _ => AcousticProfile { // steel guitar (incl. 7/8-string down to F#1 = 46.25 Hz)
@@ -181,14 +151,8 @@ pub fn acoustic_profile(instrument: u8, string_material: u8) -> AcousticProfile 
             max_freq_hz: 780.0,
             high_pass_hz: 36.0,
             low_pass_hz: 1100.0,
-            clarity_threshold: 0.76,
-            comb_ratio_threshold: 8.5,
-            odd_thresh_bps: 2000,
-            attack_ratio: 1.7,
-            attack_skip_us: 70_000,
             decay_tail_ratio_bps: 1100,
             decay_hold_us: 1_500_000,
-            check_sub_octave: true,
             use_bass_band: false,
         },
     }
@@ -346,7 +310,6 @@ pub struct TonusPipeline {
     allow_bass_band_switch: bool,
     dc_blocker: DcBlocker,
     hp: Biquad,
-    lp: Biquad,
     decimator: BassDecimator,
     full_ring: Vec<f32>,
     full_head: usize,
@@ -382,20 +345,17 @@ pub struct TonusPipeline {
     alpha_slow: f64,
     env_fast_sq: f64,
     env_slow_sq: f64,
-    prev_slow_rms: f32,
     noise_floor_rms: f32,
     peak_rms: f32,
     damped_rem_us: u64,
     attack_skip_rem_us: u64,
     attack_cooldown_rem_us: u64,
-    samples_since_attack: usize,
     in_tune_accum_us: u64,
     out_of_tune_accum_us: u64,
     lock_hold_us: u64,
     chime_cooldown_rem_us: u64,
     blank_rem_us: u64,
     decay_elapsed_us: u64,
-    below_gate_accum_us: u64,
     switch_accum_us: u64,
     tail_rearm_required: bool,
     pending_onset: bool,
@@ -410,7 +370,6 @@ pub struct TonusPipeline {
     b_ema: f64,
     b_ema_valid: bool,
     b_frozen: bool,
-    re_pluck_pending: bool,
     already_chimed: bool,
     chimed_mask: u16,
     last_dir: u64,
@@ -480,7 +439,6 @@ impl TonusPipeline {
             allow_bass_band_switch,
             dc_blocker: DcBlocker::new(sr_f),
             hp: Biquad::butterworth_hp2(sr_f, eff_high_pass_hz),
-            lp: Biquad::butterworth_lp2(sr_f, profile.low_pass_hz),
             decimator,
             full_ring: vec![0.0; FULL_RING_CAP],
             full_head: 0,
@@ -524,20 +482,17 @@ impl TonusPipeline {
             alpha_slow,
             env_fast_sq: 0.0,
             env_slow_sq: 0.0,
-            prev_slow_rms: 0.0,
             noise_floor_rms: init_floor,
             peak_rms: 0.0,
             damped_rem_us: 0,
             attack_skip_rem_us: 0,
             attack_cooldown_rem_us: 0,
-            samples_since_attack: 0,
             in_tune_accum_us: 0,
             out_of_tune_accum_us: 0,
             lock_hold_us: 0,
             chime_cooldown_rem_us: 0,
             blank_rem_us: 0,
             decay_elapsed_us: 0,
-            below_gate_accum_us: 0,
             switch_accum_us: 0,
             tail_rearm_required: false,
             pending_onset: false,
@@ -552,7 +507,6 @@ impl TonusPipeline {
             b_ema: 0.0,
             b_ema_valid: false,
             b_frozen: false,
-            re_pluck_pending: false,
             already_chimed: false,
             chimed_mask: 0,
             last_dir: 0,
@@ -671,7 +625,6 @@ impl TonusPipeline {
         if profile_changed || hpf_changed || band_changed {
             self.profile = new_profile;
             self.hp = Biquad::butterworth_hp2(self.sample_rate as f64, self.eff_high_pass_hz);
-            self.lp = Biquad::butterworth_lp2(self.sample_rate as f64, self.profile.low_pass_hz);
             self.decimator.reset();
             self.decimator.set_hpf_hz(if self.eff_min_freq_hz < 32.0 { 16.0 } else { 22.0 });
             self.sr96_decim_lp.reset();
@@ -693,7 +646,6 @@ impl TonusPipeline {
             self.stability_hz = None;
             self.stability_accum_us = 0;
             self.tail_rearm_required = false;
-            self.below_gate_accum_us = 0;
             self.attack_skip_rem_us = 0;
             self.attack_cooldown_rem_us = 0;
             self.reset_lock();
@@ -887,7 +839,6 @@ impl TonusPipeline {
         self.b_ema = 0.0;
         self.b_ema_valid = false;
         self.b_frozen = false;
-        self.re_pluck_pending = false;
         self.last_display_cents_signed_cc = CENTS_ZERO_OFFSET_CC;
         self.last_freq_hz = 0.0;
         self.last_target_hz = 0.0;
@@ -1617,7 +1568,6 @@ impl TonusPipeline {
         let fast_rms = self.env_fast_sq.max(0.0).sqrt() as f32;
         let slow_rms = self.env_slow_sq.max(0.0).sqrt() as f32;
         let env_rms = slow_rms;
-        self.prev_slow_rms = slow_rms;
 
         // Select analysis band: bass (~12 kHz decimated, 2.93 Hz/bin, 2048-sample initial -> 3072-sample full)
         // vs full (44.1/48 kHz or ÷2 decimated 96->48 kHz).
@@ -1767,7 +1717,6 @@ impl TonusPipeline {
                 self.decay_elapsed_us = 0;
                 self.damped_rem_us = 0;
                 self.tail_rearm_required = false;
-                self.below_gate_accum_us = 0;
                 self.b_frozen = false;
                 self.b_ema = 0.0;
                 self.b_ema_valid = false;
@@ -1778,8 +1727,6 @@ impl TonusPipeline {
                     self.in_tune_accum_us = 0;
                     self.out_of_tune_accum_us = 0;
                 }
-                self.samples_since_attack = 0;
-                self.re_pluck_pending = true;
                 self.prev_raw_hz = None;
                 self.stability_hz = None;
                 self.stability_accum_us = 0;
@@ -1832,7 +1779,6 @@ impl TonusPipeline {
                 self.stability_hz = None;
                 self.stability_accum_us = 0;
                 self.tail_rearm_required = false;
-                self.below_gate_accum_us = 0;
                 if use_bass {
                     self.noise_bass.clear_residual();
                 } else {
@@ -1909,7 +1855,6 @@ impl TonusPipeline {
             let decay_expired = self.has_lock && env_rms as f64 >= decay_gate_rms;
             if decay_expired {
                 self.tail_rearm_required = true;
-                self.below_gate_accum_us = 0;
             }
             self.reset_lock();
             self.tracker.reset();
@@ -2331,7 +2276,6 @@ impl TonusPipeline {
                 let locked = self.stability_hz.unwrap_or(raw_hz);
                 switch_confirmed = self.pending_onset;
                 self.pending_onset = false;
-                self.re_pluck_pending = false;
                 self.stability_hz = None;
                 self.stability_accum_us = 0;
                 self.smoother.seed(locked);
@@ -2743,7 +2687,6 @@ impl TonusPipeline {
                 if self.bass_filled < BASS_RING_CAP { self.bass_filled += 1; }
             }
 
-            self.samples_since_attack = self.samples_since_attack.saturating_add(1);
             self.hop_accum_frames += 1;
             if self.hop_accum_frames >= target_hop {
                 self.hop_accum_frames = 0;
