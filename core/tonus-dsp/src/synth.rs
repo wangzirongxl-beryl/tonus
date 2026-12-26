@@ -221,6 +221,7 @@ struct Voice {
     releasing: bool,
     mode: VoiceMode,
     midi_hint: i32,
+    freq_hz: f64,
     velocity: f32,
     pan: f32,
     age: u64,
@@ -244,6 +245,7 @@ impl Voice {
             releasing: false,
             mode: VoiceMode::Inactive,
             midi_hint: -1,
+            freq_hz: 0.0,
             velocity: 0.0,
             pan: 0.0,
             age: 0,
@@ -387,6 +389,10 @@ pub struct TonusSynth {
     // Live per-string vibration pulse envelope for synchronized fretboard UI (0 alloc)
     string_pulse: [f32; 8],
     string_pulse_decay: f32,
+    // Reference-bus acoustic telemetry for in-graph crosstalk suppression (0 alloc)
+    ref_bus_sq: f64,
+    ref_bus_atk_coeff: f64,
+    ref_bus_rel_coeff: f64,
 }
 
 impl TonusSynth {
@@ -454,6 +460,9 @@ impl TonusSynth {
             chime_phase: 0.0,
             string_pulse: [0.0; 8],
             string_pulse_decay: (-1.0 / (sr * 0.180)).exp() as f32,
+            ref_bus_sq: 0.0,
+            ref_bus_atk_coeff: 1.0 - (-1.0 / (sr * 0.003)).exp(),
+            ref_bus_rel_coeff: 1.0 - (-1.0 / (sr * 0.060)).exp(),
         }
     }
 
@@ -727,6 +736,7 @@ impl TonusSynth {
                         end_fade_samples: end_fade,
                     },
                     midi_hint,
+                    freq_hz: freq,
                     velocity: vel,
                     pan,
                     age,
@@ -876,6 +886,7 @@ impl TonusSynth {
                 end_fade_samples,
             },
             midi_hint,
+            freq_hz: freq,
             velocity: vel,
             pan,
             age,
@@ -1001,6 +1012,40 @@ impl TonusSynth {
     #[inline]
     pub fn chime_active(&self) -> bool {
         self.chime_remaining > 0
+    }
+
+    #[inline]
+    pub fn metro_click_active(&self) -> bool {
+        self.clicks[0].remaining > 0 || self.clicks[1].remaining > 0
+    }
+
+    #[inline]
+    pub fn ref_bus_rms(&self) -> f32 {
+        self.ref_bus_sq.max(0.0).sqrt() as f32
+    }
+
+    #[inline]
+    pub fn has_pending_strum(&self) -> bool {
+        !self.strum_queue.is_empty()
+    }
+
+    /// Fill `out` with `(freq_hz, env_est)` for all active reference voices (0 heap allocations).
+    #[inline]
+    pub fn active_ref_tones(&self, out: &mut [(f64, f32); MAX_VOICES]) -> usize {
+        let mut n = 0usize;
+        for v in &self.voices {
+            if v.active && v.freq_hz > 0.0 && v.env_est > 1e-4 {
+                out[n] = (v.freq_hz, v.env_est);
+                n += 1;
+            }
+        }
+        n
+    }
+
+    /// Number of currently active reference voices (used to distinguish chord vs single-tone bleed).
+    #[inline]
+    pub fn active_ref_voice_count(&self) -> usize {
+        self.voices.iter().filter(|v| v.active && v.freq_hz > 0.0 && v.env_est > 1e-4).count()
     }
 
     #[inline]
@@ -1323,8 +1368,20 @@ impl TonusSynth {
         self.chime_gain_cur = self.chime_gain_target
             + (self.chime_gain_cur - self.chime_gain_target) * self.mix_slew_coeff;
 
-        let mut out_l = (dry_l + self.room_lp_l * ROOM_WET) * self.guitar_gain_cur;
-        let mut out_r = (dry_r + self.room_lp_r * ROOM_WET) * self.guitar_gain_cur;
+        let guitar_l = (dry_l + self.room_lp_l * ROOM_WET) * self.guitar_gain_cur;
+        let guitar_r = (dry_r + self.room_lp_r * ROOM_WET) * self.guitar_gain_cur;
+        let g_sq = 0.5 * ((guitar_l as f64) * (guitar_l as f64) + (guitar_r as f64) * (guitar_r as f64));
+        let ref_coeff = if g_sq > self.ref_bus_sq {
+            self.ref_bus_atk_coeff
+        } else {
+            self.ref_bus_rel_coeff
+        };
+        self.ref_bus_sq += ref_coeff * (g_sq - self.ref_bus_sq);
+        if self.ref_bus_sq < 1e-12 {
+            self.ref_bus_sq = 0.0;
+        }
+        let mut out_l = guitar_l;
+        let mut out_r = guitar_r;
 
         for click_voice in &mut self.clicks {
             if click_voice.remaining > 0 {

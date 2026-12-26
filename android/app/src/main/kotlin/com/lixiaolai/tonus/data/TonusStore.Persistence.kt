@@ -133,10 +133,8 @@ fun TonusStore.saveState() {
 private val saveFileLock = Any()
 
 internal fun TonusStore.routeIsSpeaker(): Boolean {
-    // API 28-safe conservative routing check (AudioPlaybackConfiguration.getAudioDeviceInfo is API 31+
-    // and unpopulated on media playback; native AAudioStream_getDeviceId getter is tracked separately).
     val am = context?.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return true
-    @Suppress("DEPRECATION") return !(am.isWiredHeadsetOn || am.isBluetoothA2dpOn || am.isBluetoothScoOn)
+    return am.getDevices(AudioManager.GET_DEVICES_OUTPUTS).none { it.type == AudioDeviceInfo.TYPE_WIRED_HEADSET || it.type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES || it.type == AudioDeviceInfo.TYPE_USB_HEADSET || it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || (android.os.Build.VERSION.SDK_INT >= 31 && it.type == AudioDeviceInfo.TYPE_BLE_HEADSET) }
 }
 
 fun TonusStore.syncEngine(includeStandaloneMetro: Boolean = true) {

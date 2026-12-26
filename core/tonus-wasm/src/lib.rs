@@ -236,9 +236,9 @@ pub unsafe extern "C" fn tonus_wasm_stop_strings(ptr: *mut TonusPipeline, fade_m
     }
 }
 
-/// Processes one AudioWorklet block (`n_frames`, typically 128) and writes 13 `f64` snapshot values
+/// Processes one AudioWorklet block (`n_frames`, typically 128) and writes 14 `f64` snapshot values
 /// into `out_snap_ptr`: [frame_index, freq_hz, target_hz, cents, conf, rms, detected_midi,
-/// matched_idx, signal_state, direction, in_tune, metro_beat_index, decay_frozen].
+/// matched_idx, signal_state, direction, in_tune, metro_beat_index, decay_frozen, mic_blank_active].
 #[no_mangle]
 pub unsafe extern "C" fn tonus_wasm_process_block(
     ptr: *mut TonusPipeline,
@@ -258,7 +258,7 @@ pub unsafe extern "C" fn tonus_wasm_process_block(
         Some(unsafe { slice::from_raw_parts_mut(out_ptr, n_frames) })
     };
     let f = eng.process_block(mic, synth_opt);
-    let snap = unsafe { slice::from_raw_parts_mut(out_snap_ptr, 13) };
+    let snap = unsafe { slice::from_raw_parts_mut(out_snap_ptr, 14) };
     snap[0] = f.frame_index as f64;
     snap[1] = f.frequency_hz as f64;
     snap[2] = f.target_frequency_hz as f64;
@@ -272,6 +272,7 @@ pub unsafe extern "C" fn tonus_wasm_process_block(
     snap[10] = if f.in_tune { 1.0 } else { 0.0 };
     snap[11] = f.metro_beat_index as f64;
     snap[12] = if f.decay_frozen { 1.0 } else { 0.0 };
+    snap[13] = if f.mic_blank_active { 1.0 } else { 0.0 };
     0
 }
 

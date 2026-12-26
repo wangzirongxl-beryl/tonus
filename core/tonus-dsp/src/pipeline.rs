@@ -16,7 +16,7 @@ use crate::spectral_v2::{
     TemporalTracker, BASS_FFT_N, BASS_INIT_WIN_N, BASS_SHORT_N, BASS_WIN_N, FULL_FFT_N,
     FULL_SHORT_N, FULL_WIN_N, MAX_CANDS,
 };
-use crate::synth::TonusSynth;
+use crate::synth::{TonusSynth, MAX_VOICES};
 use crate::tuner_state::{
     attack_skip_update, auto_match_allowed, chime_blank_update, chime_should_fire, decay_state,
     direction_hysteresis, display_deadband, dt_onset_step, onset_is_locked, PitchSmoother,
@@ -423,6 +423,16 @@ pub struct TonusPipeline {
     last_n_harmonics: u8,
     last_chime_mask_active: bool,
     last_onset_fired: bool,
+    // Route-aware in-graph crosstalk / self-echo suppression telemetry (0-alloc)
+    echo_gain_est: f32,
+    ref_tail_rem_us: u64,
+    ref_chord_tail_rem_us: u64,
+    click_tail_rem_us: u64,
+    ref_rms_ring: [f32; 16],
+    ref_rms_ring_idx: usize,
+    ref_rms_hop_peak: f32,
+    ref_tones_cache: [(f64, f32); MAX_VOICES],
+    ref_tones_cache_len: usize,
     capo_detector: CapoDetector,
 }
 
@@ -554,6 +564,15 @@ impl TonusPipeline {
             last_n_harmonics: 0,
             last_chime_mask_active: false,
             last_onset_fired: false,
+            echo_gain_est: 0.65,
+            ref_tail_rem_us: 0,
+            ref_chord_tail_rem_us: 0,
+            click_tail_rem_us: 0,
+            ref_rms_ring: [0.0; 16],
+            ref_rms_ring_idx: 0,
+            ref_rms_hop_peak: 0.0,
+            ref_tones_cache: [(0.0, 0.0); MAX_VOICES],
+            ref_tones_cache_len: 0,
             capo_detector: CapoDetector::new(),
         })
     }
@@ -1511,11 +1530,66 @@ impl TonusPipeline {
         metro_flags
     }
 
+    #[inline]
+    fn update_crosstalk_telemetry(&mut self, dt_us: u64) {
+        let cur_ref_rms = self.synth.ref_bus_rms();
+        if cur_ref_rms > self.ref_rms_hop_peak {
+            self.ref_rms_hop_peak = cur_ref_rms;
+        }
+        let has_pending = self.synth.has_pending_strum();
+        if cur_ref_rms > 1e-4 || has_pending {
+            self.ref_tail_rem_us = 250_000;
+        } else {
+            self.ref_tail_rem_us = self.ref_tail_rem_us.saturating_sub(dt_us);
+        }
+        let voice_cnt = self.synth.active_ref_voice_count();
+        if voice_cnt >= 2 || has_pending {
+            self.ref_chord_tail_rem_us = 300_000;
+        } else {
+            self.ref_chord_tail_rem_us = self.ref_chord_tail_rem_us.saturating_sub(dt_us);
+        }
+        if self.synth.metro_click_active() {
+            self.click_tail_rem_us = 60_000;
+        } else {
+            self.click_tail_rem_us = self.click_tail_rem_us.saturating_sub(dt_us);
+        }
+        if voice_cnt > 0 {
+            self.ref_tones_cache_len = self.synth.active_ref_tones(&mut self.ref_tones_cache);
+        } else if self.ref_tail_rem_us == 0 {
+            self.ref_tones_cache_len = 0;
+        }
+    }
+
+    #[inline]
+    fn matches_active_ref_tone(&self, f0_hz: f64) -> bool {
+        if f0_hz <= 0.0 {
+            return false;
+        }
+        const MULTS: [f64; 4] = [0.5, 1.0, 2.0, 3.0];
+        for i in 0..self.ref_tones_cache_len {
+            let rf = self.ref_tones_cache[i].0;
+            if rf <= 0.0 {
+                continue;
+            }
+            for &m in &MULTS {
+                let target = rf * m;
+                if target > 0.0 && (1200.0 * (f0_hz / target).log2()).abs() <= 40.0 {
+                    return true;
+                }
+            }
+        }
+        false
+    }
+
     fn run_hop(&mut self, hop_dt_us: u64, is_blanked: bool) -> bool {
         self.last_hop_ran = true;
         self.last_raw_hz = 0.0;
         self.last_raw_confidence = 0.0;
         self.last_onset_fired = false;
+        self.ref_rms_ring[self.ref_rms_ring_idx] = self.ref_rms_hop_peak;
+        self.ref_rms_ring_idx = (self.ref_rms_ring_idx + 1) % self.ref_rms_ring.len();
+        self.ref_rms_hop_peak = self.synth.ref_bus_rms();
+        let ref_env = self.ref_rms_ring.iter().copied().fold(self.ref_rms_hop_peak, f32::max);
         let capo_n = (self.cfg.num_strings as usize).min(MAX_STRINGS);
         self.capo_detector.advance(
             hop_dt_us,
@@ -1644,6 +1718,8 @@ impl TonusPipeline {
             return false;
         }
 
+        // Stage A (crosstalk): suppress metronome-click onsets on speakers so clicks never disrupt tuning.
+        let onset_fired = onset_fired && !(self.cfg.route_is_speaker && self.click_tail_rem_us > 0);
         // Layer 2: Fresh SuperFlux onset -> snapshot pre-onset residual string spectrum (~100 ms prior).
         // Ignore low-flux beating ripples while an onset is unresolved or during the active dual-string
         // ring window (< 400 ms after last onset with falling energy) so `res_psd` never masks the new string!
@@ -2146,6 +2222,32 @@ impl TonusPipeline {
         self.b_ema = polished.b_ema;
         self.b_ema_valid = polished.b_valid;
         let raw_hz = polished.f0_hz;
+        // Stage B (crosstalk): route-aware reference-tone / chord bleed suppression (zero OS AEC).
+        // Suppresses speaker self-locks and self-chimes while allowing loud live plucks to override.
+        if self.cfg.route_is_speaker && self.ref_tail_rem_us > 0 && ref_env > 1e-4 {
+            let chord_bleed = self.ref_chord_tail_rem_us > 0;
+            let ref_match = self.matches_active_ref_tone(raw_hz);
+            let thresh_mult = if chord_bleed { 2.2_f32 } else { 2.5_f32 };
+            let bleed_limit = self.echo_gain_est * ref_env * thresh_mult;
+            let win_rms_f = win_rms as f32;
+            if (chord_bleed || ref_match) && win_rms_f <= bleed_limit {
+                if ref_match && ref_env > 0.005 {
+                    let obs_gain = (win_rms_f / ref_env).clamp(0.08, 4.0);
+                    self.echo_gain_est += 0.25 * (obs_gain - self.echo_gain_est);
+                }
+                self.pending_onset = false;
+                self.prev_raw_hz = None;
+                self.stability_hz = None;
+                self.stability_accum_us = 0;
+                self.tracker.reset();
+                self.smoother.reset();
+                self.reset_lock();
+                self.commit_silent(SIGNAL_MUTED);
+                self.last_gate_state = 2;
+                self.last_reject_reason = 2;
+                return false;
+            }
+        }
         let conf = (win.score / 80.0).clamp(0.50, 0.99);
         self.last_raw_hz = raw_hz as f32;
         self.last_raw_confidence = conf as f32;
@@ -2564,6 +2666,7 @@ impl TonusPipeline {
         let dt_us = ((n_frames as u128 * 1_000_000) / self.sample_rate as u128) as u64;
 
         self.chime_cooldown_rem_us = self.chime_cooldown_rem_us.saturating_sub(dt_us);
+        self.update_crosstalk_telemetry(dt_us);
         self.blank_rem_us = chime_blank_update(
             self.blank_rem_us,
             dt_us,

@@ -845,7 +845,35 @@ public final class TonusAudioEngine: @unchecked Sendable {
             return true
         }
         // Default to speaker on macOS (covers built-in, monitor/HDMI/DP, USB, dock, and desktop speakers).
-        // Only disable chime mic blanking when confirmed wired headphones are attached on built-in output.
+        // Disable speaker blanking when confirmed wired headphones or Bluetooth headphones/earbuds are active.
+        if transport == kAudioDeviceTransportTypeBluetooth || transport == kAudioDeviceTransportTypeBluetoothLE {
+            var nameRef: Unmanaged<CFString>?
+            var nameSize = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
+            var nameAddr = AudioObjectPropertyAddress(
+                mSelector: kAudioObjectPropertyName,
+                mScope: kAudioObjectPropertyScopeGlobal,
+                mElement: kAudioObjectPropertyElementMain
+            )
+            if AudioObjectGetPropertyData(devID, &nameAddr, 0, nil, &nameSize, &nameRef) == noErr,
+               let name = nameRef?.takeRetainedValue() as String? {
+                let lower = name.lowercased()
+                let isHeadphone = lower.contains("airpods")
+                    || lower.contains("headphone")
+                    || lower.contains("headset")
+                    || lower.contains("earbud")
+                    || lower.contains("earphone")
+                    || lower.contains("beats")
+                    || lower.contains("buds")
+                    || lower.contains("wh-1000")
+                    || lower.contains("wf-1000")
+                    || lower.contains("qc ")
+                    || lower.contains("quietcomfort")
+                if isHeadphone {
+                    return false
+                }
+            }
+            return true
+        }
         if transport != kAudioDeviceTransportTypeBuiltIn {
             return true
         }

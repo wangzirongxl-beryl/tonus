@@ -771,14 +771,16 @@ fn replay_crosstalk(args: &[String]) {
         }
         pos += block_size;
         let dbg = pipe.debug_info();
-        if frame.chime_triggered {
+        let cur_t_s = pos as f64 / sr as f64;
+        if frame.chime_triggered
+            && override_hz.map_or(true, |ohz| cur_t_s < override_at_s || (frame.frequency_hz as f64 - ohz).abs() > 10.0)
+        {
             self_chimes += 1;
         }
         if dbg.hop_ran == 0 {
             continue;
         }
         hops += 1;
-        let cur_t_s = pos as f64 / sr as f64;
         if frame.signal_state == 5 && frame.frequency_hz > 0.0 {
             if let Some(ohz) = override_hz {
                 if cur_t_s >= override_at_s {
