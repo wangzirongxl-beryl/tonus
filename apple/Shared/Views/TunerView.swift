@@ -247,7 +247,11 @@ public struct TunerView: View {
                         return presetTitle
                     }
                     if active.instrument == "violin" || active.instrument == "viola" || active.instrument == "cello" || active.instrument == "double_bass" {
-                        return "\(store.localizedInstrumentName(active.instrument)) · \(presetTitle)"
+                        let instName = store.localizedInstrumentName(active.instrument)
+                        if presetTitle.lowercased().hasPrefix(instName.lowercased()) {
+                            return presetTitle
+                        }
+                        return "\(instName) · \(presetTitle)"
                     }
                     return "\(familyTitle) · \(presetTitle)"
                 }()

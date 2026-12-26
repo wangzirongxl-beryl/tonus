@@ -1939,9 +1939,7 @@ function wireTuningPickerEvents(main: HTMLElement, _activePreset: TuningPreset |
     if ((ev.target as HTMLElement)?.id === "tonus-picker-backdrop") closePicker();
   });
   document.getElementById("picker-back-btn")?.addEventListener("click", () => {
-    const wasEditor = pickerState.level === "custom_editor";
-    pickerState.level = wasEditor ? "family" : "families";
-    if (wasEditor) pickerState.selectedFamilyId = "custom";
+    pickerState.level = "families";
     pickerState.confirmDeleteId = null;
     render();
   });
@@ -2254,10 +2252,10 @@ function render(): void {
           ${triggerBadge ? `<span class="tonus-picker-trigger-badge">${esc(triggerBadge)}</span>` : ""}
           <span class="tonus-picker-trigger-chev" aria-hidden="true">▾</span>
         </button>
-        <div class="tonus-chip-row">
+        ${preset?.instrument === "guitar" ? `<div class="tonus-chip-row">
           <button type="button" class="tonus-chip" data-mat="steel" aria-pressed="${state.material === "steel"}">${t("settings", "stringSteel", "Steel")}</button>
           <button type="button" class="tonus-chip" data-mat="nylon" aria-pressed="${state.material === "nylon"}">${t("settings", "stringNylon", "Nylon")}</button>
-        </div>
+        </div>` : ""}
       </div>
       <div class="tonus-tuner-grid">
         <section class="tonus-panel tonus-gauge-card">

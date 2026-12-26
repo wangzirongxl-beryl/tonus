@@ -846,14 +846,16 @@ export function buildTuningPickerDialogHtml(params: {
         const count = fam.id === "custom"
           ? customs.length
           : builtins.filter((p) => presetFamily(p) === fam.id).length;
-        const countText = fam.id === "custom" && count === 0
-          ? t("tuningPicker", "customCountEmpty", "Create your own")
-          : t("tuningPicker", "presetsCount", "%d tunings").replace("%d", String(count));
+        const countText = fam.id === "chromatic"
+          ? ""
+          : fam.id === "custom" && count === 0
+            ? t("tuningPicker", "customCountEmpty", "Create your own")
+            : t("tuningPicker", "presetsCount", "%d tunings").replace("%d", String(count));
         const isCurrent = activeFam === fam.id;
         return `
           <button type="button" class="tonus-picker-family-row ${isCurrent ? "tonus-picker-family-active" : ""}" data-picker-family="${escHtml(fam.id)}">
             <span class="tonus-picker-family-title">${escHtml(localizedFamilyName(fam, t))}</span>
-            <span class="tonus-picker-family-meta">${escHtml(countText)} ›</span>
+            <span class="tonus-picker-family-meta">${countText ? `${escHtml(countText)} ›` : "›"}</span>
           </button>`;
       }).join("");
       bodyHtml = `

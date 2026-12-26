@@ -333,7 +333,11 @@ public enum TonusMetrics {
     public static let tuningPickerMinWidth: CGFloat = 520
     public static let tuningPickerIdealWidth: CGFloat = 600
     public static let tuningPickerMinHeight: CGFloat = 500
-    public static let tuningPickerIdealHeight: CGFloat = 640
+    public static let tuningPickerIdealHeight: CGFloat = 700
+    public static let tuningPickerMacRowMinHeight: CGFloat = 34
+    public static let headstockCompactNoteChipMinWidth: CGFloat = 24
+    public static let headstockCompactNoteChipSpacing: CGFloat = 2
+    public static let headstockCompactNoteChipPadH: CGFloat = 4
     public static let tuningPickerIconBoxSize: CGFloat = 30
     public static let tuningPickerChevronSize: CGFloat = 11
     public static let tuningChipMinWidth: CGFloat = 30

@@ -53,10 +53,12 @@ public struct TuningPickerSheet: View {
                 }
             }
             .navigationTitle(store.t("tuningPicker", "allInstruments", fallback: "All Instruments"))
+            #if !os(macOS)
             .searchable(
                 text: $searchText,
                 prompt: store.t("tuningPicker", "searchPlaceholder", fallback: "Search instruments, tunings, or notes…")
             )
+            #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(store.t("tuner", "close", fallback: "Close")) {
@@ -112,15 +114,59 @@ public struct TuningPickerSheet: View {
             minHeight: TonusMetrics.tuningPickerMinHeight,
             idealHeight: TonusMetrics.tuningPickerIdealHeight
         )
-        #endif
+        #else
         .tint(store.uiTint)
+        #endif
         .onAppear {
             store.syncCustomTuningsFromKernel()
         }
     }
 
+    #if os(macOS)
+    private var macSearchBar: some View {
+        HStack(spacing: TonusMetrics.spaceSM) {
+            Image(systemName: "magnifyingglass")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            TextField(
+                store.t("tuningPicker", "searchPlaceholder", fallback: "Search instruments, tunings, or notes…"),
+                text: $searchText
+            )
+            .textFieldStyle(.plain)
+            .accessibilityIdentifier("tuning-picker-search-field")
+            if !searchText.isEmpty {
+                Button {
+                    searchText = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(store.t("tuningPicker", "clearSearch", fallback: "Clear Search"))
+            }
+        }
+        .padding(.horizontal, TonusMetrics.spaceMD)
+        .padding(.vertical, TonusMetrics.spaceSM)
+        .background(
+            RoundedRectangle(cornerRadius: TonusMetrics.radiusSM, style: .continuous)
+                .fill(TonusSemanticColor.wellBackground)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: TonusMetrics.radiusSM, style: .continuous)
+                .strokeBorder(TonusSemanticColor.separator.opacity(0.65), lineWidth: TonusMetrics.hairline)
+        )
+        .padding(.horizontal, TonusMetrics.spaceMD)
+        .padding(.top, TonusMetrics.spaceSM)
+        .padding(.bottom, TonusMetrics.spaceXS)
+    }
+    #endif
+
     private var allInstrumentsList: some View {
-        List {
+        VStack(spacing: 0) {
+            #if os(macOS)
+            macSearchBar
+            #endif
+            List {
             Section {
                 ForEach(store.tuningFamilies) { family in
                     let count = TuningCatalogHelper.count(in: family.id, builtin: store.builtinPresets, custom: store.customTunings)
@@ -157,6 +203,7 @@ public struct TuningPickerSheet: View {
         #else
         .listStyle(.insetGrouped)
         #endif
+        }
     }
 
     private func familyRowContent(family: TuningFamilyDef, count: Int, isActive: Bool, showsChevron: Bool) -> some View {
@@ -167,13 +214,15 @@ public struct TuningPickerSheet: View {
                 .frame(width: TonusMetrics.tuningPickerIconBoxSize, height: TonusMetrics.tuningPickerIconBoxSize)
                 .background(
                     RoundedRectangle(cornerRadius: TonusMetrics.radiusXS, style: .continuous)
-                        .fill(isActive ? store.palette.accentSoft : store.palette.wellTop)
+                        .fill(isActive ? store.palette.accentSoft : TonusSemanticColor.wellBackground)
                 )
             VStack(alignment: .leading, spacing: TonusMetrics.spaceXXS) {
                 Text(store.localizedFamilyName(family.id))
                     .font(.body.weight(.semibold))
                     .foregroundStyle(.primary)
-                if family.id == "custom" && count == 0 {
+                if family.id == "chromatic" {
+                    EmptyView()
+                } else if family.id == "custom" && count == 0 {
                     Text(store.t("tuningPicker", "customCountEmpty", fallback: "Create your own"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -195,7 +244,11 @@ public struct TuningPickerSheet: View {
                     .foregroundStyle(.tertiary)
             }
         }
+        #if os(macOS)
+        .frame(minHeight: TonusMetrics.tuningPickerMacRowMinHeight)
+        #else
         .frame(minHeight: TonusMetrics.touchMin)
+        #endif
         .contentShape(Rectangle())
     }
 
@@ -277,6 +330,82 @@ private struct FamilyTuningsView: View {
     }
 
     var body: some View {
+        #if os(macOS)
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: TonusMetrics.spaceMD) {
+                if variants.count >= 2 {
+                    variantSwitcher
+                }
+
+                ForEach(groupedSections, id: \.category) { section in
+                    let isStandard = section.category == "standard"
+                    let isExp = isStandard || expandedCategories.contains(section.category)
+                    VStack(alignment: .leading, spacing: TonusMetrics.spaceZero) {
+                        if isStandard {
+                            sectionHeader(category: section.category, count: section.presets.count)
+                                .padding(.horizontal, TonusMetrics.spaceMD)
+                                .padding(.vertical, TonusMetrics.spaceSM)
+                        } else {
+                            Button {
+                                if isExp {
+                                    expandedCategories.remove(section.category)
+                                } else {
+                                    expandedCategories.insert(section.category)
+                                }
+                            } label: {
+                                HStack(spacing: TonusMetrics.spaceXS) {
+                                    Image(systemName: isExp ? "chevron.down" : "chevron.right")
+                                        .font(.system(size: TonusMetrics.tuningPickerChevronSize, weight: .semibold))
+                                        .foregroundStyle(.secondary)
+                                    sectionHeader(category: section.category, count: section.presets.count)
+                                    Spacer()
+                                }
+                                .padding(.horizontal, TonusMetrics.spaceMD)
+                                .padding(.vertical, TonusMetrics.spaceSM)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("tuning-group-\(familyId)-\(section.category)")
+                        }
+
+                        if isExp {
+                            ForEach(Array(section.presets.enumerated()), id: \.element.id) { idx, preset in
+                                if idx > 0 || !isStandard {
+                                    Divider()
+                                        .padding(.leading, TonusMetrics.spaceMD)
+                                }
+                                row(for: preset)
+                                    .padding(.horizontal, TonusMetrics.spaceMD)
+                                    .padding(.vertical, TonusMetrics.spaceSM)
+                            }
+                        }
+                    }
+                    .background(
+                        RoundedRectangle(cornerRadius: TonusMetrics.radiusMD, style: .continuous)
+                            .fill(TonusSemanticColor.wellBackground)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: TonusMetrics.radiusMD, style: .continuous)
+                            .strokeBorder(TonusSemanticColor.separator.opacity(TonusMetrics.opacityMedium), lineWidth: TonusMetrics.hairline)
+                    )
+                }
+            }
+            .padding(TonusMetrics.spaceMD)
+        }
+        .navigationTitle(store.localizedFamilyName(familyId))
+        .onAppear {
+            guard !initialized else { return }
+            initialized = true
+            if let cur = store.currentPreset, cur.resolvedFamily == familyId {
+                selectedVariant = variants.contains(cur.variant) ? cur.variant : (variants.first ?? "")
+                if cur.resolvedCategory != "standard" {
+                    expandedCategories.insert(cur.resolvedCategory)
+                }
+            } else {
+                selectedVariant = variants.first ?? ""
+            }
+        }
+        #else
         List {
             if variants.count >= 2 {
                 Section {
@@ -302,23 +431,37 @@ private struct FamilyTuningsView: View {
                     }
                 } else {
                     Section {
-                        DisclosureGroup(isExpanded: binding(for: section.category)) {
+                        let isExp = expandedCategories.contains(section.category)
+                        Button {
+                            withAnimation(.easeInOut(duration: 0.16)) {
+                                if isExp {
+                                    expandedCategories.remove(section.category)
+                                } else {
+                                    expandedCategories.insert(section.category)
+                                }
+                            }
+                        } label: {
+                            HStack(spacing: TonusMetrics.spaceXS) {
+                                Image(systemName: isExp ? "chevron.down" : "chevron.right")
+                                    .font(.system(size: TonusMetrics.tuningPickerChevronSize, weight: .semibold))
+                                    .foregroundStyle(.secondary)
+                                sectionHeader(category: section.category, count: section.presets.count)
+                                Spacer()
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("tuning-group-\(familyId)-\(section.category)")
+                        if isExp {
                             ForEach(section.presets) { preset in
                                 row(for: preset)
                             }
-                        } label: {
-                            sectionHeader(category: section.category, count: section.presets.count)
                         }
-                        .accessibilityIdentifier("tuning-group-\(familyId)-\(section.category)")
                     }
                 }
             }
         }
-        #if os(macOS)
-        .listStyle(.inset)
-        #else
         .listStyle(.insetGrouped)
-        #endif
         .navigationTitle(store.localizedFamilyName(familyId))
         .onAppear {
             guard !initialized else { return }
@@ -332,6 +475,7 @@ private struct FamilyTuningsView: View {
                 selectedVariant = variants.first ?? ""
             }
         }
+        #endif
     }
 
     @ViewBuilder
@@ -359,7 +503,7 @@ private struct FamilyTuningsView: View {
                                 .foregroundStyle(active ? store.palette.accentContrast : .primary)
                                 .background(
                                     Capsule(style: .continuous)
-                                        .fill(active ? store.palette.accent : store.palette.wellTop)
+                                        .fill(active ? store.palette.accent : TonusSemanticColor.wellBackground)
                                 )
                         }
                         .buttonStyle(.plain)
@@ -540,9 +684,9 @@ private struct TuningCatalogRow: View {
     let onCustomize: (() -> Void)?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: TonusMetrics.spaceXS) {
-            HStack(spacing: TonusMetrics.spaceSM) {
-                Button(action: onSelect) {
+        HStack(alignment: .center, spacing: TonusMetrics.spaceSM) {
+            Button(action: onSelect) {
+                VStack(alignment: .leading, spacing: TonusMetrics.spaceXS) {
                     HStack(spacing: TonusMetrics.spaceSM) {
                         VStack(alignment: .leading, spacing: TonusMetrics.spaceXXS) {
                             Text(title)
@@ -563,34 +707,32 @@ private struct TuningCatalogRow: View {
                                 .foregroundStyle(palette.accentBright)
                         }
                     }
-                    .contentShape(Rectangle())
+
+                    if !preset.strings.isEmpty {
+                        TuningNoteChipsStrip(preset: preset, palette: palette, isSelected: isSelected)
+                    }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(isSelected ? .isSelected : [])
+            .accessibilityIdentifier("tuning-preset-\(preset.id)")
+
+            if let onCustomize {
+                Button(action: onCustomize) {
+                    Image(systemName: preset.isCustomPreset ? "pencil" : "slider.horizontal.3")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .frame(width: TonusMetrics.customNoteButtonSize, height: TonusMetrics.customNoteButtonSize)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-
-                if let onCustomize {
-                    Button(action: onCustomize) {
-                        Image(systemName: preset.isCustomPreset ? "pencil" : "slider.horizontal.3")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                            .frame(width: TonusMetrics.customNoteButtonSize, height: TonusMetrics.customNoteButtonSize)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .help(customizeLabel)
-                    .accessibilityLabel(customizeLabel)
-                    .accessibilityIdentifier("tuning-customize-\(preset.id)")
-                }
-            }
-
-            if !preset.strings.isEmpty {
-                TuningNoteChipsStrip(preset: preset, palette: palette, isSelected: isSelected)
-                    .allowsHitTesting(false)
+                .help(customizeLabel)
+                .accessibilityLabel(customizeLabel)
+                .accessibilityIdentifier("tuning-customize-\(preset.id)")
             }
         }
         .padding(.vertical, TonusMetrics.spaceXXS)
-        .accessibilityElement(children: .contain)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityIdentifier("tuning-preset-\(preset.id)")
     }
 }
 
@@ -622,11 +764,11 @@ private struct TuningNoteChipsStrip: View {
                     .frame(minHeight: TonusMetrics.tuningChipHeight)
                     .background(
                         RoundedRectangle(cornerRadius: TonusMetrics.radiusXS, style: .continuous)
-                            .fill(isSelected ? palette.accentSoft : palette.wellTop)
+                            .fill(isSelected ? palette.accentSoft : TonusSemanticColor.wellBackground)
                     )
                     .overlay(
                         RoundedRectangle(cornerRadius: TonusMetrics.radiusXS, style: .continuous)
-                            .strokeBorder(isSelected ? palette.accentBright.opacity(TonusMetrics.opacityMedium) : palette.borderSubtle, lineWidth: TonusMetrics.hairline)
+                            .strokeBorder(isSelected ? palette.accentBright.opacity(TonusMetrics.opacityMedium) : TonusSemanticColor.separator.opacity(0.65), lineWidth: TonusMetrics.hairline)
                     )
                 } else if let single = group.first?.string {
                     Text(single.noteOctaveText)
@@ -636,11 +778,11 @@ private struct TuningNoteChipsStrip: View {
                         .padding(.horizontal, TonusMetrics.spaceXS)
                         .background(
                             RoundedRectangle(cornerRadius: TonusMetrics.radiusXS, style: .continuous)
-                                .fill(isSelected ? palette.accentSoft : palette.wellTop)
+                                .fill(isSelected ? palette.accentSoft : TonusSemanticColor.wellBackground)
                         )
                         .overlay(
                             RoundedRectangle(cornerRadius: TonusMetrics.radiusXS, style: .continuous)
-                                .strokeBorder(isSelected ? palette.accentBright.opacity(TonusMetrics.opacityMedium) : palette.borderSubtle, lineWidth: TonusMetrics.hairline)
+                                .strokeBorder(isSelected ? palette.accentBright.opacity(TonusMetrics.opacityMedium) : TonusSemanticColor.separator.opacity(0.65), lineWidth: TonusMetrics.hairline)
                         )
                 }
             }
@@ -668,8 +810,9 @@ private struct CustomTuningEditorView: View {
         Form {
             Section {
                 TextField(
-                    store.t("customTuning", "namePlaceholder", fallback: "e.g. Open Dsus4"),
-                    text: $draft.name
+                    store.t("customTuning", "nameLabel", fallback: "Name"),
+                    text: $draft.name,
+                    prompt: Text(store.t("customTuning", "namePlaceholder", fallback: "e.g. Open Dsus4"))
                 )
                 .accessibilityIdentifier("custom-tuning-name-field")
 
@@ -837,7 +980,7 @@ private struct CustomTuningEditorView: View {
                 .padding(.vertical, TonusMetrics.spaceXXS)
                 .background(
                     RoundedRectangle(cornerRadius: TonusMetrics.radiusXS, style: .continuous)
-                        .fill(store.palette.wellTop)
+                        .fill(TonusSemanticColor.wellBackground)
                 )
 
             Button {

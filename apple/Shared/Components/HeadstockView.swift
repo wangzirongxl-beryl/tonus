@@ -798,14 +798,15 @@ public struct HeadstockView: View {
                 }
                 .frame(maxWidth: .infinity)
             } else {
+                let chipSpacing = strings.count > 6 ? TonusMetrics.headstockCompactNoteChipSpacing : TonusMetrics.spaceXS
                 ViewThatFits(in: .horizontal) {
-                    HStack(spacing: TonusMetrics.spaceXS) {
+                    HStack(spacing: chipSpacing) {
                         bottomNoteChips
                     }
                     .fixedSize(horizontal: true, vertical: false)
 
                     TonusFlowLayout(
-                        spacing: TonusMetrics.spaceXS,
+                        spacing: chipSpacing,
                         lineSpacing: TonusMetrics.spaceXS,
                         alignment: .center
                     ) {
@@ -883,8 +884,11 @@ public struct HeadstockView: View {
                 Text(displayNote(s, includeOctave: includeOct))
                     .font(.system(size: TonusMetrics.headstockNoteChipFontSize, weight: .semibold, design: .rounded))
                     .lineLimit(1)
-                    .frame(minWidth: TonusMetrics.headstockNoteChipMinWidth, minHeight: TonusMetrics.headstockStyleMinHeight)
-                    .padding(.horizontal, TonusMetrics.spaceXS)
+                    .frame(
+                        minWidth: strings.count > 6 ? TonusMetrics.headstockCompactNoteChipMinWidth : TonusMetrics.headstockNoteChipMinWidth,
+                        minHeight: TonusMetrics.headstockStyleMinHeight
+                    )
+                    .padding(.horizontal, strings.count > 6 ? TonusMetrics.headstockCompactNoteChipPadH : TonusMetrics.spaceXS)
                     .foregroundStyle(
                         isLocked
                             ? store.palette.inTuneColor
