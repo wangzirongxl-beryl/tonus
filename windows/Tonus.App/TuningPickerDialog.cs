@@ -337,6 +337,7 @@ public sealed partial class MainWindow
                     {
                         if (!confirmDelete) { confirmDelete = true; RebuildBody(); return; }
                         var prevCopy = _state.CustomTunings.ToList();
+                        _state.LoadCustomTuningsFromDisk();
                         _state.CustomTunings.RemoveAll(c => c.Id == editId);
                         if (!_state.SaveCustomTuningsToDisk(out var delErr))
                         {

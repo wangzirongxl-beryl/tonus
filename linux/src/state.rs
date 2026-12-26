@@ -684,7 +684,7 @@ impl AppState {
             return Err("String count must be 1–12.".into());
         }
         let prev_snapshot = self.custom_tunings.clone();
-        self.custom_tunings = load_custom_tunings_from_disk(&self.presets);
+        self.custom_tunings = try_load_custom_tunings_from_disk(&self.presets)?;
         let is_update = existing_id.map(|eid| self.custom_tunings.iter().any(|c| c.id == eid)).unwrap_or(false);
         if !is_update && self.custom_tunings.len() >= 64 {
             self.custom_tunings = prev_snapshot;
@@ -813,8 +813,11 @@ impl AppState {
 
     pub fn delete_custom_tuning(&mut self, id: &str) {
         let prev_snapshot = self.custom_tunings.clone();
-        self.custom_tunings = load_custom_tunings_from_disk(&self.presets);
-        self.custom_tunings.retain(|c| c.id != id);
+        let Ok(mut latest) = try_load_custom_tunings_from_disk(&self.presets) else {
+            return;
+        };
+        latest.retain(|c| c.id != id);
+        self.custom_tunings = latest;
         if self.save_custom_tunings_to_disk().is_err() {
             self.custom_tunings = prev_snapshot;
             return;
@@ -1097,13 +1100,20 @@ fn custom_tunings_path() -> Option<std::path::PathBuf> {
     Some(base.join("tonus").join("custom_tunings_v1.json"))
 }
 
-fn load_custom_tunings_from_disk(builtins: &[TuningPreset]) -> Vec<TuningPreset> {
-    let Some(path) = custom_tunings_path() else { return Vec::new(); };
-    let Ok(raw) = fs::read_to_string(path) else { return Vec::new(); };
-    let Ok(raw_items) = serde_json::from_str::<Vec<serde_json::Value>>(&raw) else { return Vec::new(); };
+fn try_load_custom_tunings_from_disk(builtins: &[TuningPreset]) -> Result<Vec<TuningPreset>, String> {
+    let Some(path) = custom_tunings_path() else {
+        return Err("Config directory unavailable.".into());
+    };
+    if !path.exists() {
+        return Ok(Vec::new());
+    }
+    let raw = fs::read_to_string(&path)
+        .map_err(|e| format!("Failed to read existing custom tunings: {e}"))?;
+    let raw_items: Vec<serde_json::Value> = serde_json::from_str(&raw)
+        .map_err(|e| format!("Existing custom tunings file is invalid JSON: {e}"))?;
     let builtin_ids: HashSet<&str> = builtins.iter().map(|p| p.id.as_str()).collect();
     let mut seen = HashSet::new();
-    raw_items
+    Ok(raw_items
         .into_iter()
         .filter_map(|v| serde_json::from_value::<TuningPreset>(v).ok())
         .filter(|c| {
@@ -1118,7 +1128,11 @@ fn load_custom_tunings_from_disk(builtins: &[TuningPreset]) -> Vec<TuningPreset>
                 && seen.insert(c.id.clone())
         })
         .take(64)
-        .collect()
+        .collect())
+}
+
+fn load_custom_tunings_from_disk(builtins: &[TuningPreset]) -> Vec<TuningPreset> {
+    try_load_custom_tunings_from_disk(builtins).unwrap_or_default()
 }
 
 fn apply_cli_args(st: &mut AppState, args: &[String]) {
