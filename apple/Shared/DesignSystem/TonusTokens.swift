@@ -328,6 +328,67 @@ public enum TonusMetrics {
     public static let sidebarMaxWidth: CGFloat = 260
     public static let progressionStripInlineMinWidth: CGFloat = 580
     public static let toggleInactiveFillOpacity: Double = 0.90
+
+    // Wave 2B (#3304): Grouped Tuning Picker, Custom Tuning Builder & Paired/Extended Headstocks
+    public static let tuningPickerMinWidth: CGFloat = 520
+    public static let tuningPickerIdealWidth: CGFloat = 600
+    public static let tuningPickerMinHeight: CGFloat = 500
+    public static let tuningPickerIdealHeight: CGFloat = 640
+    public static let tuningPickerIconBoxSize: CGFloat = 30
+    public static let tuningPickerChevronSize: CGFloat = 11
+    public static let tuningChipMinWidth: CGFloat = 30
+    public static let tuningChipHeight: CGFloat = 22
+    public static let tuningChipFontSize: CGFloat = 11
+    public static let tuningBadgeFontSize: CGFloat = 11
+    public static let tuningCourseChipSpacing: CGFloat = 1
+    public static let tuningCoursePillPadH: CGFloat = 5
+    public static let customStringRowMinHeight: CGFloat = 40
+    public static let customNoteButtonSize: CGFloat = 28
+    public static let customNoteBadgeMinWidth: CGFloat = 48
+    public static let customNameMaxLength: Int = 80
+    public static let customMinStrings: Int = 1
+    public static let customMaxStrings: Int = 12
+    public static let customMinMidi: Int = 12
+    public static let customMaxMidi: Int = 108
+    public static let customMaxSavedCount: Int = 64
+    public static let customSectionBottomPad: CGFloat = 4
+    public static let tuningEmptyStateMinHeight: CGFloat = 220
+
+    public static let pegDialPairedBaseDiameter: CGFloat = 30.0
+    public static let pegDialPairedMinDiameter: CGFloat = 24.0
+    public static let pegDialPairedHeightRatio: CGFloat = 0.076
+    public static let pegDialPairedFontSize: CGFloat = 10.5
+    public static let pegDialExtendedDiameter: CGFloat = 36.0
+    public static let pegDialFourPegDiameter: CGFloat = 38.0
+    public static let pegDialCustomCompactThreshold: Int = 9
+    public static let woodBracketWidth: CGFloat = 1.6
+    public static let woodBracketInset: CGFloat = 3.0
+    public static let pairedChipGap: CGFloat = 1.0
+    public static let pairedChipMinHeight: CGFloat = 30.0
+    public static let pairedChipSubMinWidth: CGFloat = 26.0
+    public static let pairedChipFontSize: CGFloat = 11.5
+    public static let headstockBracketOpacity: Double = 0.62
+    public static let headstockBanjoShelfRadius: CGFloat = 7.0
+    public static let headstockScrollFinialScale: CGFloat = 0.06
+    public static let headstockStringMinWidth: CGFloat = 1.1
+    public static let headstockStringGaugeFactor: CGFloat = 0.48
+    public static let headstockGrainCount: Int = 36
+    public static let headstockGrainHeavyWidth: CGFloat = 1.4
+    public static let headstockGrainLightWidth: CGFloat = 0.7
+    public static let headstockShadowRadius: CGFloat = 20.0
+    public static let headstockShadowY: CGFloat = 12.0
+    public static let headstockVignetteStart: CGFloat = 0.56
+    public static let headstockVignetteCenterY: CGFloat = 0.48
+    public static let headstockVignetteRadiusFactor: CGFloat = 0.62
+    public static let headstockPostHaloPulseSize: CGFloat = 40.0
+    public static let headstockPressScale: CGFloat = 0.90
+    public static let headstockPressDuration: Double = 0.14
+    public static let headstockStyleAnimDuration: Double = 0.16
+    public static let headstockPostShadowActiveRadius: CGFloat = 10.0
+    public static let headstockPostShadowIdleRadius: CGFloat = 5.0
+    public static let headstockDialShadowRadius: CGFloat = 12.0
+    public static let headstockDialShadowOpacity: Double = 0.52
+    public static let headstockDialMinScaleFactor: CGFloat = 0.72
 }
 
 public enum TonusThemeID: String, CaseIterable, Identifiable, Sendable, Codable {
@@ -624,6 +685,9 @@ public enum TonusStudioColor {
     public static let woodEbonyMid = Color(red: 0.102, green: 0.094, blue: 0.090)
     public static let woodRosewoodTop = Color(red: 0.286, green: 0.165, blue: 0.102)
     public static let woodRosewoodMid = Color(red: 0.184, green: 0.102, blue: 0.063)
+    public static let woodSpruceTop = Color(red: 0.345, green: 0.212, blue: 0.125)
+    public static let woodSpruceMid = Color(red: 0.220, green: 0.133, blue: 0.078)
+    public static let woodSpruceDark = Color(red: 0.118, green: 0.082, blue: 0.059)
     public static let woodBindingCream = Color(red: 0.922, green: 0.875, blue: 0.745)
     public static let nutBoneTop = Color(red: 0.945, green: 0.925, blue: 0.871)
     public static let nutBoneBot = Color(red: 0.788, green: 0.753, blue: 0.671)

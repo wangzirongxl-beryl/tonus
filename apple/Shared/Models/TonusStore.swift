@@ -248,7 +248,7 @@ public final class TonusStore {
         self.capoResetAction = capoResetHandler ?? { e.resetCapoDetector() }
         self.readCapoEstimateProvider = readCapoEstimateProvider ?? { e.readCapoEstimate() }
         self.stopAudioEngine = stopEngineHandler ?? { e.stop() }
-        presets = TuningsSeedFile.loadBundled()
+        presets = TuningsSeedFile.loadBundled() + Self.loadCustomTunings(from: k)
         loadTrainerLibraries(); pullSnap(self.snap, syncFrame: false)
         updateMixAction(mixParams()); refreshAvailableInputs(inputDevicesProvider?()); recomputeChords()
         audioEngine.onConfigurationChange = { [weak self] in
@@ -395,7 +395,7 @@ public final class TonusStore {
     public func playReferenceTone(midi: Int32? = nil) { guard let t = midi ?? resolvedTargetString().map({ effectiveMidi(for: $0) }), ensureOutputAudioRunning() else { return }; sampleBankStatus = audioEngine.sampleBankStatus; triggerPluckAction(t, stringMaterial) }
     public func pluckString(_ str: TuningStringDef, index: Int) { if isSelfTesting { stopSelfTest() }; selectedStringIndex = index; autoMode = false; pegPulseStringId = str.id; pegPulseKey += 1; syncEngine(); playReferenceTone(midi: effectiveMidi(for: str)) }
     public func spelledNoteName(for midi: Int32) -> String { TonusTheoryAPI.spellNote(midi: midi, keySignatureFifths: 0, accidentalPref: accidentalPref, tuningIsFlat: currentPreset?.isFlatTuning ?? false) }
-    public func playAllTunedChime() { guard let p = currentPreset, !p.strings.isEmpty, ensureOutputAudioRunning() else { return }; let m = Array(p.strings.map { effectiveMidi(for: $0) }.sorted().prefix(6)); if !m.isEmpty { triggerChordAction(m, 2, 0.42, 85.0, stringMaterial, false) } }
+    public func playAllTunedChime() { guard let p = currentPreset, !p.strings.isEmpty, ensureOutputAudioRunning() else { return }; let m = Array(p.strings.map { effectiveMidi(for: $0) }.sorted().prefix(12)); if !m.isEmpty { triggerChordAction(m, 2, 0.42, 85.0, stringMaterial, false) } }
 
     // MARK: - Seam 3: Transport, Metronome & Mix
     public var isCompoundDottedQuarter: Bool { snap.isCompoundDottedQuarter() }
@@ -473,11 +473,11 @@ public final class TonusStore {
     public var activeHeroVoicing: TonusLibraryChordInfo? { selectedCapoHeroVoicing ?? selectedLibraryVoicing }
     public var activeLibPattern: TonusPatternDef? { libPatterns.isEmpty ? nil : libPatterns[min(max(0, selectedPatternIndex), libPatterns.count - 1)] }
     public var activeCapoSolverOpenMidis: [Int32] {
-        guard let p = currentPreset, (chordInstrument.isUkulele ? p.id == chordInstrument.presetId : p.instrumentKind == .guitar), p.stringCount == chordInstrument.openMidis.count else { return chordInstrument.openMidis }
+        guard let p = currentPreset, (chordInstrument.isUkulele ? p.id == chordInstrument.presetId : p.instrument == "guitar"), p.stringCount == chordInstrument.openMidis.count else { return chordInstrument.openMidis }
         let m = p.strings.map(\.midi).filter { $0 > 0 }; return m.count == chordInstrument.openMidis.count ? m : chordInstrument.openMidis
     }
     public var capoSolverTuningLabel: String? {
-        guard let p = currentPreset, (chordInstrument.isUkulele ? p.id == chordInstrument.presetId : p.instrumentKind == .guitar), p.stringCount == chordInstrument.openMidis.count, p.id != chordInstrument.presetId else { return nil }; return p.shortName
+        guard let p = currentPreset, (chordInstrument.isUkulele ? p.id == chordInstrument.presetId : p.instrument == "guitar"), p.stringCount == chordInstrument.openMidis.count, p.id != chordInstrument.presetId else { return nil }; return p.shortName
     }
     public func practiceChordDisplayLabel(rootPC: UInt8, quality: UInt8, bassPC: Int8, capoFret: UInt8, flats: Bool) -> String {
         TonusChordText.practiceChordLabel(rootPC: rootPC, quality: quality, bassPC: bassPC, capoFret: capoFret, flats: flats, format: t("practice", "capoSoundingFormat", fallback: "%@ · Capo %d (%@)"))
@@ -490,7 +490,7 @@ public final class TonusStore {
     }
     public func selectChordInstrument(_ inst: TonusChordInstrumentKind) {
         stopChordAudition(); chordInstrument = inst; chordVoicingIndex = 0; selectedCapoVoicingId = nil; selectedPracticeCapoVoicing = nil; selectedPracticeCapoOpenMidis = nil; stringMaterial = inst.defaultMaterial
-        let tid: String? = switch inst { case .ukuleleHighG: "ukulele-standard"; case .ukuleleLowG: "ukulele-low-g"; case .guitarStandard: currentPreset?.instrumentKind == .guitar ? nil : "guitar-standard" }
+        let tid: String? = switch inst { case .ukuleleHighG: "ukulele-standard"; case .ukuleleLowG: "ukulele-low-g"; case .guitarStandard: (currentPreset?.shouldSyncChordInstrument == true && currentPreset?.instrument == "guitar") ? nil : "guitar-standard" }
         if let tid, tid != selectedPresetId, presets.contains(where: { $0.id == tid }) { selectedPresetId = tid; selectedStringIndex = 0; autoMode = true; tunerCapoFret = 0; capoDetectMode = false; capoEstimate = .empty; capoSetDetectModeAction(false); capoResetAction(); tunedStrings.removeAll() }
         audioEngine.updateRuntime(runtimeParams()); recomputeChords(); if chordLibCategory == .slash && activeChordVoicings.isEmpty { selectChordRoot(chordRootPC) }; if trainerPlaying { pushTrainerConfig() }; saveState()
     }

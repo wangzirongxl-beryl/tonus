@@ -106,7 +106,7 @@ final class TonusAppTests: XCTestCase {
             startEngineHandler: { _, _, _ in },
             stateFileURL: url
         )
-        XCTAssertEqual(store.presets.count, 13)
+        XCTAssertEqual(store.presets.count, 109)
         for preset in store.presets {
             store.tunedStrings = ["E2"]
             store.selectedStringIndex = 2
@@ -119,13 +119,13 @@ final class TonusAppTests: XCTestCase {
             XCTAssertTrue(store.autoMode)
             XCTAssertTrue(store.tunedStrings.isEmpty)
 
-            if preset.id == "ukulele-standard" {
-                XCTAssertEqual(store.chordInstrument, .ukuleleHighG)
-                XCTAssertEqual(store.stringMaterial, .nylon)
-            } else if preset.id == "ukulele-low-g" {
+            if preset.id == "ukulele-low-g" || preset.id == "ukulele-baritone" || preset.id == "ukulele-canadian" {
                 XCTAssertEqual(store.chordInstrument, .ukuleleLowG)
                 XCTAssertEqual(store.stringMaterial, .nylon)
-            } else if preset.instrumentKind == .guitar {
+            } else if preset.instrument == "ukulele" {
+                XCTAssertEqual(store.chordInstrument, .ukuleleHighG)
+                XCTAssertEqual(store.stringMaterial, .nylon)
+            } else if preset.shouldSyncChordInstrument && preset.instrument == "guitar" {
                 XCTAssertEqual(store.chordInstrument, .guitarStandard)
             }
 
@@ -907,7 +907,14 @@ final class TonusAppTests: XCTestCase {
         let bass6 = try XCTUnwrap(byId["bass-6-standard"])
         let guitar7 = try XCTUnwrap(byId["guitar-7-standard"])
         let guitar8 = try XCTUnwrap(byId["guitar-8-standard"])
+        let guitar12 = try XCTUnwrap(byId["guitar-12-standard"])
         let uke = try XCTUnwrap(byId["ukulele-standard"])
+        let violin = try XCTUnwrap(byId["violin-standard"])
+        let doubleBass5 = try XCTUnwrap(byId["double-bass-5-string"])
+        let banjo5 = try XCTUnwrap(byId["banjo-5-open-g"])
+        let mandolin8 = try XCTUnwrap(byId["mandolin-8-standard"])
+        let balalaika = try XCTUnwrap(byId["balalaika-prima"])
+        let cavaquinho = try XCTUnwrap(byId["cavaquinho-standard"])
 
         XCTAssertTrue(HeadstockRouting.showsGuitarStyleSwitcher(preset: guitar6))
         XCTAssertFalse(HeadstockRouting.usesExtendedWoodCanvas(preset: guitar6))
@@ -925,8 +932,34 @@ final class TonusAppTests: XCTestCase {
         XCTAssertFalse(HeadstockRouting.usesExtendedWoodCanvas(preset: bass4))
         XCTAssertFalse(HeadstockRouting.usesExtendedWoodCanvas(preset: uke))
 
+        // Wave 2B (#3304): new headstock silhouettes, wood kinds, and zero ukulele-photo bleed
+        XCTAssertTrue(HeadstockRouting.usesExtendedWoodCanvas(preset: guitar12))
+        XCTAssertFalse(HeadstockRouting.showsGuitarStyleSwitcher(preset: guitar12))
+        XCTAssertTrue(HeadstockRouting.showsOctaveOnDials(preset: guitar12))
+        XCTAssertEqual(HeadstockRouting.woodKind(preset: guitar12), .rosewood)
+
+        XCTAssertTrue(HeadstockRouting.usesExtendedWoodCanvas(preset: violin))
+        XCTAssertEqual(HeadstockRouting.silhouette(for: violin), .scroll)
+        XCTAssertEqual(HeadstockRouting.woodKind(preset: violin), .scrollSpruce)
+
+        XCTAssertTrue(HeadstockRouting.usesExtendedWoodCanvas(preset: cavaquinho))
+        XCTAssertEqual(HeadstockRouting.silhouette(for: cavaquinho), .scroll)
+
+        XCTAssertTrue(HeadstockRouting.usesExtendedWoodCanvas(preset: doubleBass5))
+        XCTAssertTrue(HeadstockRouting.isMapleWood(preset: doubleBass5))
+        XCTAssertEqual(HeadstockRouting.silhouette(for: doubleBass5), .scroll)
+
+        XCTAssertTrue(HeadstockRouting.usesExtendedWoodCanvas(preset: banjo5))
+        XCTAssertEqual(HeadstockRouting.silhouette(for: banjo5), .banjo5)
+
+        XCTAssertTrue(HeadstockRouting.usesExtendedWoodCanvas(preset: mandolin8))
+        XCTAssertTrue(HeadstockRouting.showsOctaveOnDials(preset: mandolin8))
+
+        XCTAssertTrue(HeadstockRouting.usesExtendedWoodCanvas(preset: balalaika))
+        XCTAssertEqual(HeadstockRouting.silhouette(for: balalaika), .triangular)
+
         // Single-flip parity: un-mirrored canvas + scaleEffect(-1) == mirrored overlay for all raw X positions
-        for rawPct in [17.0, 38.5, 45.0, 55.0, 61.5, 80.5] {
+        for rawPct in [16.5, 18.0, 35.5, 38.5, 45.0, 55.0, 61.5, 81.0, 82.0] {
             XCTAssertEqual(
                 HeadstockRouting.canvasScreenX(rawPercent: rawPct, width: 340, leftHanded: false),
                 HeadstockRouting.overlayScreenX(rawPercent: rawPct, width: 340, leftHanded: false),
@@ -938,6 +971,147 @@ final class TonusAppTests: XCTestCase {
                 accuracy: 1e-6
             )
         }
+    }
+
+    func testTuningCatalogFamiliesSearchAndPairedCourses() throws {
+        let store = TonusStore(stateFileURL: makeTempStateURL())
+        let builtin = store.builtinPresets
+        XCTAssertEqual(builtin.count, 109)
+        XCTAssertEqual(Set(builtin.map(\.id)).count, 109)
+
+        let families = store.tuningFamilies
+        XCTAssertEqual(families.count, 10)
+        XCTAssertEqual(families.map(\.id), [
+            "guitar", "bass", "ukulele", "violin-family", "banjo",
+            "mandolin", "cavaquinho", "balalaika", "custom", "chromatic",
+        ])
+
+        XCTAssertEqual(TuningCatalogHelper.count(in: "guitar", builtin: builtin, custom: []), 48)
+        XCTAssertEqual(TuningCatalogHelper.count(in: "bass", builtin: builtin, custom: []), 14)
+        XCTAssertEqual(TuningCatalogHelper.count(in: "ukulele", builtin: builtin, custom: []), 8)
+        XCTAssertEqual(TuningCatalogHelper.count(in: "violin-family", builtin: builtin, custom: []), 15)
+        XCTAssertEqual(TuningCatalogHelper.count(in: "banjo", builtin: builtin, custom: []), 9)
+        XCTAssertEqual(TuningCatalogHelper.count(in: "mandolin", builtin: builtin, custom: []), 5)
+        XCTAssertEqual(TuningCatalogHelper.count(in: "cavaquinho", builtin: builtin, custom: []), 3)
+        XCTAssertEqual(TuningCatalogHelper.count(in: "balalaika", builtin: builtin, custom: []), 6)
+        XCTAssertEqual(TuningCatalogHelper.count(in: "chromatic", builtin: builtin, custom: []), 1)
+
+        // All 13 legacy v1.0.0 preset IDs remain present
+        let legacyIDs = [
+            "guitar-standard", "guitar-drop-d", "guitar-half-step-down", "guitar-open-g", "guitar-dadgad",
+            "guitar-7-standard", "guitar-8-standard", "bass-standard", "bass-5-standard", "bass-6-standard",
+            "ukulele-standard", "ukulele-low-g", "chromatic",
+        ]
+        let idSet = Set(builtin.map(\.id))
+        for lid in legacyIDs {
+            XCTAssertTrue(idSet.contains(lid), "Missing legacy preset \(lid)")
+        }
+
+        // Variants ordering
+        XCTAssertEqual(TuningCatalogHelper.variants(for: "guitar", presets: builtin), ["6-string", "7-string", "8-string", "12-string"])
+        XCTAssertEqual(TuningCatalogHelper.variants(for: "bass", presets: builtin), ["4-string", "5-string", "6-string"])
+        XCTAssertEqual(TuningCatalogHelper.variants(for: "violin-family", presets: builtin), ["violin", "viola", "cello", "double-bass"])
+
+        // Live search across names, tokens, variants, and notes
+        XCTAssertTrue(TuningCatalogHelper.search(query: "DADGAD", builtin: builtin, custom: []).contains { $0.id == "guitar-dadgad" })
+        XCTAssertTrue(TuningCatalogHelper.search(query: "12-str", builtin: builtin, custom: []).contains { $0.id == "guitar-12-standard" })
+        XCTAssertTrue(TuningCatalogHelper.search(query: "E5", builtin: builtin, custom: []).contains { $0.id == "violin-standard" })
+        XCTAssertTrue(TuningCatalogHelper.search(query: "B0", builtin: builtin, custom: []).contains { $0.id == "bass-5-standard" })
+
+        // 12-string paired course grouping yields 6 courses with unique string IDs
+        let g12 = try XCTUnwrap(builtin.first { $0.id == "guitar-12-standard" })
+        let courses12 = TuningCatalogHelper.groupedCourses(for: g12.strings)
+        XCTAssertEqual(courses12.count, 6)
+        XCTAssertTrue(courses12.allSatisfy { $0.count == 2 })
+        XCTAssertEqual(Set(g12.strings.map(\.id)).count, 12)
+        XCTAssertEqual(TuningCatalogHelper.compactBadge(for: g12), "12-Str")
+
+        // 8-string mandolin groups into 4 paired courses
+        let m8 = try XCTUnwrap(builtin.first { $0.id == "mandolin-8-standard" })
+        XCTAssertEqual(TuningCatalogHelper.groupedCourses(for: m8.strings).count, 4)
+        XCTAssertEqual(Set(m8.strings.map(\.id)).count, 8)
+
+        // DSP profile mapping via instrumentKind
+        XCTAssertEqual(builtin.first { $0.id == "violin-standard" }?.instrumentKind, .ukulele)
+        XCTAssertEqual(builtin.first { $0.id == "double-bass-standard" }?.instrumentKind, .bass)
+        XCTAssertEqual(builtin.first { $0.id == "banjo-5-open-g" }?.instrumentKind, .ukulele)
+        XCTAssertEqual(builtin.first { $0.id == "mandolin-standard" }?.instrumentKind, .ukulele)
+        XCTAssertEqual(builtin.first { $0.id == "balalaika-prima" }?.instrumentKind, .ukulele)
+        XCTAssertEqual(builtin.first { $0.id == "viola-standard" }?.instrumentKind, .guitar)
+        XCTAssertEqual(g12.instrumentKind, .guitar)
+        XCTAssertFalse(g12.shouldSyncChordInstrument)
+
+        // Violin/12-string/8-string do not mutate chordInstrument or leak into capo solver
+        store.selectChordInstrument(.ukuleleHighG)
+        store.selectPreset(try XCTUnwrap(builtin.first { $0.id == "violin-standard" }))
+        XCTAssertEqual(store.chordInstrument, .ukuleleHighG)
+        XCTAssertNil(store.capoSolverTuningLabel)
+        store.selectPreset(g12)
+        XCTAssertEqual(store.chordInstrument, .ukuleleHighG)
+        XCTAssertNil(store.capoSolverTuningLabel)
+    }
+
+    func testCustomTuningCRUDPersistenceAndValidation() throws {
+        let url = makeTempStateURL()
+        let store = TonusStore(
+            micAuthorizer: MockMicAuthorizer(status: .denied),
+            inputDevicesProvider: { [] },
+            startEngineHandler: { _, _, _ in },
+            stateFileURL: url
+        )
+        XCTAssertTrue(store.customTunings.isEmpty)
+
+        // Reject blank name
+        let bad = store.saveCustomTuning(name: "   ", instrument: "guitar", midis: [40, 45, 50, 55, 59, 64], pairedCourses: false)
+        XCTAssertNil(bad.preset)
+        XCTAssertNotNil(bad.error)
+
+        // Create & select a paired 12-string custom tuning
+        let createdRes = store.saveCustomTuning(
+            name: "My Custom 12",
+            instrument: "guitar",
+            midis: [50, 38, 57, 45, 62, 50, 67, 55, 59, 59, 64, 64],
+            pairedCourses: true,
+            select: true
+        )
+        let created = try XCTUnwrap(createdRes.preset, "save error: \(createdRes.error ?? "none")")
+        XCTAssertNil(createdRes.error)
+        XCTAssertTrue(created.isCustomPreset)
+        XCTAssertTrue(created.pairedCourses)
+        XCTAssertEqual(created.stringCount, 12)
+        XCTAssertEqual(store.selectedPresetId, created.id)
+        XCTAssertEqual(store.currentPreset?.id, created.id)
+        XCTAssertEqual(store.customTunings.count, 1)
+
+        // Persist & reload across fresh TonusStore instance
+        let reloaded = TonusStore(
+            micAuthorizer: MockMicAuthorizer(status: .denied),
+            inputDevicesProvider: { [] },
+            startEngineHandler: { _, _, _ in },
+            stateFileURL: url
+        )
+        XCTAssertEqual(reloaded.customTunings.count, 1)
+        XCTAssertEqual(reloaded.selectedPresetId, created.id)
+        XCTAssertEqual(reloaded.currentPreset?.name.en, "My Custom 12")
+        XCTAssertEqual(reloaded.currentPreset?.strings.map(\.midi), [50, 38, 57, 45, 62, 50, 67, 55, 59, 59, 64, 64])
+        XCTAssertEqual(TuningCatalogHelper.groupedCourses(for: reloaded.currentPreset?.strings ?? []).count, 6)
+
+        // Duplicate from built-in preset
+        let dupRes = reloaded.duplicatePresetToCustom(presetId: "violin-standard", name: "My Fiddle", select: false)
+        let dup = try XCTUnwrap(dupRes.preset, "dup error: \(dupRes.error ?? "none")")
+        XCTAssertEqual(dup.instrument, "violin")
+        XCTAssertEqual(dup.strings.count, 4)
+        XCTAssertEqual(reloaded.customTunings.count, 2)
+
+        // Delete active custom tuning resets cleanly to guitar-standard
+        XCTAssertTrue(reloaded.deleteCustomTuning(id: created.id))
+        XCTAssertEqual(reloaded.selectedPresetId, "guitar-standard")
+        XCTAssertEqual(reloaded.customTunings.count, 1)
+        XCTAssertEqual(reloaded.customTunings.first?.id, dup.id)
+
+        // Delete remaining custom tuning
+        XCTAssertTrue(reloaded.deleteCustomTuning(id: dup.id))
+        XCTAssertTrue(reloaded.customTunings.isEmpty)
     }
 
     func testContextualSpaceShortcutAndBpmRampSteppers() throws {

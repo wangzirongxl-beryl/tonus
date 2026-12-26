@@ -6,7 +6,6 @@ public struct TunerView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var showPicker = false
     @State private var showCapoPopover = false
-    @State private var pendingPresetId: String?
 
     public init(store: TonusStore) {
         self.store = store
@@ -48,7 +47,7 @@ public struct TunerView: View {
         }
         .tonusScrollEdgeEffect()
         .sheet(isPresented: $showPicker) {
-            tuningPickerSheet
+            TuningPickerSheet(store: store)
         }
         .onAppear {
             if store.fixtureShowCapoPopover {
@@ -235,36 +234,41 @@ public struct TunerView: View {
 
     private var presetPickerButton: some View {
         Button {
-            pendingPresetId = store.selectedPresetId
             showPicker = true
         } label: {
             HStack(spacing: TonusMetrics.spaceSM) {
-                let rawName = store.currentPreset?.name.value(for: store.lang) ?? "Standard"
-                let shortName = store.currentPreset?.shortName ?? "EADGBE"
-                let displayName = rawName.replacingOccurrences(of: " (Low B0)", with: "")
-                let shortParts = shortName.split(separator: " ")
-                let displayShort: String? = {
-                    if displayName.localizedCaseInsensitiveContains(shortName) {
-                        return nil
+                let active = store.currentPreset
+                let familyId = active?.resolvedFamily ?? "guitar"
+                let presetTitle = active.map { store.localizedPresetName($0) } ?? "Standard"
+                let familyTitle = store.localizedFamilyName(familyId)
+                let displayName: String = {
+                    guard let active else { return presetTitle }
+                    if active.isCustomPreset || active.id == "chromatic" {
+                        return presetTitle
                     }
-                    if displayName.localizedCaseInsensitiveContains("bass"),
-                       shortParts.count == 2,
-                       shortParts[0].caseInsensitiveCompare("bass") == .orderedSame {
-                        return String(shortParts[1])
+                    if active.instrument == "violin" || active.instrument == "viola" || active.instrument == "cello" || active.instrument == "double_bass" {
+                        return "\(store.localizedInstrumentName(active.instrument)) · \(presetTitle)"
                     }
-                    return shortName
+                    return "\(familyTitle) · \(presetTitle)"
                 }()
-                Image(systemName: "guitars")
+                let badge = active.flatMap { TuningCatalogHelper.compactBadge(for: $0) }
+                Image(systemName: TuningCatalogHelper.familyIcon(for: familyId))
                     .foregroundStyle(store.palette.accentBright)
                 Text(displayName)
                     .font(.headline)
                     .foregroundStyle(.primary)
                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
                     .minimumScaleFactor(0.85)
-                if let displayShort {
-                    Text(displayShort)
-                        .font(.subheadline)
+                if let badge {
+                    Text(badge)
+                        .font(.system(size: TonusMetrics.tuningBadgeFontSize, weight: .semibold, design: .rounded))
                         .foregroundStyle(store.palette.accentBright)
+                        .padding(.horizontal, TonusMetrics.spaceXS + TonusMetrics.spaceXXS)
+                        .padding(.vertical, TonusMetrics.spaceXXS)
+                        .background(
+                            Capsule(style: .continuous)
+                                .fill(store.palette.accentSoft)
+                        )
                         .lineLimit(1)
                 }
                 Image(systemName: "chevron.down")
@@ -286,11 +290,12 @@ public struct TunerView: View {
         }
         .buttonStyle(.plain)
         .help(store.t("tuner", "presetPickerHelp", fallback: "Choose instrument and tuning preset"))
+        .accessibilityIdentifier("tuner-preset-picker-button")
     }
 
     @ViewBuilder
     private var materialPicker: some View {
-        if store.currentPreset?.instrumentKind == .guitar {
+        if store.currentPreset?.instrument == "guitar" {
             Picker("Material", selection: Binding(
                 get: { store.stringMaterial },
                 set: { val in
@@ -305,104 +310,6 @@ public struct TunerView: View {
             .labelsHidden()
             .frame(maxWidth: TonusMetrics.sidebarMinWidth)
         }
-    }
-
-    private var tuningPickerSheet: some View {
-        NavigationStack {
-            List(store.presets, selection: $pendingPresetId) { preset in
-                let isSelected = preset.id == store.selectedPresetId
-                TuningPresetRow(
-                    preset: preset,
-                    lang: store.lang,
-                    palette: store.palette,
-                    isSelected: isSelected
-                )
-                .tag(preset.id)
-                .listRowInsets(EdgeInsets())
-                .simultaneousGesture(
-                    TapGesture(count: 2).onEnded {
-                        confirmPresetSelection(preset.id)
-                    }
-                )
-            }
-            .onKeyPress(.return) {
-                if let id = pendingPresetId {
-                    confirmPresetSelection(id)
-                    return .handled
-                }
-                return .ignored
-            }
-            .navigationTitle(store.t("tuner", "tuningPicker", fallback: "Instrument & Tuning"))
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(store.t("tuner", "close", fallback: "Close")) {
-                        showPicker = false
-                    }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(store.t("tuner", "select", fallback: "Select")) {
-                        if let id = pendingPresetId {
-                            confirmPresetSelection(id)
-                        }
-                    }
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(pendingPresetId == nil)
-                }
-            }
-        }
-        #if os(macOS)
-        .frame(
-            minWidth: TonusMetrics.sheetMinWidth,
-            idealWidth: TonusMetrics.sheetIdealWidth,
-            minHeight: TonusMetrics.sheetMinHeight,
-            idealHeight: TonusMetrics.sheetIdealHeight
-        )
-        #endif
-        .tint(store.uiTint)
-    }
-
-    private func confirmPresetSelection(_ id: String) {
-        guard let preset = store.presets.first(where: { $0.id == id }) else { return }
-        store.selectPreset(preset)
-        showPicker = false
-    }
-}
-
-private struct TuningPresetRow: View {
-    let preset: TuningPresetModel
-    let lang: TonusLang
-    let palette: TonusPalette
-    let isSelected: Bool
-    @State private var isHovered = false
-
-    var body: some View {
-        ZStack {
-            if isHovered && !isSelected {
-                Color.primary.opacity(TonusMetrics.opacitySubtle * 0.5)
-            }
-            HStack {
-                VStack(alignment: .leading, spacing: TonusMetrics.spaceXXS) {
-                    Text(preset.name.value(for: lang))
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(.primary)
-                    Text(preset.shortName)
-                        .font(.caption.monospaced())
-                        .foregroundStyle(.secondary)
-                }
-                Spacer(minLength: TonusMetrics.spaceSM)
-                if isSelected {
-                    Image(systemName: "checkmark")
-                        .foregroundStyle(palette.accentBright)
-                }
-            }
-            .padding(.horizontal, TonusMetrics.spaceLG)
-            .padding(.vertical, TonusMetrics.spaceSM)
-            .frame(maxWidth: .infinity, minHeight: TonusMetrics.touchMin, alignment: .leading)
-        }
-        .contentShape(Rectangle())
-        .onHover { isHovered = $0 }
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityIdentifier("tuning-preset-\(preset.id)")
     }
 }
 

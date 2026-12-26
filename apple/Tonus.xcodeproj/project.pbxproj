@@ -7,18 +7,19 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		01034C6B9020B56448742F5E /* chords_seed.json in Resources */ = {isa = PBXBuildFile; fileRef = D9D37273087DFF7BA2D36C90 /* chords_seed.json */; };
+		01069E3DB44E3AEB592FE9A6 /* TuningCatalogModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 631CF1E2BBBA12A2930B6443 /* TuningCatalogModels.swift */; };
 		01D67FFAFC785F3623DB44ED /* TonusCore in Frameworks */ = {isa = PBXBuildFile; productRef = 3CCFABC200391C824E8A54A6 /* TonusCore */; };
 		054015880A37474C5F87B4A7 /* TonusStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 696C774B35A03E86FE37D443 /* TonusStore.swift */; };
 		0574C7AC129BB35E6187E9EB /* TonusApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3990ADE68C379F58CEAED86 /* TonusApp.swift */; };
 		05B4B597B375720D218893C5 /* TunerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C00E5827C5356FF687F17B4C /* TunerView.swift */; };
 		0677BEB8001B97D2AD6CE913 /* SpinaKernelBridge.generated.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9E2E63095B45766E906D999 /* SpinaKernelBridge.generated.swift */; };
-		07B53AC5162D5E13B23D3ABA /* i18n in Resources */ = {isa = PBXBuildFile; fileRef = 9F88D885DAC331CBDCD67CCC /* i18n */; };
+		0755D85A6B4A025F497D1375 /* rhythms_seed.json in Resources */ = {isa = PBXBuildFile; fileRef = 9D3529EFAF15DCE1CC0C25D1 /* rhythms_seed.json */; };
 		0D05DF9EAA6BC12127BF4FD1 /* SpinaAdaptive.generated.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B774867B1AC5546A9F775E4 /* SpinaAdaptive.generated.swift */; };
 		0D3185729E5A95AF768EE4F5 /* TunerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C00E5827C5356FF687F17B4C /* TunerView.swift */; };
 		14EC866206D192561A02A385 /* FretboardDiagramView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB8FA83E62A3033493A81675 /* FretboardDiagramView.swift */; };
 		1683E97C7454160984EA85CC /* ChordsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D739A1A021CB30E8EE3E93FC /* ChordsView.swift */; };
 		16BACC6AE406B64DA7FCB66F /* TonusAudioEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3312C5B8D54469D5E48ED5A /* TonusAudioEngine.swift */; };
-		177F93CF148E21032B342FAB /* tunings_seed.json in Resources */ = {isa = PBXBuildFile; fileRef = EF8ACF9A2A0746F9DB3682CF /* tunings_seed.json */; };
 		1835B9A0E183206145FC3CA6 /* AdaptiveLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BC2EACE0AAE89131425BB8D /* AdaptiveLayout.swift */; };
 		1A0C4476005249172B58A8DE /* TonusCore in Frameworks */ = {isa = PBXBuildFile; productRef = 48380776244972BD4C95DD5A /* TonusCore */; };
 		1B0B7CDA2B4C37E190A90FCD /* TonusModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F70A605E2EDDFF21F4E5EFD /* TonusModels.swift */; };
@@ -26,12 +27,18 @@
 		1C3C29129E678A6CB8F77D32 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8773EA75E0BF2771C13F4016 /* SettingsView.swift */; };
 		1D058E0130E6C31E2C4912E4 /* TunerGaugeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C542235A3C8C87097475E266 /* TunerGaugeView.swift */; };
 		1F4AB6160B1DF6113B869F51 /* ChordsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D739A1A021CB30E8EE3E93FC /* ChordsView.swift */; };
+		2371DCB430CF181C89CC67FA /* rhythms_seed.json in Resources */ = {isa = PBXBuildFile; fileRef = 9D3529EFAF15DCE1CC0C25D1 /* rhythms_seed.json */; };
 		23FCF794F5B1634119474A67 /* TonusRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28DD17C9D4FF79DF7AAEA946 /* TonusRootView.swift */; };
 		2660EB3696F391900926391C /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = B4A50224495BC886FAB7D431 /* Sparkle */; };
+		26CF225B2A7A8CA2B475B1BA /* steel_guitar.tnbank in Resources */ = {isa = PBXBuildFile; fileRef = BCF38CBA69B8CD8E7E9BB1B3 /* steel_guitar.tnbank */; };
+		27061F6FE8C24351AEEFA8B9 /* chords_seed.json in Resources */ = {isa = PBXBuildFile; fileRef = D9D37273087DFF7BA2D36C90 /* chords_seed.json */; };
+		2AEA260D9583296CB9FB9F5E /* TuningCatalogModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 631CF1E2BBBA12A2930B6443 /* TuningCatalogModels.swift */; };
 		2C383DFC87CA69F710CF77CF /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8773EA75E0BF2771C13F4016 /* SettingsView.swift */; };
+		303FFE0A5DB7CB6B236CD1D3 /* TuningPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB0A1093D3036B2048132C9F /* TuningPickerView.swift */; };
 		31DF41BFAFD51326A69D4129 /* PracticeMixBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93EF15BF4138C0F8FB7C86FC /* PracticeMixBar.swift */; };
+		31F7A5F7420792620E098D00 /* TuningPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB0A1093D3036B2048132C9F /* TuningPickerView.swift */; };
 		32127A109C405BEF7F017410 /* PracticeMixBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93EF15BF4138C0F8FB7C86FC /* PracticeMixBar.swift */; };
-		32ADF348F107C2D63DCB2F46 /* chords_seed.json in Resources */ = {isa = PBXBuildFile; fileRef = C94D8C173895B7D9DD076435 /* chords_seed.json */; };
+		32AC158ADC6F6330222306D2 /* i18n in Resources */ = {isa = PBXBuildFile; fileRef = 3AD270E479A70014E51DC4D0 /* i18n */; };
 		32DC379BDA49F7570E38F5D0 /* TonusAudioEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3312C5B8D54469D5E48ED5A /* TonusAudioEngine.swift */; };
 		341CC580975D79699C1E979A /* SpinaKernelBridge.generated.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9E2E63095B45766E906D999 /* SpinaKernelBridge.generated.swift */; };
 		3BDD25ADA5873BF729FFC972 /* TonusCore in Frameworks */ = {isa = PBXBuildFile; productRef = 054C0150471F31B9DBF769C7 /* TonusCore */; };
@@ -41,24 +48,21 @@
 		45B37D574560098AD6F3B0D3 /* AdaptiveGlass.swift in Sources */ = {isa = PBXBuildFile; fileRef = 111DD6CD5150061F56DC27A1 /* AdaptiveGlass.swift */; };
 		45F4DBA7E15C742634116638 /* DebugSessionRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = C872C43192A4A31C549D9C45 /* DebugSessionRecorder.swift */; };
 		49AD1305DF579619175E1BBE /* TonusApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3990ADE68C379F58CEAED86 /* TonusApp.swift */; };
-		4B729438FAEA19C301EBF416 /* tunings_seed.json in Resources */ = {isa = PBXBuildFile; fileRef = EF8ACF9A2A0746F9DB3682CF /* tunings_seed.json */; };
 		4D84A3D9018FB1044A417925 /* HeadstockView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E9E97239D7FDA6A9A4D6A15 /* HeadstockView.swift */; };
 		4EED7732A1E8473A8EED0B33 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 1DBFCCD22D91C0AA01A9163A /* PrivacyInfo.xcprivacy */; };
 		50614A5F43D431D4BCBFA21C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 6C70FC544390F9DDB40B96B4 /* Assets.xcassets */; };
 		5092D089AE7DB0ED8ED761E6 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 1DBFCCD22D91C0AA01A9163A /* PrivacyInfo.xcprivacy */; };
 		53D82D007A72A29931B54722 /* SpinaAdaptive.generated.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B774867B1AC5546A9F775E4 /* SpinaAdaptive.generated.swift */; };
-		54B77BD993857E964F4D4075 /* nylon_guitar.tnbank in Resources */ = {isa = PBXBuildFile; fileRef = 225CCE34740BB7C83241D7C2 /* nylon_guitar.tnbank */; };
+		53EFC9E80843C9B5B9DA17CF /* rhythms_seed.json in Resources */ = {isa = PBXBuildFile; fileRef = 9D3529EFAF15DCE1CC0C25D1 /* rhythms_seed.json */; };
 		54E5C5D37161BB6ECA188501 /* TunerGaugeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C542235A3C8C87097475E266 /* TunerGaugeView.swift */; };
 		5628B4EE92C314EFCF08EF17 /* RightHandTimelineView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E65C5EBFB94DE8E12475A5AC /* RightHandTimelineView.swift */; };
 		57738715892555D06A7FC44F /* SpinaDefaults.generated.swift in Sources */ = {isa = PBXBuildFile; fileRef = 575253C1574B701A5AFC9527 /* SpinaDefaults.generated.swift */; };
+		5779236EC1FBB71B25F0838B /* TuningCatalogModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 631CF1E2BBBA12A2930B6443 /* TuningCatalogModels.swift */; };
 		5B7FE3808DA0920AC9978E63 /* DebugSessionRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = C872C43192A4A31C549D9C45 /* DebugSessionRecorder.swift */; };
 		5E34616A0F1DF76BD210FEB7 /* TonusMenuBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF878B48C05904205139152F /* TonusMenuBarView.swift */; };
-		61083AF8802D5972780F7AFB /* rhythms_seed.json in Resources */ = {isa = PBXBuildFile; fileRef = E346E4C07C4A7B16DBDADCD4 /* rhythms_seed.json */; };
 		612126D8B778931ABF64C9A4 /* KeyboardShortcutsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66B454E2B1D37AE68A9A94C2 /* KeyboardShortcutsView.swift */; };
-		61C6A0E6787C5A520EDC97B6 /* steel_guitar.tnbank in Resources */ = {isa = PBXBuildFile; fileRef = 1F8BFB4124BA5C893B480E86 /* steel_guitar.tnbank */; };
 		6433B4E3C1E6D801B5BB6652 /* TonusModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F70A605E2EDDFF21F4E5EFD /* TonusModels.swift */; };
 		65C6DF744FF7ADE143169C14 /* TonusStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 696C774B35A03E86FE37D443 /* TonusStore.swift */; };
-		666E57F9406FC78898DD5BCB /* tunings_seed.json in Resources */ = {isa = PBXBuildFile; fileRef = EF8ACF9A2A0746F9DB3682CF /* tunings_seed.json */; };
 		66EA4B47F5E2771EC66B8847 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = DF27DE4478E99CB5FEC287D7 /* Localizable.xcstrings */; };
 		68467D0541900D4B62BDA2CC /* HeadstockView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E9E97239D7FDA6A9A4D6A15 /* HeadstockView.swift */; };
 		6857562AB4D865F2FE102F74 /* RightHandTimelineView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E65C5EBFB94DE8E12475A5AC /* RightHandTimelineView.swift */; };
@@ -68,20 +72,20 @@
 		6C3C5B022E928B6CA3B92339 /* FretboardDiagramView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB8FA83E62A3033493A81675 /* FretboardDiagramView.swift */; };
 		6C440487BC22B1630B709B7D /* PracticeMixBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93EF15BF4138C0F8FB7C86FC /* PracticeMixBar.swift */; };
 		6D51E35BCE77643947935759 /* RhythmsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8E3BF9223341436F86AE379 /* RhythmsView.swift */; };
-		70BE3DD0DAED41DF21AA2958 /* rhythms_seed.json in Resources */ = {isa = PBXBuildFile; fileRef = E346E4C07C4A7B16DBDADCD4 /* rhythms_seed.json */; };
 		747FA4AD88037FA6A4B26D48 /* TonusStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 696C774B35A03E86FE37D443 /* TonusStore.swift */; };
-		74A412FB4EA1C34974E49E2E /* i18n in Resources */ = {isa = PBXBuildFile; fileRef = 9F88D885DAC331CBDCD67CCC /* i18n */; };
 		765F3260A8D986144359386F /* FretboardDiagramView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB8FA83E62A3033493A81675 /* FretboardDiagramView.swift */; };
-		7FBE09D2F50A99D13448E446 /* i18n in Resources */ = {isa = PBXBuildFile; fileRef = 9F88D885DAC331CBDCD67CCC /* i18n */; };
+		77CB787C601EBDA091E627A9 /* steel_guitar.tnbank in Resources */ = {isa = PBXBuildFile; fileRef = BCF38CBA69B8CD8E7E9BB1B3 /* steel_guitar.tnbank */; };
+		786FE3F9736D8C7473605AB7 /* chords_seed.json in Resources */ = {isa = PBXBuildFile; fileRef = D9D37273087DFF7BA2D36C90 /* chords_seed.json */; };
 		805F43E1066FAF28BEF5E23A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 6C70FC544390F9DDB40B96B4 /* Assets.xcassets */; };
 		80BF55B800AE235EB0444F39 /* ChordsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D739A1A021CB30E8EE3E93FC /* ChordsView.swift */; };
 		828C15A4AE431B3DCEBDED51 /* RhythmsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8E3BF9223341436F86AE379 /* RhythmsView.swift */; };
 		888013A71D026E4E993046B6 /* AdaptiveGlass.swift in Sources */ = {isa = PBXBuildFile; fileRef = 111DD6CD5150061F56DC27A1 /* AdaptiveGlass.swift */; };
+		8ADAB17223AD0C45CF057867 /* nylon_guitar.tnbank in Resources */ = {isa = PBXBuildFile; fileRef = 337D02E2599FE7B67D5C7F53 /* nylon_guitar.tnbank */; };
 		8C74DBD534AD54EA9A408A5C /* SpinaDefaults.generated.swift in Sources */ = {isa = PBXBuildFile; fileRef = 575253C1574B701A5AFC9527 /* SpinaDefaults.generated.swift */; };
 		8CC59EF48167614687683FC2 /* DebugHudView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9D1C6DAE1F45DA27436541A /* DebugHudView.swift */; };
 		906F46AFB680B689D430ACC1 /* DebugSessionRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = C872C43192A4A31C549D9C45 /* DebugSessionRecorder.swift */; };
-		92C991DF9612C9FCD9104AF4 /* steel_guitar.tnbank in Resources */ = {isa = PBXBuildFile; fileRef = 1F8BFB4124BA5C893B480E86 /* steel_guitar.tnbank */; };
 		955AA204B2EC57C75D8D1A59 /* SpinaTokens.generated.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15BCA751FD5F86896012F71A /* SpinaTokens.generated.swift */; };
+		973A9E9B89EE4FCBBFC6FD52 /* tunings_seed.json in Resources */ = {isa = PBXBuildFile; fileRef = 09AC4ACE25A01E4A48EB8459 /* tunings_seed.json */; };
 		9874EB40CC6AD5A774F70F13 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 6C70FC544390F9DDB40B96B4 /* Assets.xcassets */; };
 		98909936C4A94AAFC0E28F59 /* ChordDrillView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FD4AF32D6D1907DF4EBC4D1 /* ChordDrillView.swift */; };
 		9AC13F5B76027DEC1D320FBC /* TonusMenuBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF878B48C05904205139152F /* TonusMenuBarView.swift */; };
@@ -92,37 +96,39 @@
 		A2F3A5479026335E06975B89 /* KeyboardShortcutsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66B454E2B1D37AE68A9A94C2 /* KeyboardShortcutsView.swift */; };
 		AB2167BC77E70E3AD3372603 /* SpinaKernelBridge.generated.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9E2E63095B45766E906D999 /* SpinaKernelBridge.generated.swift */; };
 		AB5251913A10CCCFEC4FA0A1 /* TonusModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F70A605E2EDDFF21F4E5EFD /* TonusModels.swift */; };
+		AEBCAF6A67B6F8A242C2C235 /* TuningPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB0A1093D3036B2048132C9F /* TuningPickerView.swift */; };
 		B16DA58E4F288A5DDF79475C /* RhythmsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8E3BF9223341436F86AE379 /* RhythmsView.swift */; };
+		B345BBCAE6DB6E231570576B /* tunings_seed.json in Resources */ = {isa = PBXBuildFile; fileRef = 09AC4ACE25A01E4A48EB8459 /* tunings_seed.json */; };
 		B377A0B8726983822592178D /* SpinaAdaptive.generated.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B774867B1AC5546A9F775E4 /* SpinaAdaptive.generated.swift */; };
 		B4D6C72B57825B38C531F738 /* PatternDrillView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36767CE1747E77F163072C4D /* PatternDrillView.swift */; };
+		B87BDEBC3F8A66BA84A3DA41 /* steel_guitar.tnbank in Resources */ = {isa = PBXBuildFile; fileRef = BCF38CBA69B8CD8E7E9BB1B3 /* steel_guitar.tnbank */; };
 		B961442BE6DE2F23A39313D0 /* TunerGaugeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C542235A3C8C87097475E266 /* TunerGaugeView.swift */; };
 		BC181772AE70AB7917B14E07 /* SpinaTokens.generated.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15BCA751FD5F86896012F71A /* SpinaTokens.generated.swift */; };
 		BDCB8249DA312796D76385C0 /* DebugHudView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9D1C6DAE1F45DA27436541A /* DebugHudView.swift */; };
-		BFA0DC7D59F390581DA995F8 /* rhythms_seed.json in Resources */ = {isa = PBXBuildFile; fileRef = E346E4C07C4A7B16DBDADCD4 /* rhythms_seed.json */; };
 		C510EACEA8DB39C067A8BE07 /* TonusApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3990ADE68C379F58CEAED86 /* TonusApp.swift */; };
 		C77230FC5B2F775409549DFC /* TonusTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7489B77F51DC32BD73148E7B /* TonusTokens.swift */; };
 		CA5B5A830ACD093F1E0E6226 /* RightHandTimelineView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E65C5EBFB94DE8E12475A5AC /* RightHandTimelineView.swift */; };
 		CFF98CDC3396BB865DD77134 /* TonusRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28DD17C9D4FF79DF7AAEA946 /* TonusRootView.swift */; };
-		D0D249C276AAC32EE43A988F /* nylon_guitar.tnbank in Resources */ = {isa = PBXBuildFile; fileRef = 225CCE34740BB7C83241D7C2 /* nylon_guitar.tnbank */; };
 		D1C3E66F5EC3432A14823157 /* MetronomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE400E5F76F22F0EDF8D99EE /* MetronomeView.swift */; };
 		D2FAD9553CB0880942FC004F /* TonusTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7489B77F51DC32BD73148E7B /* TonusTokens.swift */; };
 		D4744B68D62F86710E40BF0B /* AdaptiveGlass.swift in Sources */ = {isa = PBXBuildFile; fileRef = 111DD6CD5150061F56DC27A1 /* AdaptiveGlass.swift */; };
+		D6E0CA119AD5FF455A94F298 /* nylon_guitar.tnbank in Resources */ = {isa = PBXBuildFile; fileRef = 337D02E2599FE7B67D5C7F53 /* nylon_guitar.tnbank */; };
 		D999B70918A6974F3B0EF5EA /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8773EA75E0BF2771C13F4016 /* SettingsView.swift */; };
-		DD5ABC0EFACC86010AA3E0F2 /* chords_seed.json in Resources */ = {isa = PBXBuildFile; fileRef = C94D8C173895B7D9DD076435 /* chords_seed.json */; };
 		DF6AF3CBC3A53AC178CC9199 /* TunerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C00E5827C5356FF687F17B4C /* TunerView.swift */; };
 		E07FCF045EE741AB96E787C8 /* MetronomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE400E5F76F22F0EDF8D99EE /* MetronomeView.swift */; };
 		E205729053C6799B7AD46F75 /* AdaptiveLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BC2EACE0AAE89131425BB8D /* AdaptiveLayout.swift */; };
 		E40F972B6008FFC9D4F7F1B3 /* TonusAudioEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3312C5B8D54469D5E48ED5A /* TonusAudioEngine.swift */; };
-		E7224FCC414908BB59268F9C /* nylon_guitar.tnbank in Resources */ = {isa = PBXBuildFile; fileRef = 225CCE34740BB7C83241D7C2 /* nylon_guitar.tnbank */; };
+		E672C184B6C87B9800BE28D7 /* nylon_guitar.tnbank in Resources */ = {isa = PBXBuildFile; fileRef = 337D02E2599FE7B67D5C7F53 /* nylon_guitar.tnbank */; };
+		EB6961D64F8EF7B71018064E /* i18n in Resources */ = {isa = PBXBuildFile; fileRef = 3AD270E479A70014E51DC4D0 /* i18n */; };
 		EB92E4F821C74887FF9AEAC1 /* HeadstockView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E9E97239D7FDA6A9A4D6A15 /* HeadstockView.swift */; };
 		EE4E16F5B9341A93D2CA237D /* SpinaTokens.generated.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15BCA751FD5F86896012F71A /* SpinaTokens.generated.swift */; };
 		EF164AA77328F71B0BBC8B6E /* TonusAppTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04F50F052458BA7D97234E58 /* TonusAppTests.swift */; };
 		F198EE9190CD6AA911E631FB /* DebugHudView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9D1C6DAE1F45DA27436541A /* DebugHudView.swift */; };
 		F1A6A67BDC4B63A6D2AD256B /* PatternDrillView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36767CE1747E77F163072C4D /* PatternDrillView.swift */; };
-		F33B73ACBC155A6EB20D6336 /* chords_seed.json in Resources */ = {isa = PBXBuildFile; fileRef = C94D8C173895B7D9DD076435 /* chords_seed.json */; };
 		F45DC283AF9C802986AE0703 /* MetronomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE400E5F76F22F0EDF8D99EE /* MetronomeView.swift */; };
+		F5BCB392F5D5766A33A2C0D5 /* i18n in Resources */ = {isa = PBXBuildFile; fileRef = 3AD270E479A70014E51DC4D0 /* i18n */; };
 		F8B295FFA5E254F47E91B113 /* PatternDrillView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36767CE1747E77F163072C4D /* PatternDrillView.swift */; };
-		FBFC148F22B0BC559FCD8AF0 /* steel_guitar.tnbank in Resources */ = {isa = PBXBuildFile; fileRef = 1F8BFB4124BA5C893B480E86 /* steel_guitar.tnbank */; };
+		F8F2CDBD798C2F68CB6268E7 /* tunings_seed.json in Resources */ = {isa = PBXBuildFile; fileRef = 09AC4ACE25A01E4A48EB8459 /* tunings_seed.json */; };
 		FF5BF89289CB1A3E206FFF74 /* SpinaDefaults.generated.swift in Sources */ = {isa = PBXBuildFile; fileRef = 575253C1574B701A5AFC9527 /* SpinaDefaults.generated.swift */; };
 /* End PBXBuildFile section */
 
@@ -138,20 +144,22 @@
 
 /* Begin PBXFileReference section */
 		04F50F052458BA7D97234E58 /* TonusAppTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TonusAppTests.swift; sourceTree = "<group>"; };
+		09AC4ACE25A01E4A48EB8459 /* tunings_seed.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = tunings_seed.json; sourceTree = "<group>"; };
 		111DD6CD5150061F56DC27A1 /* AdaptiveGlass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdaptiveGlass.swift; sourceTree = "<group>"; };
 		118F490C27B4C83F8B30920B /* TonusTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TonusTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		15BCA751FD5F86896012F71A /* SpinaTokens.generated.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpinaTokens.generated.swift; sourceTree = "<group>"; };
 		199F3431886FC08AA2E6D3CF /* TonusUpdater.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TonusUpdater.swift; sourceTree = "<group>"; };
 		1DBFCCD22D91C0AA01A9163A /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
-		1F8BFB4124BA5C893B480E86 /* steel_guitar.tnbank */ = {isa = PBXFileReference; path = steel_guitar.tnbank; sourceTree = "<group>"; };
-		225CCE34740BB7C83241D7C2 /* nylon_guitar.tnbank */ = {isa = PBXFileReference; path = nylon_guitar.tnbank; sourceTree = "<group>"; };
 		28DD17C9D4FF79DF7AAEA946 /* TonusRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TonusRootView.swift; sourceTree = "<group>"; };
 		2F70A605E2EDDFF21F4E5EFD /* TonusModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TonusModels.swift; sourceTree = "<group>"; };
+		337D02E2599FE7B67D5C7F53 /* nylon_guitar.tnbank */ = {isa = PBXFileReference; path = nylon_guitar.tnbank; sourceTree = "<group>"; };
 		36767CE1747E77F163072C4D /* PatternDrillView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PatternDrillView.swift; sourceTree = "<group>"; };
 		392307631DE3FBC6B58B5A03 /* .gitkeep */ = {isa = PBXFileReference; path = .gitkeep; sourceTree = "<group>"; };
+		3AD270E479A70014E51DC4D0 /* i18n */ = {isa = PBXFileReference; lastKnownFileType = folder; name = i18n; path = ../contracts/i18n; sourceTree = SOURCE_ROOT; };
 		3BC2EACE0AAE89131425BB8D /* AdaptiveLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdaptiveLayout.swift; sourceTree = "<group>"; };
 		575253C1574B701A5AFC9527 /* SpinaDefaults.generated.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpinaDefaults.generated.swift; sourceTree = "<group>"; };
 		5B774867B1AC5546A9F775E4 /* SpinaAdaptive.generated.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpinaAdaptive.generated.swift; sourceTree = "<group>"; };
+		631CF1E2BBBA12A2930B6443 /* TuningCatalogModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TuningCatalogModels.swift; sourceTree = "<group>"; };
 		66B454E2B1D37AE68A9A94C2 /* KeyboardShortcutsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardShortcutsView.swift; sourceTree = "<group>"; };
 		68A3452C84F8A620DA8BB7CB /* TonusIOS.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = TonusIOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		696C774B35A03E86FE37D443 /* TonusStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TonusStore.swift; sourceTree = "<group>"; };
@@ -160,26 +168,26 @@
 		8773EA75E0BF2771C13F4016 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		8FD4AF32D6D1907DF4EBC4D1 /* ChordDrillView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChordDrillView.swift; sourceTree = "<group>"; };
 		93EF15BF4138C0F8FB7C86FC /* PracticeMixBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticeMixBar.swift; sourceTree = "<group>"; };
+		9D3529EFAF15DCE1CC0C25D1 /* rhythms_seed.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = rhythms_seed.json; sourceTree = "<group>"; };
 		9E9E97239D7FDA6A9A4D6A15 /* HeadstockView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeadstockView.swift; sourceTree = "<group>"; };
-		9F88D885DAC331CBDCD67CCC /* i18n */ = {isa = PBXFileReference; lastKnownFileType = folder; name = i18n; path = ../contracts/i18n; sourceTree = SOURCE_ROOT; };
 		A4E4B484C813752D0EF22E5B /* TonusCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = TonusCore; path = ../bindings/swift/TonusCore; sourceTree = SOURCE_ROOT; };
 		A9D1C6DAE1F45DA27436541A /* DebugHudView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugHudView.swift; sourceTree = "<group>"; };
+		AB0A1093D3036B2048132C9F /* TuningPickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TuningPickerView.swift; sourceTree = "<group>"; };
 		AE400E5F76F22F0EDF8D99EE /* MetronomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetronomeView.swift; sourceTree = "<group>"; };
 		AF878B48C05904205139152F /* TonusMenuBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TonusMenuBarView.swift; sourceTree = "<group>"; };
 		B3312C5B8D54469D5E48ED5A /* TonusAudioEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TonusAudioEngine.swift; sourceTree = "<group>"; };
+		BCF38CBA69B8CD8E7E9BB1B3 /* steel_guitar.tnbank */ = {isa = PBXFileReference; path = steel_guitar.tnbank; sourceTree = "<group>"; };
 		BD92E22D3A468C4D3C1CA29B /* Tonus.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Tonus.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		C00E5827C5356FF687F17B4C /* TunerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TunerView.swift; sourceTree = "<group>"; };
 		C542235A3C8C87097475E266 /* TunerGaugeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TunerGaugeView.swift; sourceTree = "<group>"; };
 		C872C43192A4A31C549D9C45 /* DebugSessionRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugSessionRecorder.swift; sourceTree = "<group>"; };
-		C94D8C173895B7D9DD076435 /* chords_seed.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = chords_seed.json; sourceTree = "<group>"; };
 		D739A1A021CB30E8EE3E93FC /* ChordsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChordsView.swift; sourceTree = "<group>"; };
+		D9D37273087DFF7BA2D36C90 /* chords_seed.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = chords_seed.json; sourceTree = "<group>"; };
 		D9E2E63095B45766E906D999 /* SpinaKernelBridge.generated.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpinaKernelBridge.generated.swift; sourceTree = "<group>"; };
 		DB8FA83E62A3033493A81675 /* FretboardDiagramView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FretboardDiagramView.swift; sourceTree = "<group>"; };
 		DF27DE4478E99CB5FEC287D7 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
-		E346E4C07C4A7B16DBDADCD4 /* rhythms_seed.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = rhythms_seed.json; sourceTree = "<group>"; };
 		E65C5EBFB94DE8E12475A5AC /* RightHandTimelineView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RightHandTimelineView.swift; sourceTree = "<group>"; };
 		EBCF37559EE811293AE3FADB /* TonusAppStore.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TonusAppStore.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		EF8ACF9A2A0746F9DB3682CF /* tunings_seed.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = tunings_seed.json; sourceTree = "<group>"; };
 		F20CCCCBAF80F029527BD797 /* .gitkeep */ = {isa = PBXFileReference; path = .gitkeep; sourceTree = "<group>"; };
 		F3990ADE68C379F58CEAED86 /* TonusApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TonusApp.swift; sourceTree = "<group>"; };
 		F8E3BF9223341436F86AE379 /* RhythmsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RhythmsView.swift; sourceTree = "<group>"; };
@@ -222,13 +230,15 @@
 			name = Packages;
 			sourceTree = "<group>";
 		};
-		03AF9F426E053128FCE9479C /* audio */ = {
+		0C3728FF36D4AD1C50B4E6CA /* contracts */ = {
 			isa = PBXGroup;
 			children = (
-				225CCE34740BB7C83241D7C2 /* nylon_guitar.tnbank */,
-				1F8BFB4124BA5C893B480E86 /* steel_guitar.tnbank */,
+				D9D37273087DFF7BA2D36C90 /* chords_seed.json */,
+				3AD270E479A70014E51DC4D0 /* i18n */,
+				9D3529EFAF15DCE1CC0C25D1 /* rhythms_seed.json */,
+				09AC4ACE25A01E4A48EB8459 /* tunings_seed.json */,
 			);
-			path = audio;
+			path = contracts;
 			sourceTree = "<group>";
 		};
 		434C0B0BE28386DD3CB588E3 /* Models */ = {
@@ -236,8 +246,27 @@
 			children = (
 				2F70A605E2EDDFF21F4E5EFD /* TonusModels.swift */,
 				696C774B35A03E86FE37D443 /* TonusStore.swift */,
+				631CF1E2BBBA12A2930B6443 /* TuningCatalogModels.swift */,
 			);
 			path = Models;
+			sourceTree = "<group>";
+		};
+		5D816485A2CA4A3D7326B593 /* task-3304-apple */ = {
+			isa = PBXGroup;
+			children = (
+				6DB311BB548C75D7DEB6FAA5 /* assets */,
+				0C3728FF36D4AD1C50B4E6CA /* contracts */,
+			);
+			name = "task-3304-apple";
+			path = ..;
+			sourceTree = "<group>";
+		};
+		6DB311BB548C75D7DEB6FAA5 /* assets */ = {
+			isa = PBXGroup;
+			children = (
+				9FDC8252E6AB8CBC976BECB7 /* audio */,
+			);
+			path = assets;
 			sourceTree = "<group>";
 		};
 		81203F7A045EBE09204A61DF /* Shared */ = {
@@ -271,6 +300,7 @@
 				AF878B48C05904205139152F /* TonusMenuBarView.swift */,
 				28DD17C9D4FF79DF7AAEA946 /* TonusRootView.swift */,
 				C00E5827C5356FF687F17B4C /* TunerView.swift */,
+				AB0A1093D3036B2048132C9F /* TuningPickerView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -285,6 +315,15 @@
 				C542235A3C8C87097475E266 /* TunerGaugeView.swift */,
 			);
 			path = Components;
+			sourceTree = "<group>";
+		};
+		9FDC8252E6AB8CBC976BECB7 /* audio */ = {
+			isa = PBXGroup;
+			children = (
+				337D02E2599FE7B67D5C7F53 /* nylon_guitar.tnbank */,
+				BCF38CBA69B8CD8E7E9BB1B3 /* steel_guitar.tnbank */,
+			);
+			path = audio;
 			sourceTree = "<group>";
 		};
 		AEB8397A14842609BD6BDC33 /* Tests */ = {
@@ -337,45 +376,16 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
-		D6E02FF061A22E0F56255E05 /* assets */ = {
-			isa = PBXGroup;
-			children = (
-				03AF9F426E053128FCE9479C /* audio */,
-			);
-			path = assets;
-			sourceTree = "<group>";
-		};
 		D9F06618F32F8CCB188EEC7E = {
 			isa = PBXGroup;
 			children = (
 				C89B6E1A696EB54AFCBBC3A3 /* Generated */,
-				E5339FB98BA0CE1C1D94D39D /* main */,
 				036A25E25F9008A0C2687770 /* Packages */,
 				81203F7A045EBE09204A61DF /* Shared */,
+				5D816485A2CA4A3D7326B593 /* task-3304-apple */,
 				AEB8397A14842609BD6BDC33 /* Tests */,
 				CFEC42EEED37A4F1395800C5 /* Products */,
 			);
-			sourceTree = "<group>";
-		};
-		E5339FB98BA0CE1C1D94D39D /* main */ = {
-			isa = PBXGroup;
-			children = (
-				D6E02FF061A22E0F56255E05 /* assets */,
-				F6A2D94A895DBE0D70162912 /* contracts */,
-			);
-			name = main;
-			path = ..;
-			sourceTree = "<group>";
-		};
-		F6A2D94A895DBE0D70162912 /* contracts */ = {
-			isa = PBXGroup;
-			children = (
-				C94D8C173895B7D9DD076435 /* chords_seed.json */,
-				9F88D885DAC331CBDCD67CCC /* i18n */,
-				E346E4C07C4A7B16DBDADCD4 /* rhythms_seed.json */,
-				EF8ACF9A2A0746F9DB3682CF /* tunings_seed.json */,
-			);
-			path = contracts;
 			sourceTree = "<group>";
 		};
 		F9D2DD3AB89473E6BEFA0E83 /* Audio */ = {
@@ -550,12 +560,12 @@
 				9874EB40CC6AD5A774F70F13 /* Assets.xcassets in Resources */,
 				4232B91657669862515EB1F3 /* Localizable.xcstrings in Resources */,
 				9E38EEA764A22D3DB384B9FF /* PrivacyInfo.xcprivacy in Resources */,
-				F33B73ACBC155A6EB20D6336 /* chords_seed.json in Resources */,
-				07B53AC5162D5E13B23D3ABA /* i18n in Resources */,
-				D0D249C276AAC32EE43A988F /* nylon_guitar.tnbank in Resources */,
-				70BE3DD0DAED41DF21AA2958 /* rhythms_seed.json in Resources */,
-				92C991DF9612C9FCD9104AF4 /* steel_guitar.tnbank in Resources */,
-				4B729438FAEA19C301EBF416 /* tunings_seed.json in Resources */,
+				786FE3F9736D8C7473605AB7 /* chords_seed.json in Resources */,
+				32AC158ADC6F6330222306D2 /* i18n in Resources */,
+				8ADAB17223AD0C45CF057867 /* nylon_guitar.tnbank in Resources */,
+				53EFC9E80843C9B5B9DA17CF /* rhythms_seed.json in Resources */,
+				B87BDEBC3F8A66BA84A3DA41 /* steel_guitar.tnbank in Resources */,
+				B345BBCAE6DB6E231570576B /* tunings_seed.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -566,12 +576,12 @@
 				50614A5F43D431D4BCBFA21C /* Assets.xcassets in Resources */,
 				66EA4B47F5E2771EC66B8847 /* Localizable.xcstrings in Resources */,
 				4EED7732A1E8473A8EED0B33 /* PrivacyInfo.xcprivacy in Resources */,
-				32ADF348F107C2D63DCB2F46 /* chords_seed.json in Resources */,
-				7FBE09D2F50A99D13448E446 /* i18n in Resources */,
-				54B77BD993857E964F4D4075 /* nylon_guitar.tnbank in Resources */,
-				61083AF8802D5972780F7AFB /* rhythms_seed.json in Resources */,
-				61C6A0E6787C5A520EDC97B6 /* steel_guitar.tnbank in Resources */,
-				177F93CF148E21032B342FAB /* tunings_seed.json in Resources */,
+				01034C6B9020B56448742F5E /* chords_seed.json in Resources */,
+				F5BCB392F5D5766A33A2C0D5 /* i18n in Resources */,
+				D6E0CA119AD5FF455A94F298 /* nylon_guitar.tnbank in Resources */,
+				0755D85A6B4A025F497D1375 /* rhythms_seed.json in Resources */,
+				26CF225B2A7A8CA2B475B1BA /* steel_guitar.tnbank in Resources */,
+				F8F2CDBD798C2F68CB6268E7 /* tunings_seed.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -582,12 +592,12 @@
 				805F43E1066FAF28BEF5E23A /* Assets.xcassets in Resources */,
 				6BDFBD007B16A04C41C67FEC /* Localizable.xcstrings in Resources */,
 				5092D089AE7DB0ED8ED761E6 /* PrivacyInfo.xcprivacy in Resources */,
-				DD5ABC0EFACC86010AA3E0F2 /* chords_seed.json in Resources */,
-				74A412FB4EA1C34974E49E2E /* i18n in Resources */,
-				E7224FCC414908BB59268F9C /* nylon_guitar.tnbank in Resources */,
-				BFA0DC7D59F390581DA995F8 /* rhythms_seed.json in Resources */,
-				FBFC148F22B0BC559FCD8AF0 /* steel_guitar.tnbank in Resources */,
-				666E57F9406FC78898DD5BCB /* tunings_seed.json in Resources */,
+				27061F6FE8C24351AEEFA8B9 /* chords_seed.json in Resources */,
+				EB6961D64F8EF7B71018064E /* i18n in Resources */,
+				E672C184B6C87B9800BE28D7 /* nylon_guitar.tnbank in Resources */,
+				2371DCB430CF181C89CC67FA /* rhythms_seed.json in Resources */,
+				77CB787C601EBDA091E627A9 /* steel_guitar.tnbank in Resources */,
+				973A9E9B89EE4FCBBFC6FD52 /* tunings_seed.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -626,6 +636,8 @@
 				9F82F323B31CB3538B2640CA /* TonusTokens.swift in Sources */,
 				B961442BE6DE2F23A39313D0 /* TunerGaugeView.swift in Sources */,
 				0D3185729E5A95AF768EE4F5 /* TunerView.swift in Sources */,
+				01069E3DB44E3AEB592FE9A6 /* TuningCatalogModels.swift in Sources */,
+				31F7A5F7420792620E098D00 /* TuningPickerView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -669,6 +681,8 @@
 				D2FAD9553CB0880942FC004F /* TonusTokens.swift in Sources */,
 				54E5C5D37161BB6ECA188501 /* TunerGaugeView.swift in Sources */,
 				05B4B597B375720D218893C5 /* TunerView.swift in Sources */,
+				2AEA260D9583296CB9FB9F5E /* TuningCatalogModels.swift in Sources */,
+				AEBCAF6A67B6F8A242C2C235 /* TuningPickerView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -705,6 +719,8 @@
 				44F6BCDDF5176231E0463EE2 /* TonusUpdater.swift in Sources */,
 				1D058E0130E6C31E2C4912E4 /* TunerGaugeView.swift in Sources */,
 				DF6AF3CBC3A53AC178CC9199 /* TunerView.swift in Sources */,
+				5779236EC1FBB71B25F0838B /* TuningCatalogModels.swift in Sources */,
+				303FFE0A5DB7CB6B236CD1D3 /* TuningPickerView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
