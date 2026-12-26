@@ -325,6 +325,7 @@ fn replay_debug(args: &[String]) {
     let mut sound_enabled = false;
     let mut route_is_speaker = true;
     let mut extended_guitar = false;
+    let mut custom_midis: Option<Vec<i32>> = None;
     let mut i = 1usize;
     while i < args.len() {
         match args[i].as_str() {
@@ -338,6 +339,17 @@ fn replay_debug(args: &[String]) {
             }
             "--material" if i + 1 < args.len() => {
                 material_str = args[i + 1].as_str();
+                i += 2;
+            }
+            "--custom-midis" if i + 1 < args.len() => {
+                let parsed: Vec<i32> = args[i + 1]
+                    .split(',')
+                    .filter_map(|s| s.trim().parse::<i32>().ok())
+                    .take(12)
+                    .collect();
+                if !parsed.is_empty() {
+                    custom_midis = Some(parsed);
+                }
                 i += 2;
             }
             "--sound-enabled" => {
@@ -363,7 +375,14 @@ fn replay_debug(args: &[String]) {
         eprintln!("read_wav error: {e}");
         std::process::exit(1);
     });
-    let cfg = build_cfg(instrument_str, material_str, extended_guitar, sound_enabled, route_is_speaker);
+    let mut cfg = build_cfg(instrument_str, material_str, extended_guitar, sound_enabled, route_is_speaker);
+    if let Some(midis) = custom_midis {
+        cfg.num_strings = midis.len() as u8;
+        cfg.string_midis = [0; 12];
+        for (idx, m) in midis.into_iter().enumerate() {
+            cfg.string_midis[idx] = m;
+        }
+    }
     let mut pipe = TonusPipeline::new(sr).unwrap();
     pipe.set_config(cfg);
 
@@ -647,10 +666,258 @@ fn dump_theory_ssot() {
     println!("{out}");
 }
 
+fn replay_crosstalk(args: &[String]) {
+    let mut mode = "pluck";
+    let mut ref_midi: i32 = 55; // G3
+    let mut coupling_db: f64 = -12.0;
+    let mut delay_ms: f64 = 8.0;
+    let mut duration_s: f64 = 2.0;
+    let mut sr: u32 = 48_000;
+    let mut block_size: usize = 256;
+    let mut override_midi: Option<i32> = None;
+    let mut override_at_s: f64 = 0.5;
+    let mut override_gain_db: f64 = 10.0;
+    let mut route_is_speaker = true;
+    let mut i = 0usize;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--mode" if i + 1 < args.len() => { mode = args[i + 1].as_str(); i += 2; }
+            "--midi" if i + 1 < args.len() => { ref_midi = args[i + 1].parse().unwrap_or(55); i += 2; }
+            "--coupling-db" if i + 1 < args.len() => { coupling_db = args[i + 1].parse().unwrap_or(-12.0); i += 2; }
+            "--delay-ms" if i + 1 < args.len() => { delay_ms = args[i + 1].parse().unwrap_or(8.0); i += 2; }
+            "--duration-s" if i + 1 < args.len() => { duration_s = args[i + 1].parse().unwrap_or(2.0); i += 2; }
+            "--sr" if i + 1 < args.len() => { sr = args[i + 1].parse().unwrap_or(48_000); i += 2; }
+            "--block" if i + 1 < args.len() => { block_size = args[i + 1].parse().unwrap_or(256).max(64); i += 2; }
+            "--override-midi" if i + 1 < args.len() => { override_midi = args[i + 1].parse().ok(); i += 2; }
+            "--override-at-s" if i + 1 < args.len() => { override_at_s = args[i + 1].parse().unwrap_or(0.5); i += 2; }
+            "--override-gain-db" if i + 1 < args.len() => { override_gain_db = args[i + 1].parse().unwrap_or(10.0); i += 2; }
+            "--no-speaker" => { route_is_speaker = false; i += 1; }
+            other => {
+                eprintln!("unknown replay-crosstalk option: {other}");
+                std::process::exit(2);
+            }
+        }
+    }
+
+    let mut pipe = TonusPipeline::new(sr).unwrap();
+    let cfg = build_cfg("guitar", "steel", false, true, route_is_speaker);
+    pipe.set_config(cfg);
+
+    let ref_gain = 10.0_f64.powf(coupling_db / 20.0) as f32;
+    let delay_frames = ((sr as f64 * delay_ms * 0.001).round() as usize).max(1);
+    let mut delay_buf = vec![0.0_f32; delay_frames + block_size * 2];
+    let mut write_idx = 0usize;
+    let mut read_idx = delay_buf.len() - delay_frames;
+    let mut synth_out = vec![0.0_f32; block_size];
+    let mut mic_in = vec![0.0_f32; block_size];
+
+    let total_frames = (sr as f64 * duration_s).round() as usize;
+    let mut pos = 0usize;
+    let mut triggered = false;
+    let mut ref_rms_peak = 0.0_f32;
+    let mut hops = 0usize;
+    let mut locked_hops = 0usize;
+    let mut self_chimes = 0usize;
+    let mut override_first_lock_ms: Option<f64> = None;
+    let mut override_errs_sq = 0.0_f64;
+    let mut override_err_n = 0usize;
+    let mut override_oct_errs = 0usize;
+    let override_hz = override_midi.map(|m| tonus_theory::pitch::midi_to_freq_hz(m, 440_000, tonus_theory::pitch::Temperament::Equal));
+    let mut lp_state = 0.0_f32;
+
+    while pos + block_size <= total_frames {
+        let t_s = pos as f64 / sr as f64;
+        if !triggered && t_s >= 0.08 {
+            triggered = true;
+            match mode {
+                "chord" => pipe.trigger_chord(&[40, 45, 50, 55, 59, 64], 0, 0.9, 18.0, 0, true),
+                "metro" => {
+                    let mut mcfg = tonus_dsp::metronome::MetroConfig::default();
+                    mcfg.bpm_milli = 120_000;
+                    pipe.configure_metro(mcfg);
+                    pipe.metro_transport(0);
+                }
+                _ => pipe.trigger_pluck_midi(ref_midi, 0, 0.9),
+            }
+        }
+
+        // Feed delayed + softly low-passed previous speaker output into mic_in (simulates room bleed).
+        for n in 0..block_size {
+            let delayed = delay_buf[read_idx];
+            read_idx = (read_idx + 1) % delay_buf.len();
+            lp_state += 0.35 * (delayed - lp_state);
+            let mut s = lp_state * ref_gain;
+            if let (Some(ohz), true) = (override_hz, t_s + (n as f64 / sr as f64) >= override_at_s) {
+                let dt = (pos + n) as f64 / sr as f64 - override_at_s;
+                let atk = (dt / 0.005).min(1.0);
+                let dec = (-dt * 0.45).exp();
+                let target_amp = (ref_rms_peak.max(0.08) * ref_gain * 10.0_f32.powf(override_gain_db as f32 / 20.0)).min(0.45);
+                let tp = 2.0 * std::f64::consts::PI * dt * ohz;
+                s += (target_amp as f64 * atk * dec * (0.65 * tp.sin() + 0.9 * (2.0 * tp).sin() + 0.5 * (3.0 * tp).sin() + 0.25 * (4.0 * tp).sin())) as f32;
+            }
+            mic_in[n] = s.clamp(-1.0, 1.0);
+        }
+
+        let frame = pipe.process_block(&mic_in, Some(&mut synth_out));
+        let mut blk_sq = 0.0_f32;
+        for &y in &synth_out {
+            blk_sq += y * y;
+            delay_buf[write_idx] = y;
+            write_idx = (write_idx + 1) % delay_buf.len();
+        }
+        let blk_rms = (blk_sq / block_size as f32).sqrt();
+        if blk_rms > ref_rms_peak {
+            ref_rms_peak = blk_rms;
+        }
+        pos += block_size;
+        let dbg = pipe.debug_info();
+        if frame.chime_triggered {
+            self_chimes += 1;
+        }
+        if dbg.hop_ran == 0 {
+            continue;
+        }
+        hops += 1;
+        let cur_t_s = pos as f64 / sr as f64;
+        if frame.signal_state == 5 && frame.frequency_hz > 0.0 {
+            if let Some(ohz) = override_hz {
+                if cur_t_s >= override_at_s {
+                    let err_c = 1200.0 * ((frame.frequency_hz as f64) / ohz).log2();
+                    if override_first_lock_ms.is_none() && err_c.abs() < 100.0 {
+                        override_first_lock_ms = Some((cur_t_s - override_at_s) * 1000.0);
+                    }
+                    if cur_t_s >= override_at_s + 0.25 && !frame.decay_frozen {
+                        override_errs_sq += err_c * err_c;
+                        override_err_n += 1;
+                        if err_c.abs() > 600.0 {
+                            override_oct_errs += 1;
+                        }
+                    }
+                } else {
+                    locked_hops += 1;
+                }
+            } else {
+                locked_hops += 1;
+            }
+        }
+    }
+
+    let rmse_str = if override_err_n > 0 {
+        format!("{:.4}", (override_errs_sq / override_err_n as f64).sqrt())
+    } else {
+        "null".to_string()
+    };
+    let ov_ms_str = match override_first_lock_ms {
+        Some(ms) => format!("{ms:.2}"),
+        None => "null".to_string(),
+    };
+    println!(
+        "{{\"mode\":\"{mode}\",\"ref_midi\":{ref_midi},\"coupling_db\":{coupling_db},\"delay_ms\":{delay_ms},\
+         \"hops\":{hops},\"false_locked_hops\":{locked_hops},\"self_chimes\":{self_chimes},\
+         \"override_first_lock_ms\":{ov_ms_str},\"override_rmse_cents\":{rmse_str},\
+         \"override_oct_errs\":{override_oct_errs},\"override_samples\":{override_err_n}}}"
+    );
+}
+
+fn bench_cpu(args: &[String]) {
+    let mut blocks: usize = 10_000;
+    let mut block_size: usize = 256;
+    let mut sr: u32 = 48_000;
+    let mut i = 0usize;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--blocks" if i + 1 < args.len() => { blocks = args[i + 1].parse().unwrap_or(10_000).max(100); i += 2; }
+            "--block" if i + 1 < args.len() => { block_size = args[i + 1].parse().unwrap_or(256).max(64); i += 2; }
+            "--sr" if i + 1 < args.len() => { sr = args[i + 1].parse().unwrap_or(48_000); i += 2; }
+            other => {
+                eprintln!("unknown bench-cpu option: {other}");
+                std::process::exit(2);
+            }
+        }
+    }
+
+    let audio_s = (blocks * block_size) as f64 / sr as f64;
+    let mut mic = vec![0.0_f32; block_size];
+    let mut out = vec![0.0_f32; block_size];
+    let mut phase = 0.0_f64;
+    for s in mic.iter_mut() {
+        *s = (0.3 * (2.0 * std::f64::consts::PI * phase).sin()
+            + 0.2 * (4.0 * std::f64::consts::PI * phase).sin()) as f32;
+        phase += 110.0 / sr as f64;
+    }
+
+    // 1. Pitch-only (no synth output, no metro/trainer running)
+    let mut p_pitch = TonusPipeline::new(sr).unwrap();
+    p_pitch.set_config(RuntimeConfig::default());
+    let _ = p_pitch.process_block(&mic, None);
+    let t0 = std::time::Instant::now();
+    let mut sink = 0.0_f32;
+    for _ in 0..blocks {
+        let f = p_pitch.process_block(&mic, None);
+        sink += f.frequency_hz;
+    }
+    let pitch_wall_s = t0.elapsed().as_secs_f64();
+
+    // 2. Synth + metro + chord only (no mic DSP)
+    let mut p_synth = TonusPipeline::new(sr).unwrap();
+    p_synth.set_config(RuntimeConfig::default());
+    p_synth.metro_transport(0);
+    p_synth.trigger_chord(&[40, 45, 50, 55, 59, 64], 0, 0.88, 18.0, 0, true);
+    let t1 = std::time::Instant::now();
+    for b in 0..blocks {
+        if b % 200 == 199 {
+            p_synth.trigger_chord(&[40, 45, 50, 55, 59, 64], 0, 0.88, 18.0, 0, true);
+        }
+        let f = p_synth.process_synth_only(block_size, Some(&mut out));
+        sink += out[0] + f.frequency_hz;
+    }
+    let synth_wall_s = t1.elapsed().as_secs_f64();
+
+    // 3. Combined pitch + synth + metro + chord
+    let mut p_both = TonusPipeline::new(sr).unwrap();
+    p_both.set_config(RuntimeConfig::default());
+    p_both.metro_transport(0);
+    p_both.trigger_chord(&[40, 45, 50, 55, 59, 64], 0, 0.88, 18.0, 0, true);
+    let t2 = std::time::Instant::now();
+    for b in 0..blocks {
+        if b % 200 == 199 {
+            p_both.trigger_chord(&[40, 45, 50, 55, 59, 64], 0, 0.88, 18.0, 0, true);
+        }
+        let f = p_both.process_block(&mic, Some(&mut out));
+        sink += out[0] + f.frequency_hz;
+    }
+    let combined_wall_s = t2.elapsed().as_secs_f64();
+
+    // 4. Bass-band pitch-only (decimated ~12 kHz ring)
+    let mut p_bass = TonusPipeline::new(sr).unwrap();
+    let bcfg = build_cfg("bass", "steel", false, false, true);
+    p_bass.set_config(bcfg);
+    let _ = p_bass.process_block(&mic, None);
+    let t3 = std::time::Instant::now();
+    for _ in 0..blocks {
+        let f = p_bass.process_block(&mic, None);
+        sink += f.frequency_hz;
+    }
+    let bass_wall_s = t3.elapsed().as_secs_f64();
+
+    std::hint::black_box(sink);
+    println!(
+        "{{\"sr\":{sr},\"block\":{block_size},\"blocks\":{blocks},\"audio_s\":{audio_s:.3},\
+         \"pitch_only_wall_s\":{pitch_wall_s:.4},\"pitch_only_rt_ratio\":{:.4},\
+         \"bass_only_wall_s\":{bass_wall_s:.4},\"bass_only_rt_ratio\":{:.4},\
+         \"synth_only_wall_s\":{synth_wall_s:.4},\"synth_only_rt_ratio\":{:.4},\
+         \"combined_wall_s\":{combined_wall_s:.4},\"combined_rt_ratio\":{:.4}}}",
+        pitch_wall_s / audio_s,
+        bass_wall_s / audio_s,
+        synth_wall_s / audio_s,
+        combined_wall_s / audio_s,
+    );
+}
+
 fn main() {
     let args: Vec<String> = env::args().collect();
     if args.len() < 2 {
-        eprintln!("usage: tonus-cli <replay-tuner-state|replay-metronome-clock|replay-music-theory|dump-theory-ssot|eval-wav|replay-debug|detect-hz ...>");
+        eprintln!("usage: tonus-cli <replay-tuner-state|replay-metronome-clock|replay-music-theory|dump-theory-ssot|eval-wav|replay-debug|replay-crosstalk|bench-cpu|detect-hz ...>");
         std::process::exit(2);
     }
     match args[1].as_str() {
@@ -660,6 +927,8 @@ fn main() {
         "dump-theory-ssot" => dump_theory_ssot(),
         "eval-wav" if args.len() == 5 => eval_wav(&args[2], &args[3], &args[4]),
         "replay-debug" if args.len() >= 3 => replay_debug(&args[2..]),
+        "replay-crosstalk" => replay_crosstalk(&args[2..]),
+        "bench-cpu" => bench_cpu(&args[2..]),
         "detect-hz" if args.len() == 4 => {
             let hz: f64 = args[3].parse().unwrap_or(0.0);
             detect_hz_pcm16(&args[2], hz);
