@@ -47,7 +47,7 @@ function replayProgressionInWasm(exp, mem, encodeTrainerConfigBuffer, opts) {
   const blockFrames = 2880; // 60 ms blocks at 48 kHz (matches audit repro setup)
   const inPtr = exp.tonus_wasm_alloc(blockFrames * 4);
   const outPtr = exp.tonus_wasm_alloc(blockFrames * 4);
-  const snapPtr = exp.tonus_wasm_alloc(14 * 8);
+  const snapPtr = exp.tonus_wasm_alloc(13 * 8);
   const trainerPtr = exp.tonus_wasm_alloc(32);
 
   try {
@@ -104,7 +104,7 @@ function replayProgressionInWasm(exp, mem, encodeTrainerConfigBuffer, opts) {
   } finally {
     exp.tonus_wasm_dealloc(inPtr, blockFrames * 4);
     exp.tonus_wasm_dealloc(outPtr, blockFrames * 4);
-    exp.tonus_wasm_dealloc(snapPtr, 14 * 8);
+    exp.tonus_wasm_dealloc(snapPtr, 13 * 8);
     exp.tonus_wasm_dealloc(trainerPtr, 32);
     exp.tonus_wasm_free(handle);
   }

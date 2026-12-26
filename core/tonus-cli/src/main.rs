@@ -705,11 +705,12 @@ fn replay_crosstalk(args: &[String]) {
 
     let ref_gain = 10.0_f64.powf(coupling_db / 20.0) as f32;
     let delay_frames = ((sr as f64 * delay_ms * 0.001).round() as usize).max(1);
-    let mut delay_buf = vec![0.0_f32; delay_frames + block_size * 2];
+    let step = block_size.min(delay_frames).max(1);
+    let mut delay_buf = vec![0.0_f32; delay_frames + step * 2];
     let mut write_idx = 0usize;
     let mut read_idx = delay_buf.len() - delay_frames;
-    let mut synth_out = vec![0.0_f32; block_size];
-    let mut mic_in = vec![0.0_f32; block_size];
+    let mut synth_out = vec![0.0_f32; step];
+    let mut mic_in = vec![0.0_f32; step];
 
     let total_frames = (sr as f64 * duration_s).round() as usize;
     let mut pos = 0usize;
@@ -725,7 +726,7 @@ fn replay_crosstalk(args: &[String]) {
     let override_hz = override_midi.map(|m| tonus_theory::pitch::midi_to_freq_hz(m, 440_000, tonus_theory::pitch::Temperament::Equal));
     let mut lp_state = 0.0_f32;
 
-    while pos + block_size <= total_frames {
+    while pos + step <= total_frames {
         let t_s = pos as f64 / sr as f64;
         if !triggered && t_s >= 0.08 {
             triggered = true;
@@ -742,7 +743,7 @@ fn replay_crosstalk(args: &[String]) {
         }
 
         // Feed delayed + softly low-passed previous speaker output into mic_in (simulates room bleed).
-        for n in 0..block_size {
+        for n in 0..step {
             let delayed = delay_buf[read_idx];
             read_idx = (read_idx + 1) % delay_buf.len();
             lp_state += 0.35 * (delayed - lp_state);
@@ -765,11 +766,11 @@ fn replay_crosstalk(args: &[String]) {
             delay_buf[write_idx] = y;
             write_idx = (write_idx + 1) % delay_buf.len();
         }
-        let blk_rms = (blk_sq / block_size as f32).sqrt();
+        let blk_rms = (blk_sq / step as f32).sqrt();
         if blk_rms > ref_rms_peak {
             ref_rms_peak = blk_rms;
         }
-        pos += block_size;
+        pos += step;
         let dbg = pipe.debug_info();
         let cur_t_s = pos as f64 / sr as f64;
         if frame.chime_triggered
@@ -839,23 +840,24 @@ fn bench_cpu(args: &[String]) {
     }
 
     let audio_s = (blocks * block_size) as f64 / sr as f64;
-    let mut mic = vec![0.0_f32; block_size];
+    // Generate continuous phase-coherent 110 Hz A2 across all blocks (avoid 187.5 Hz block repeat).
+    let mut mic_all = vec![0.0_f32; blocks * block_size];
     let mut out = vec![0.0_f32; block_size];
     let mut phase = 0.0_f64;
-    for s in mic.iter_mut() {
+    for s in mic_all.iter_mut() {
         *s = (0.3 * (2.0 * std::f64::consts::PI * phase).sin()
             + 0.2 * (4.0 * std::f64::consts::PI * phase).sin()) as f32;
-        phase += 110.0 / sr as f64;
+        phase = (phase + 110.0 / sr as f64) % 1.0;
     }
 
     // 1. Pitch-only (no synth output, no metro/trainer running)
     let mut p_pitch = TonusPipeline::new(sr).unwrap();
     p_pitch.set_config(RuntimeConfig::default());
-    let _ = p_pitch.process_block(&mic, None);
+    let _ = p_pitch.process_block(&mic_all[..block_size], None);
     let t0 = std::time::Instant::now();
     let mut sink = 0.0_f32;
-    for _ in 0..blocks {
-        let f = p_pitch.process_block(&mic, None);
+    for b in 0..blocks {
+        let f = p_pitch.process_block(&mic_all[b * block_size..(b + 1) * block_size], None);
         sink += f.frequency_hz;
     }
     let pitch_wall_s = t0.elapsed().as_secs_f64();
@@ -885,7 +887,7 @@ fn bench_cpu(args: &[String]) {
         if b % 200 == 199 {
             p_both.trigger_chord(&[40, 45, 50, 55, 59, 64], 0, 0.88, 18.0, 0, true);
         }
-        let f = p_both.process_block(&mic, Some(&mut out));
+        let f = p_both.process_block(&mic_all[b * block_size..(b + 1) * block_size], Some(&mut out));
         sink += out[0] + f.frequency_hz;
     }
     let combined_wall_s = t2.elapsed().as_secs_f64();
@@ -894,10 +896,10 @@ fn bench_cpu(args: &[String]) {
     let mut p_bass = TonusPipeline::new(sr).unwrap();
     let bcfg = build_cfg("bass", "steel", false, false, true);
     p_bass.set_config(bcfg);
-    let _ = p_bass.process_block(&mic, None);
+    let _ = p_bass.process_block(&mic_all[..block_size], None);
     let t3 = std::time::Instant::now();
-    for _ in 0..blocks {
-        let f = p_bass.process_block(&mic, None);
+    for b in 0..blocks {
+        let f = p_bass.process_block(&mic_all[b * block_size..(b + 1) * block_size], None);
         sink += f.frequency_hz;
     }
     let bass_wall_s = t3.elapsed().as_secs_f64();

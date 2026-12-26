@@ -245,9 +245,11 @@ def eval_tone_rows(
     steady_offset_s: float = 0.25,
     end_s: float | None = None,
     ttl_tol_cents: float = 100.0,
+    min_steady_lock_rate: float = 0.70,
 ) -> dict:
     first_lock_ms: float | None = None
     steady_errs: list[float] = []
+    steady_total_hops = 0
     oct_errs = 0
     total_locked = 0
     for r in rows:
@@ -256,6 +258,9 @@ def eval_tone_rows(
             continue
         if end_s is not None and t > end_s:
             continue
+        in_steady = t >= start_s + steady_offset_s
+        if in_steady:
+            steady_total_hops += 1
         if r.get("signal_state") != 5 or not isinstance(r.get("smoothed_hz"), (int, float)):
             continue
         hz = float(r["smoothed_hz"])
@@ -267,17 +272,19 @@ def eval_tone_rows(
             oct_errs += 1
         if first_lock_ms is None and abs(err) <= ttl_tol_cents:
             first_lock_ms = (t - start_s) * 1000.0
-        if t >= start_s + steady_offset_s and not r.get("decay_frozen"):
+        if in_steady and not r.get("decay_frozen"):
             steady_errs.append(err)
     rmse = math.sqrt(sum(e * e for e in steady_errs) / len(steady_errs)) if steady_errs else None
+    steady_lock_rate = (len(steady_errs) / steady_total_hops) if steady_total_hops > 0 else 0.0
     oct_rate = (oct_errs / total_locked) if total_locked > 0 else (1.0 if first_lock_ms is None else 0.0)
     return {
-        "locked": first_lock_ms is not None and len(steady_errs) > 0,
+        "locked": first_lock_ms is not None and len(steady_errs) >= 5 and steady_lock_rate >= min_steady_lock_rate,
         "first_lock_ms": round(first_lock_ms, 2) if first_lock_ms is not None else None,
         "rmse_cents": round(rmse, 3) if rmse is not None else None,
         "oct_errs": oct_errs,
         "locked_hops": total_locked,
         "steady_hops": len(steady_errs),
+        "steady_lock_rate": round(steady_lock_rate, 3),
         "oct_rate": round(oct_rate, 4),
     }
 
@@ -650,7 +657,12 @@ def main() -> int:
             )
             fam = c["family"]
             if fam in (1, 2, 3, 5) or (fam == 4 and c.get("kind") == "tone"):
-                res = eval_tone_rows(rows, c["f0"], c["start_s"], steady_offset_s=c["steady_offset_s"])
+                min_rate = 0.35 if (fam == 4 and c.get("snr_db") == 0.0) else 0.70
+                res = eval_tone_rows(
+                    rows, c["f0"], c["start_s"],
+                    steady_offset_s=c["steady_offset_s"],
+                    min_steady_lock_rate=min_rate,
+                )
                 res["id"] = c["id"]
                 res["family"] = fam
                 res["ok"] = (
@@ -687,10 +699,11 @@ def main() -> int:
                     if ev["rmse_cents"] is not None:
                         rmses.append(ev["rmse_cents"])
                     oct_errs += ev["oct_errs"]
+                    exp_labels = ["E2", "A2", "D3", "G3", "B3", "E4"]
                     for r in rows:
                         t = float(r["t_s"])
-                        if s0 <= t <= s1 and r.get("signal_state") == 5:
-                            if abs(float(r["cents"])) > 230.0:
+                        if s0 + 0.16 <= t <= s1 and r.get("signal_state") == 5:
+                            if r.get("matched_string") != exp_labels[si]:
                                 wrong_pairings += 1
                     seg_results.append({"midi": m, **ev})
                 ok = (
@@ -707,16 +720,31 @@ def main() -> int:
                 }
             if fam == 6 and c["kind"] == "peg":
                 f0 = c["f0"]
+                pre_errs = [
+                    abs(1200.0 * math.log2(float(r["smoothed_hz"]) / (f0 * (2.0 ** (-20.0 / 1200.0)))))
+                    for r in rows
+                    if 0.35 <= float(r["t_s"]) <= 0.68 and r.get("signal_state") == 5 and float(r["smoothed_hz"]) > 0.0
+                ]
+                pre_ok = len(pre_errs) >= 5 and max(pre_errs) <= 2.5
+                post_rows = [r for r in rows if float(r["t_s"]) >= c["settle_start_s"]]
                 settle_ms = None
-                for r in rows:
-                    t = float(r["t_s"])
-                    if t >= c["settle_start_s"] and r.get("signal_state") == 5:
+                stayed_settled = False
+                for idx_r, r in enumerate(post_rows):
+                    if r.get("signal_state") == 5 and float(r["smoothed_hz"]) > 0.0:
                         err = abs(1200.0 * math.log2(float(r["smoothed_hz"]) / f0))
                         if err <= 2.0:
-                            settle_ms = round((t - c["settle_start_s"]) * 1000.0, 2)
-                            break
-                ok = settle_ms is not None and settle_ms <= 120.0
-                return {"id": c["id"], "family": 6, "ok": ok, "peg_settle_ms": settle_ms}
+                            rem = post_rows[idx_r:]
+                            if len(rem) >= 10 and all(
+                                rr.get("signal_state") == 5
+                                and float(rr["smoothed_hz"]) > 0.0
+                                and abs(1200.0 * math.log2(float(rr["smoothed_hz"]) / f0)) <= 2.5
+                                for rr in rem
+                            ):
+                                settle_ms = round((float(r["t_s"]) - c["settle_start_s"]) * 1000.0, 2)
+                                stayed_settled = True
+                                break
+                ok = pre_ok and stayed_settled and settle_ms is not None and settle_ms <= 120.0
+                return {"id": c["id"], "family": 6, "ok": ok, "peg_settle_ms": settle_ms, "pre_ok": pre_ok, "stayed_settled": stayed_settled}
             if fam == 6 and c["kind"] == "jump":
                 ev = eval_tone_rows(rows, c["f_to"], c["jump_s"], steady_offset_s=0.25)
                 ok = (
@@ -753,8 +781,8 @@ def main() -> int:
                 ok = f4_ok
             else:
                 ok = all(x["ok"] for x in cs)
-            rmses = [x["rmse_cents"] for x in tone_cs if x["rmse_cents"] is not None]
-            ttls = [x["first_lock_ms"] for x in tone_cs if x["first_lock_ms"] is not None]
+            rmses = [x.get("rmse_cents", x.get("max_rmse_c")) for x in cs if x.get("rmse_cents") is not None or x.get("max_rmse_c") is not None]
+            ttls = [x.get("first_lock_ms", x.get("ttl_p95_ms")) for x in cs if x.get("first_lock_ms") is not None or x.get("ttl_p95_ms") is not None]
             oct_tot = sum(x.get("oct_errs", 0) for x in cs)
             locked_n = sum(1 for x in tone_cs if x["locked"])
             max_false = max((x["false_rate"] for x in rej_cs), default=0.0)

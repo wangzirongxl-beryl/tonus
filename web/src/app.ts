@@ -1521,7 +1521,7 @@ function computeTunerDisplay() {
   const freqDisplay = hasPitch ? `${state.frequencyHz.toFixed(1)} Hz` : isActive && targetFreqHz ? `${targetFreqHz.toFixed(1)} Hz` : "— Hz";
   const levelPct = isActive ? Math.max(0, Math.min(100, Math.round(((state.db + 70) / 62) * 100))) : 0;
   const status = hasPitch
-    ? calmInTune ? t("tuner", "inTune", "In Tune") : effectiveDir === 1 ? t("tuner", "tooLow", "Flat · Tighten") : t("tuner", "tooHigh", "Sharp · Loosen")
+    ? calmInTune ? t("tuner", "inTune", "In Tune") : effectiveDir === 1 ? t("tuner", "tooLow", "Flat · Tighten") : effectiveDir === 2 ? t("tuner", "tooHigh", "Sharp · Loosen") : t("tuner", "listenReady", "Listening...")
     : state.selfTesting ? t("tuner", "testing", "Self-testing...") : state.micActive ? t("tuner", "listenReady", "Listening · Pluck a string") : t("tuner", "waitingMic", "Tap mic or self-test");
   const pitchCol = hasPitch ? pitchColorCss(state.cents, state.toleranceCents, inTune) : "var(--tonus-text-muted)";
   return {

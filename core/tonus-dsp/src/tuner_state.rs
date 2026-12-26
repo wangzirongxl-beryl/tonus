@@ -215,8 +215,8 @@ impl PitchSmoother {
         const BETA_ONE_EURO: f64 = 0.025;
         const FC_DERIV_HZ: f64 = 1.0;
         let dt_s = (dt_us as f64) * 1e-6;
-        let c_norm = ((confidence - 0.50) / 0.35).clamp(0.0, 1.0);
-        let snr_norm = ((snr_db - 6.0) / 16.0).clamp(0.0, 1.0);
+        let c_norm = ((confidence - 0.42) / 0.43).clamp(0.32, 1.0);
+        let snr_norm = ((snr_db - 4.0) / 18.0).clamp(0.40, 1.0);
         let meas_weight = c_norm * c_norm * snr_norm;
 
         if self.smoothed_hz.is_none() {

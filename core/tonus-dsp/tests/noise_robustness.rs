@@ -199,3 +199,55 @@ fn quiet_nylon_a2_locks_at_minus_54db_and_slider_override_is_honored() {
     }
     assert_eq!(locked2, 0, "explicit noise_gate_rms=0.010 must gate out -54 dBFS pluck");
 }
+
+#[test]
+fn env_floor_recovers_downward_from_noisy_room_to_quiet_nylon_pluck() {
+    let sr = 48_000u32;
+    let mut pipe = TonusPipeline::new(sr).unwrap();
+    let mut cfg = RuntimeConfig::default();
+    cfg.string_material = 1;
+    cfg.sound_enabled = false;
+    pipe.set_config(cfg);
+
+    // 1. Adapt upward in -36 dBFS pink noise (2.0 s).
+    let loud_gain = 10.0_f64.powf(-36.0 / 20.0);
+    let loud: Vec<f32> = gen_pink_unit(sr as usize * 2, 505)
+        .into_iter()
+        .map(|z| (z * loud_gain).clamp(-1.0, 1.0) as f32)
+        .collect();
+    for chunk in loud.chunks_exact(512) {
+        let _ = pipe.process_block(chunk, None);
+    }
+    let nf_loud_db = 20.0 * (pipe.debug_info().noise_floor_rms as f64).max(1e-6).log10();
+    assert!(nf_loud_db > -40.5, "expected elevated floor after -36 dBFS noise, got {nf_loud_db:.2} dBFS");
+
+    // 2. Room quiets down to -75 dBFS for 4.0 s (> 3.2 s min-stats window).
+    let quiet_gain = 10.0_f64.powf(-75.0 / 20.0);
+    let quiet: Vec<f32> = gen_pink_unit(sr as usize * 4, 506)
+        .into_iter()
+        .map(|z| (z * quiet_gain).clamp(-1.0, 1.0) as f32)
+        .collect();
+    for chunk in quiet.chunks_exact(512) {
+        let _ = pipe.process_block(chunk, None);
+    }
+    let nf_quiet_db = 20.0 * (pipe.debug_info().noise_floor_rms as f64).max(1e-6).log10();
+    assert!(nf_quiet_db < -60.0, "noise floor failed to recover downward: {nf_quiet_db:.2} dBFS");
+
+    // 3. Soft -52 dBFS nylon A2 pluck must lock cleanly on the SAME pipeline instance.
+    let n_pluck = sr as usize * 2;
+    let tone = gen_pluck(sr, n_pluck, 110.0, -52.0, 0.3);
+    let tail_noise = gen_pink_unit(n_pluck, 507);
+    let mix: Vec<f32> = tone
+        .iter()
+        .zip(tail_noise.iter())
+        .map(|(&t, &z)| (t + z * quiet_gain).clamp(-1.0, 1.0) as f32)
+        .collect();
+    let mut locked = 0usize;
+    for chunk in mix.chunks_exact(512) {
+        let f = pipe.process_block(chunk, None);
+        if f.signal_state == SIGNAL_PITCH && (1200.0 * (f.frequency_hz as f64 / 110.0).log2()).abs() < 2.0 {
+            locked += 1;
+        }
+    }
+    assert!(locked >= 30, "expected quiet -52 dBFS nylon lock after room quieted, got {locked} blocks");
+}

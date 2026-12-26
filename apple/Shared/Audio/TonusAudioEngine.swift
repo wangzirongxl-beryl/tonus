@@ -857,17 +857,21 @@ public final class TonusAudioEngine: @unchecked Sendable {
             if AudioObjectGetPropertyData(devID, &nameAddr, 0, nil, &nameSize, &nameRef) == noErr,
                let name = nameRef?.takeRetainedValue() as String? {
                 let lower = name.lowercased()
-                let isHeadphone = lower.contains("airpods")
+                let isSpeakerName = lower.contains("speaker")
+                    || lower.contains("pill")
+                    || lower.contains("soundbar")
+                    || lower.contains("boom")
+                    || lower.contains("homepod")
+                let isHeadphone = !isSpeakerName && (
+                    lower.contains("airpods")
                     || lower.contains("headphone")
                     || lower.contains("headset")
                     || lower.contains("earbud")
                     || lower.contains("earphone")
-                    || lower.contains("beats")
-                    || lower.contains("buds")
                     || lower.contains("wh-1000")
                     || lower.contains("wf-1000")
-                    || lower.contains("qc ")
                     || lower.contains("quietcomfort")
+                )
                 if isHeadphone {
                     return false
                 }

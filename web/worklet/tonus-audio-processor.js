@@ -22,7 +22,9 @@ class TonusProcessor extends AudioWorkletProcessor {
         this.handle = this.wasm.tonus_wasm_new(sr, 440000, 0, 0, 0, 1);
         this.inPtr = this.wasm.tonus_wasm_alloc(this.frameCap * 4);
         this.outPtr = this.wasm.tonus_wasm_alloc(this.frameCap * 4);
-        this.snapPtr = this.wasm.tonus_wasm_alloc(14 * 8);
+        this.hasSnapV2 = typeof this.wasm.tonus_wasm_process_block_v2 === "function";
+        this.snapLen = this.hasSnapV2 ? 14 : 13;
+        this.snapPtr = this.wasm.tonus_wasm_alloc(this.snapLen * 8);
         this.trainerPtr = this.wasm.tonus_wasm_alloc(32);
         this.port.postMessage({ type: "ready", abi: this.wasm.tonus_wasm_abi_version(), sr });
       }).catch((err) => {
@@ -150,7 +152,9 @@ class TonusProcessor extends AudioWorkletProcessor {
     } else {
       inView.fill(0);
     }
-    const rc = this.wasm.tonus_wasm_process_block(this.handle, this.inPtr, n, this.outPtr, this.snapPtr);
+    const rc = this.hasSnapV2
+      ? this.wasm.tonus_wasm_process_block_v2(this.handle, this.inPtr, n, this.outPtr, this.snapPtr)
+      : this.wasm.tonus_wasm_process_block(this.handle, this.inPtr, n, this.outPtr, this.snapPtr);
     if (rc === 0) {
       const outView = new Float32Array(this.mem.buffer, this.outPtr, n);
       outChan.set(outView);
@@ -160,7 +164,7 @@ class TonusProcessor extends AudioWorkletProcessor {
       const now = currentTime;
       if (now - this.lastSnapSend >= 0.016) {
         this.lastSnapSend = now;
-        const snap = new Float64Array(this.mem.buffer, this.snapPtr, 14);
+        const snap = new Float64Array(this.mem.buffer, this.snapPtr, this.snapLen);
         let trainer = null;
         if (this.wasm.tonus_wasm_trainer_read_frame && this.trainerPtr) {
           if (this.wasm.tonus_wasm_trainer_read_frame(this.handle, this.trainerPtr) === 0) {
@@ -200,7 +204,7 @@ class TonusProcessor extends AudioWorkletProcessor {
           inTune: snap[10] !== 0,
           metroBeatIndex: snap[11],
           decayFrozen: snap[12] !== 0,
-          micBlankActive: snap[13] !== 0,
+          micBlankActive: this.snapLen >= 14 && snap[13] !== 0,
           trainer
         });
       }

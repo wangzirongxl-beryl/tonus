@@ -236,11 +236,48 @@ pub unsafe extern "C" fn tonus_wasm_stop_strings(ptr: *mut TonusPipeline, fade_m
     }
 }
 
-/// Processes one AudioWorklet block (`n_frames`, typically 128) and writes 14 `f64` snapshot values
-/// into `out_snap_ptr`: [frame_index, freq_hz, target_hz, cents, conf, rms, detected_midi,
-/// matched_idx, signal_state, direction, in_tune, metro_beat_index, decay_frozen, mic_blank_active].
+/// Processes one AudioWorklet block (`n_frames`, typically 128) and writes 13 `f64` snapshot values
+/// into `out_snap_ptr` (ABI v1 exact contract, 104 bytes): [frame_index, freq_hz, target_hz, cents,
+/// conf, rms, detected_midi, matched_idx, signal_state, direction, in_tune, metro_beat_index, decay_frozen].
 #[no_mangle]
 pub unsafe extern "C" fn tonus_wasm_process_block(
+    ptr: *mut TonusPipeline,
+    in_ptr: *const f32,
+    n_frames: usize,
+    out_ptr: *mut f32,
+    out_snap_ptr: *mut f64,
+) -> i32 {
+    if ptr.is_null() || in_ptr.is_null() || out_snap_ptr.is_null() {
+        return 1;
+    }
+    let eng = unsafe { &mut *ptr };
+    let mic = unsafe { slice::from_raw_parts(in_ptr, n_frames) };
+    let synth_opt = if out_ptr.is_null() {
+        None
+    } else {
+        Some(unsafe { slice::from_raw_parts_mut(out_ptr, n_frames) })
+    };
+    let f = eng.process_block(mic, synth_opt);
+    let snap = unsafe { slice::from_raw_parts_mut(out_snap_ptr, 13) };
+    snap[0] = f.frame_index as f64;
+    snap[1] = f.frequency_hz as f64;
+    snap[2] = f.target_frequency_hz as f64;
+    snap[3] = f.cents as f64;
+    snap[4] = f.confidence as f64;
+    snap[5] = f.rms as f64;
+    snap[6] = f.detected_midi as f64;
+    snap[7] = f.matched_string_index as f64;
+    snap[8] = f.signal_state as f64;
+    snap[9] = f.direction as f64;
+    snap[10] = if f.in_tune { 1.0 } else { 0.0 };
+    snap[11] = f.metro_beat_index as f64;
+    snap[12] = if f.decay_frozen { 1.0 } else { 0.0 };
+    0
+}
+
+/// Additive v2 variant writing 14 `f64` snapshot values (112 bytes), appending `mic_blank_active`.
+#[no_mangle]
+pub unsafe extern "C" fn tonus_wasm_process_block_v2(
     ptr: *mut TonusPipeline,
     in_ptr: *const f32,
     n_frames: usize,

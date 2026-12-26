@@ -48,7 +48,8 @@ fn register_effective_tol_cc(base_tol_cc: u64, f0_hz: f64) -> u64 {
     }
     let base_c = (base_tol_cc as f64) * 0.01;
     let oct_below_a2 = (110.0 / f0_hz).log2().max(0.0);
-    let eff_c = (base_c * (1.0 + 0.55 * oct_below_a2)).clamp(base_c, 8.0);
+    let cap_c = base_c.max(8.0);
+    let eff_c = (base_c * (1.0 + 0.55 * oct_below_a2)).clamp(base_c, cap_c);
     (eff_c * 100.0).round() as u64
 }
 
@@ -1534,7 +1535,7 @@ impl TonusPipeline {
         if f0_hz <= 0.0 {
             return false;
         }
-        const MULTS: [f64; 4] = [0.5, 1.0, 2.0, 3.0];
+        const MULTS: [f64; 7] = [0.5, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0];
         for i in 0..self.ref_tones_cache_len {
             let rf = self.ref_tones_cache[i].0;
             if rf <= 0.0 {
@@ -2191,7 +2192,8 @@ impl TonusPipeline {
             let chord_bleed = self.ref_chord_tail_rem_us > 0;
             let ref_match = self.matches_active_ref_tone(raw_hz);
             let thresh_mult = if chord_bleed { 2.2_f32 } else { 2.5_f32 };
-            let bleed_limit = self.echo_gain_est * ref_env * thresh_mult;
+            let same_note_floor = if ref_match { 1.0_f32 } else { 0.0_f32 };
+            let bleed_limit = (self.echo_gain_est * thresh_mult).max(same_note_floor) * ref_env;
             let win_rms_f = win_rms as f32;
             if (chord_bleed || ref_match) && win_rms_f <= bleed_limit {
                 if ref_match && ref_env > 0.005 {
@@ -3028,6 +3030,9 @@ mod tests {
         assert!((register_effective_tol_cc(400, 82.407) as i64 - 492).abs() <= 2);
         assert!((register_effective_tol_cc(400, 41.203) as i64 - 712).abs() <= 2);
         assert_eq!(register_effective_tol_cc(400, 27.5), 800);
+        // Valid user settings above 8.0c (up to 15.0c / 1500 cc) must never panic.
+        assert_eq!(register_effective_tol_cc(1000, 82.407), 1000);
+        assert_eq!(register_effective_tol_cc(1500, 27.5), 1500);
         // Cycle-aware enter hold bounded to [120 ms, 260 ms].
         assert_eq!(cycle_aware_enter_hold_us(329.63), 120_000);
         assert!((cycle_aware_enter_hold_us(110.0) as i64 - 145_455).abs() <= 10);

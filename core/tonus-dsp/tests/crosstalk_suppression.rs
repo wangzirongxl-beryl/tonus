@@ -22,11 +22,12 @@ fn run_bleed_sim(
 
     let ref_gain = 10.0_f64.powf(coupling_db / 20.0) as f32;
     let delay_frames = ((sr as f64 * delay_ms * 0.001).round() as usize).max(1);
-    let mut delay_buf = vec![0.0_f32; delay_frames + block * 2];
+    let step = block.min(delay_frames).max(1);
+    let mut delay_buf = vec![0.0_f32; delay_frames + step * 2];
     let mut w_idx = 0usize;
     let mut r_idx = delay_buf.len() - delay_frames;
-    let mut synth_out = vec![0.0_f32; block];
-    let mut mic_in = vec![0.0_f32; block];
+    let mut synth_out = vec![0.0_f32; step];
+    let mut mic_in = vec![0.0_f32; step];
 
     let total_frames = (sr as usize) * 2;
     let mut pos = 0usize;
@@ -41,7 +42,7 @@ fn run_bleed_sim(
     let mut ov_sq = 0.0_f64;
     let mut ov_n = 0usize;
 
-    while pos + block <= total_frames {
+    while pos + step <= total_frames {
         let t_s = pos as f64 / sr as f64;
         if !triggered && t_s >= 0.08 {
             triggered = true;
@@ -56,7 +57,7 @@ fn run_bleed_sim(
                 _ => pipe.trigger_pluck_midi(ref_midi, 0, 0.9),
             }
         }
-        for n in 0..block {
+        for n in 0..step {
             let delayed = delay_buf[r_idx];
             r_idx = (r_idx + 1) % delay_buf.len();
             lp_state += 0.35 * (delayed - lp_state);
@@ -81,8 +82,8 @@ fn run_bleed_sim(
             delay_buf[w_idx] = y;
             w_idx = (w_idx + 1) % delay_buf.len();
         }
-        ref_peak = ref_peak.max((sq / block as f32).sqrt());
-        pos += block;
+        ref_peak = ref_peak.max((sq / step as f32).sqrt());
+        pos += step;
         let cur_t = pos as f64 / sr as f64;
         if frame.chime_triggered && override_hz.map_or(true, |ohz| cur_t < override_at_s || (frame.frequency_hz as f64 - ohz).abs() > 10.0) {
             self_chimes += 1;
@@ -109,7 +110,7 @@ fn run_bleed_sim(
             }
         }
     }
-    let rmse = if ov_n > 0 { Some((ov_sq / ov_n as f64).sqrt()) } else { None };
+    let rmse = if ov_n >= 15 { Some((ov_sq / ov_n as f64).sqrt()) } else { None };
     (false_locked_hops, self_chimes, ov_first_ms, rmse)
 }
 
@@ -144,4 +145,43 @@ fn loud_live_pluck_overrides_active_reference_tone() {
 fn headphone_route_passes_through_without_echo_suppression() {
     let (locked, _, _, _) = run_bleed_sim("pluck", 55, -12.0, 6.0, false, None);
     assert!(locked > 0, "expected headphone route (route_is_speaker=false) to pass signal through");
+}
+
+#[test]
+fn speaker_volume_jump_and_fifth_harmonic_remain_suppressed() {
+    let sr = 48_000u32;
+    let step = 128usize;
+    let delay_frames = (sr as f64 * 0.040).round() as usize;
+    let mut delay_buf = vec![0.0_f32; delay_frames + step * 2];
+    let (mut w_idx, mut r_idx) = (0usize, delay_buf.len() - delay_frames);
+    let mut synth_out = vec![0.0_f32; step];
+    let mut mic_in = vec![0.0_f32; step];
+    let mut pipe = TonusPipeline::new(sr).unwrap();
+    pipe.set_config(RuntimeConfig::default());
+
+    let mut false_locks = 0usize;
+    let mut chimes = 0usize;
+    for b in 0..1600usize {
+        if b == 100 || b == 850 {
+            pipe.trigger_pluck_midi(45, 0, 0.9);
+        }
+        let gain = if b < 850 { 0.1_f32 } else { 0.8_f32 };
+        for s in mic_in.iter_mut() {
+            *s = (delay_buf[r_idx] * gain).clamp(-1.0, 1.0);
+            r_idx = (r_idx + 1) % delay_buf.len();
+        }
+        let f = pipe.process_block(&mic_in, Some(&mut synth_out));
+        for &y in &synth_out {
+            delay_buf[w_idx] = y;
+            w_idx = (w_idx + 1) % delay_buf.len();
+        }
+        if f.signal_state == SIGNAL_PITCH {
+            false_locks += 1;
+        }
+        if f.chime_triggered {
+            chimes += 1;
+        }
+    }
+    assert_eq!(false_locks, 0, "speaker gain jump 0.1->0.8 caused {false_locks} false pitch blocks");
+    assert_eq!(chimes, 0, "speaker gain jump 0.1->0.8 caused {chimes} self-chimes");
 }
