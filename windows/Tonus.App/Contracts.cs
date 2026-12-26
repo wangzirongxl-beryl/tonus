@@ -503,13 +503,19 @@ public sealed class TonusAppState
         {
             var path = CustomTuningsFilePath();
             if (!File.Exists(path)) return;
-            var items = JsonSerializer.Deserialize<List<TuningPreset>>(File.ReadAllText(path));
-            if (items == null) return;
+            using var doc = JsonDocument.Parse(File.ReadAllText(path));
+            if (doc.RootElement.ValueKind != JsonValueKind.Array) return;
             var builtinIds = Presets.Select(p => p.Id).ToHashSet();
             var seen = new HashSet<string>();
-            CustomTunings = items
-                .Where(c =>
-                    !string.IsNullOrWhiteSpace(c.Id)
+            var parsed = new List<TuningPreset>();
+            foreach (var elem in doc.RootElement.EnumerateArray())
+            {
+                if (parsed.Count >= 64) break;
+                TuningPreset? c;
+                try { c = elem.Deserialize<TuningPreset>(); }
+                catch { continue; }
+                if (c != null
+                    && !string.IsNullOrWhiteSpace(c.Id)
                     && c.Id.Length <= 64
                     && !builtinIds.Contains(c.Id)
                     && !string.IsNullOrWhiteSpace(c.Name.En)
@@ -518,21 +524,34 @@ public sealed class TonusAppState
                     && c.Strings.Count is >= 1 and <= 12
                     && c.Strings.All(s => s.Midi is >= 12 and <= 108)
                     && seen.Add(c.Id))
-                .Take(64)
-                .ToList();
+                {
+                    parsed.Add(c);
+                }
+            }
+            CustomTunings = parsed;
         }
         catch { }
     }
 
-    public void SaveCustomTuningsToDisk()
+    public bool SaveCustomTuningsToDisk(out string? error)
     {
+        string? tmp = null;
         try
         {
             var path = CustomTuningsFilePath();
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.WriteAllText(path, JsonSerializer.Serialize(CustomTunings));
+            tmp = path + ".tmp";
+            File.WriteAllText(tmp, JsonSerializer.Serialize(CustomTunings));
+            File.Move(tmp, path, overwrite: true);
+            error = null;
+            return true;
         }
-        catch { }
+        catch (Exception ex)
+        {
+            try { if (tmp != null && File.Exists(tmp)) File.Delete(tmp); } catch { }
+            error = ex.Message;
+            return false;
+        }
     }
 
     public static string DefaultHeadstockFor(string instrument, int stringCount, bool paired) => (instrument, stringCount, paired) switch
@@ -645,10 +664,15 @@ public sealed class TonusAppState
             CreatedAtUnixS = prev?.CreatedAtUnixS ?? now,
             UpdatedAtUnixS = now,
         };
+        var prevCopy = CustomTunings.ToList();
         int idx = CustomTunings.FindIndex(c => c.Id == built.Id);
         if (idx >= 0) CustomTunings[idx] = built;
         else CustomTunings.Add(built);
-        SaveCustomTuningsToDisk();
+        if (!SaveCustomTuningsToDisk(out var saveErr))
+        {
+            CustomTunings = prevCopy;
+            return (null, saveErr ?? "Failed to save custom tuning.");
+        }
         return (built, null);
     }
 }

@@ -49,7 +49,7 @@ class TonusStore internal constructor(
     constructor(context: Context) : this(context, NativeTonusAudioBackend, Dispatchers.Main.immediate, true)
 
     internal val kernel = TonusKernelClient()
-    internal val json = Json { ignoreUnknownKeys = true; prettyPrint = false }
+    internal val json = Json { ignoreUnknownKeys = true; encodeDefaults = true; prettyPrint = false }
     internal val scope = CoroutineScope(SupervisorJob() + mainDispatcher)
     internal val ioDispatcher = Dispatchers.IO.limitedParallelism(1)
     internal var pollJob: Job? = null

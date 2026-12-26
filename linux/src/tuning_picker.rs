@@ -96,16 +96,22 @@ fn build_preset_action_row(
     let is_custom = preset.is_custom == Some(true);
     let chips = build_note_chips_flow(&st, preset);
 
-    let row = adw::ActionRow::builder().activatable(true).build();
-    let content = gtk4::Box::new(gtk4::Orientation::Vertical, 4);
-    content.set_margin_top(6);
-    content.set_margin_bottom(6);
-    let title_lbl = gtk4::Label::new(Some(&st.localized_preset_name(preset)));
-    title_lbl.set_halign(gtk4::Align::Start);
-    title_lbl.add_css_class(if is_active { "heading" } else { "body" });
-    content.append(&title_lbl);
-    content.append(&chips);
-    row.set_child(Some(&content));
+    let title_str = st.localized_preset_name(preset);
+    let notes_str = preset
+        .strings
+        .iter()
+        .map(|s| format!("{}{}", s.label, s.octave))
+        .collect::<Vec<_>>()
+        .join("  ");
+    let _ = chips;
+    let row = adw::ActionRow::builder()
+        .title(&title_str)
+        .subtitle(&notes_str)
+        .activatable(true)
+        .build();
+    if is_active {
+        row.add_css_class("tonus-preset-active");
+    }
 
     if is_active {
         let check = gtk4::Image::from_icon_name("object-select-symbolic");

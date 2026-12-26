@@ -307,6 +307,9 @@ fn migrate_flat_obj(obj: &serde_json::Map<String, Value>) -> TonusStateV1 {
             _ => {}
         }
     }
+    if let Some(ct) = obj.get("custom_tunings").and_then(Value::as_array) {
+        st.custom_tunings = ct.clone();
+    }
     if let Some(bpm) = obj.get("tuner_metro_bpm").or_else(|| obj.get("bpm")).and_then(Value::as_f64) {
         if bpm.is_finite() {
             st.metronome.bpm = (clamp_bpm_milli((bpm.max(0.0) * 1000.0).round() as u64) as f64) * 0.001;
@@ -338,11 +341,11 @@ pub fn migrate_json_str(in_json: &str) -> Result<TonusStateV1, StoreError> {
                 && !obj.contains_key("metronome")
                 && !obj.contains_key("starred_chords")
                 && !obj.contains_key("practice_log")
-                && !obj.contains_key("custom_tunings")
                 && !obj.contains_key("trainer_progress")
                 && (obj.contains_key("dynamic_color")
                     || obj.contains_key("a4_hz")
-                    || obj.contains_key("trainer_enabled"));
+                    || obj.contains_key("trainer_enabled")
+                    || obj.contains_key("custom_tunings"));
             if is_android_flat_v1 {
                 return Ok(migrate_flat_obj(obj));
             }

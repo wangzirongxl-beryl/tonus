@@ -473,11 +473,11 @@ public final class TonusStore {
     public var activeHeroVoicing: TonusLibraryChordInfo? { selectedCapoHeroVoicing ?? selectedLibraryVoicing }
     public var activeLibPattern: TonusPatternDef? { libPatterns.isEmpty ? nil : libPatterns[min(max(0, selectedPatternIndex), libPatterns.count - 1)] }
     public var activeCapoSolverOpenMidis: [Int32] {
-        guard let p = currentPreset, (chordInstrument.isUkulele ? p.id == chordInstrument.presetId : p.instrument == "guitar"), p.stringCount == chordInstrument.openMidis.count else { return chordInstrument.openMidis }
+        guard let p = currentPreset, (chordInstrument.isUkulele ? p.id == chordInstrument.presetId : (p.instrument == "guitar" && !p.pairedCourses)), p.stringCount == chordInstrument.openMidis.count else { return chordInstrument.openMidis }
         let m = p.strings.map(\.midi).filter { $0 > 0 }; return m.count == chordInstrument.openMidis.count ? m : chordInstrument.openMidis
     }
     public var capoSolverTuningLabel: String? {
-        guard let p = currentPreset, (chordInstrument.isUkulele ? p.id == chordInstrument.presetId : p.instrument == "guitar"), p.stringCount == chordInstrument.openMidis.count, p.id != chordInstrument.presetId else { return nil }; return p.shortName
+        guard let p = currentPreset, (chordInstrument.isUkulele ? p.id == chordInstrument.presetId : (p.instrument == "guitar" && !p.pairedCourses)), p.stringCount == chordInstrument.openMidis.count, p.id != chordInstrument.presetId else { return nil }; return p.shortName
     }
     public func practiceChordDisplayLabel(rootPC: UInt8, quality: UInt8, bassPC: Int8, capoFret: UInt8, flats: Bool) -> String {
         TonusChordText.practiceChordLabel(rootPC: rootPC, quality: quality, bassPC: bassPC, capoFret: capoFret, flats: flats, format: t("practice", "capoSoundingFormat", fallback: "%@ · Capo %d (%@)"))

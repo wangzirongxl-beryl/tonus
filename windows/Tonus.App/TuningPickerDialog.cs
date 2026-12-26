@@ -336,9 +336,21 @@ public sealed partial class MainWindow
                     delBtn.Click += (_, _) =>
                     {
                         if (!confirmDelete) { confirmDelete = true; RebuildBody(); return; }
+                        var prevCopy = _state.CustomTunings.ToList();
                         _state.CustomTunings.RemoveAll(c => c.Id == editId);
-                        _state.SaveCustomTuningsToDisk();
-                        if (_state.PresetId == editId) _state.PresetId = _state.Presets.FirstOrDefault()?.Id ?? "guitar-standard";
+                        if (!_state.SaveCustomTuningsToDisk(out var delErr))
+                        {
+                            _state.CustomTunings = prevCopy;
+                            editError = delErr ?? "Failed to delete custom tuning.";
+                            RebuildBody();
+                            return;
+                        }
+                        if (_state.PresetId == editId)
+                        {
+                            _state.PresetId = _state.Presets.FirstOrDefault()?.Id ?? "guitar-standard";
+                            _state.TunedStrings.Clear();
+                            _state.MatchedIndex = -1;
+                        }
                         SyncEngineRuntimeConfig();
                         level = WinPickerLevel.Family;
                         selectedFamily = "custom";

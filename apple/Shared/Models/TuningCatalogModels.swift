@@ -399,6 +399,9 @@ public extension TonusStore {
         accidentalContext: String = "sharps",
         select: Bool = true
     ) -> (preset: TuningPresetModel?, error: String?) {
+        if let err = kernel.persistedLoadError {
+            return (nil, err)
+        }
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
             return (nil, t("customTuning", "nameRequired", fallback: "Enter a tuning name."))
@@ -433,6 +436,7 @@ public extension TonusStore {
 
     @discardableResult
     func deleteCustomTuning(id: String) -> Bool {
+        if kernel.persistedLoadError != nil { return false }
         let wasActive = selectedPresetId == id
         let res = kernel.dispatch("delete_custom_tuning", ["id": id])
         guard res.ok else { return false }
@@ -451,6 +455,9 @@ public extension TonusStore {
         name: String? = nil,
         select: Bool = false
     ) -> (preset: TuningPresetModel?, error: String?) {
+        if let err = kernel.persistedLoadError {
+            return (nil, err)
+        }
         var payload: [String: Any] = [
             "preset_id": presetId,
             "select": false,

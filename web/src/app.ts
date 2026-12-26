@@ -2095,10 +2095,17 @@ function wireTuningPickerEvents(main: HTMLElement, _activePreset: TuningPreset |
         render();
         return;
       }
-      const existingIdx = customPresets.findIndex((c) => c.id === res.tuning.id);
-      if (existingIdx >= 0) customPresets[existingIdx] = res.tuning;
-      else customPresets.push(res.tuning);
-      saveStoredCustomTunings(customPresets);
+      const latest = loadStoredCustomTunings(presets);
+      const merged = [...latest];
+      const existingIdx = merged.findIndex((c) => c.id === res.tuning.id);
+      if (existingIdx >= 0) merged[existingIdx] = res.tuning;
+      else merged.push(res.tuning);
+      if (!saveStoredCustomTunings(merged)) {
+        ed.error = t("customTuning", "saveFailed", "Could not save custom tuning to browser storage.");
+        render();
+        return;
+      }
+      customPresets = merged;
       pickerState.editor = null;
       selectTuningPreset(res.tuning.id);
     });
@@ -2115,8 +2122,13 @@ function wireTuningPickerEvents(main: HTMLElement, _activePreset: TuningPreset |
     });
     document.getElementById("custom-delete-confirm")?.addEventListener("click", () => {
       if (!ed.id) return;
-      customPresets = customPresets.filter((c) => c.id !== ed.id);
-      saveStoredCustomTunings(customPresets);
+      const latest = loadStoredCustomTunings(presets).filter((c) => c.id !== ed.id);
+      if (!saveStoredCustomTunings(latest)) {
+        ed.error = t("customTuning", "deleteFailed", "Could not delete custom tuning from browser storage.");
+        render();
+        return;
+      }
+      customPresets = latest;
       if (state.presetId === ed.id) {
         state.presetId = presets[0]?.id || "guitar-standard";
         state.selectedStringIdx = 0;

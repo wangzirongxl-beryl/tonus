@@ -180,6 +180,9 @@ impl AppState {
         self.effects.extend(effs);
         self.tuner.clear_pitch_state();
         self.tuner.clear_completion();
+        if next_preset.instrument == "guitar" && prev_inst.as_deref() != Some("guitar") {
+            self.string_material = "steel".to_string();
+        }
         let mut inst_changed = false;
         if Self::should_sync_chord_instrument(next_preset) {
             match next_preset.instrument.as_str() {
@@ -197,9 +200,6 @@ impl AppState {
                     }
                 }
                 "guitar" => {
-                    if prev_inst.as_deref() != Some("guitar") {
-                        self.string_material = "steel".to_string();
-                    }
                     if self.trainer.chord_instrument != ChordInstrumentKind::GuitarStandard {
                         self.trainer.chord_instrument = ChordInstrumentKind::GuitarStandard;
                         inst_changed = true;
@@ -866,6 +866,9 @@ impl AppState {
                 self.ok(Some(json!({ "preset_id": self.selected_preset_id, "instrument_changed": inst_changed })))
             }
             "save_custom_tuning" => {
+                if self.persisted_load_error.is_some() {
+                    return self.err("persistence blocked until state load error is resolved");
+                }
                 let src_map = p
                     .get("tuning")
                     .and_then(Value::as_object)
@@ -902,6 +905,9 @@ impl AppState {
                 })))
             }
             "delete_custom_tuning" => {
+                if self.persisted_load_error.is_some() {
+                    return self.err("persistence blocked until state load error is resolved");
+                }
                 let Some(cid) = get_str("id").or_else(|| get_str("preset_id")) else {
                     return self.err("missing id");
                 };
@@ -930,6 +936,9 @@ impl AppState {
                 })))
             }
             "duplicate_preset_to_custom" => {
+                if self.persisted_load_error.is_some() {
+                    return self.err("persistence blocked until state load error is resolved");
+                }
                 let Some(src_id) = get_str("preset_id").or_else(|| get_str("id")) else {
                     return self.err("missing preset_id");
                 };

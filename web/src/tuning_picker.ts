@@ -621,9 +621,9 @@ export function loadStoredCustomTunings(builtins: TuningPreset[]): TuningPreset[
   }
 }
 
-export function saveStoredCustomTunings(customs: TuningPreset[]): void {
+export function saveStoredCustomTunings(customs: TuningPreset[]): boolean {
   try {
-    if (typeof window === "undefined" || !window.localStorage) return;
+    if (typeof window === "undefined" || !window.localStorage) return false;
     const serialized = customs.map((c) => ({
       id: c.id,
       name: c.name.en || c.short_name,
@@ -640,8 +640,9 @@ export function saveStoredCustomTunings(customs: TuningPreset[]): void {
       strings: c.strings,
     }));
     window.localStorage.setItem(CUSTOM_TUNINGS_STORAGE_KEY, JSON.stringify(serialized));
+    return true;
   } catch {
-    // ignore storage errors
+    return false;
   }
 }
 

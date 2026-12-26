@@ -647,15 +647,22 @@ impl AppState {
         .collect()
     }
 
-    pub fn save_custom_tunings_to_disk(&self) {
-        if let Some(path) = custom_tunings_path() {
-            if let Some(parent) = path.parent() {
-                let _ = fs::create_dir_all(parent);
-            }
-            if let Ok(json_str) = serde_json::to_string_pretty(&self.custom_tunings) {
-                let _ = fs::write(path, json_str);
-            }
+    pub fn save_custom_tunings_to_disk(&self) -> Result<(), String> {
+        let Some(path) = custom_tunings_path() else {
+            return Err("Config directory unavailable.".into());
+        };
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent).map_err(|e| format!("Failed to create config directory: {e}"))?;
         }
+        let json_str = serde_json::to_string_pretty(&self.custom_tunings)
+            .map_err(|e| format!("Failed to serialize custom tunings: {e}"))?;
+        let tmp = path.with_extension("json.tmp");
+        fs::write(&tmp, json_str).map_err(|e| format!("Failed to write custom tunings: {e}"))?;
+        fs::rename(&tmp, &path).map_err(|e| {
+            let _ = fs::remove_file(&tmp);
+            format!("Failed to replace custom tunings file: {e}")
+        })?;
+        Ok(())
     }
 
     pub fn build_and_save_custom_tuning(
@@ -788,19 +795,27 @@ impl AppState {
             created_at_unix_s: prev_created.or(now),
             updated_at_unix_s: now,
         };
+        let prev_snapshot = self.custom_tunings.clone();
         if let Some(pos) = self.custom_tunings.iter().position(|c| c.id == id) {
             self.custom_tunings[pos] = built.clone();
         } else {
             self.custom_tunings.push(built.clone());
         }
-        self.save_custom_tunings_to_disk();
+        if let Err(err) = self.save_custom_tunings_to_disk() {
+            self.custom_tunings = prev_snapshot;
+            return Err(err);
+        }
         self.select_preset(&id);
         Ok(built)
     }
 
     pub fn delete_custom_tuning(&mut self, id: &str) {
+        let prev_snapshot = self.custom_tunings.clone();
         self.custom_tunings.retain(|c| c.id != id);
-        self.save_custom_tunings_to_disk();
+        if self.save_custom_tunings_to_disk().is_err() {
+            self.custom_tunings = prev_snapshot;
+            return;
+        }
         if self.preset_id == id {
             let fb = self.presets.first().map(|p| p.id.clone()).unwrap_or_else(|| "guitar-standard".to_string());
             self.select_preset(&fb);
@@ -1082,11 +1097,12 @@ fn custom_tunings_path() -> Option<std::path::PathBuf> {
 fn load_custom_tunings_from_disk(builtins: &[TuningPreset]) -> Vec<TuningPreset> {
     let Some(path) = custom_tunings_path() else { return Vec::new(); };
     let Ok(raw) = fs::read_to_string(path) else { return Vec::new(); };
-    let Ok(items) = serde_json::from_str::<Vec<TuningPreset>>(&raw) else { return Vec::new(); };
+    let Ok(raw_items) = serde_json::from_str::<Vec<serde_json::Value>>(&raw) else { return Vec::new(); };
     let builtin_ids: HashSet<&str> = builtins.iter().map(|p| p.id.as_str()).collect();
     let mut seen = HashSet::new();
-    items
+    raw_items
         .into_iter()
+        .filter_map(|v| serde_json::from_value::<TuningPreset>(v).ok())
         .filter(|c| {
             !c.id.is_empty()
                 && c.id.len() <= 64

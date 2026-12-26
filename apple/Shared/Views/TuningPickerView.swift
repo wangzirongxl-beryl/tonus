@@ -45,7 +45,10 @@ public struct TuningPickerSheet: View {
 
     public var body: some View {
         NavigationStack(path: $path) {
-            Group {
+            VStack(spacing: TonusMetrics.spaceZero) {
+                #if os(macOS)
+                macSearchBar
+                #endif
                 if !trimmedSearch.isEmpty {
                     searchResultsList
                 } else {
@@ -162,11 +165,7 @@ public struct TuningPickerSheet: View {
     #endif
 
     private var allInstrumentsList: some View {
-        VStack(spacing: 0) {
-            #if os(macOS)
-            macSearchBar
-            #endif
-            List {
+        List {
             Section {
                 ForEach(store.tuningFamilies) { family in
                     let count = TuningCatalogHelper.count(in: family.id, builtin: store.builtinPresets, custom: store.customTunings)
@@ -203,7 +202,6 @@ public struct TuningPickerSheet: View {
         #else
         .listStyle(.insetGrouped)
         #endif
-        }
     }
 
     private func familyRowContent(family: TuningFamilyDef, count: Int, isActive: Bool, showsChevron: Bool) -> some View {
@@ -801,6 +799,7 @@ private struct CustomTuningEditorView: View {
     @State private var errorMessage: String?
     @State private var confirmDelete = false
     @State private var initialized = false
+    @State private var lastInstrument: String?
 
     private var canPair: Bool {
         TuningCatalogHelper.supportsPairedCourses(stringCount: draft.midis.count)
@@ -822,7 +821,8 @@ private struct CustomTuningEditorView: View {
                     }
                 }
                 .onChange(of: draft.instrument) { _, newInst in
-                    guard !editingExisting else { return }
+                    defer { lastInstrument = newInst }
+                    guard initialized, let prev = lastInstrument, prev != newInst, !editingExisting else { return }
                     let defaults = TuningCatalogHelper.defaultMidis(forInstrument: newInst, count: draft.midis.count)
                     draft.midis = defaults
                 }
@@ -927,12 +927,13 @@ private struct CustomTuningEditorView: View {
         }
         .onAppear {
             guard !initialized else { return }
-            initialized = true
             if let sourcePreset {
                 draft = CustomTuningDraft.fromPreset(sourcePreset, keepId: editingExisting)
             } else {
                 draft = CustomTuningDraft()
             }
+            lastInstrument = draft.instrument
+            initialized = true
         }
     }
 

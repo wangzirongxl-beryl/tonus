@@ -103,9 +103,12 @@ pub fn localized_same(name: &str) -> LocalizedText {
 fn is_valid_id(id: &str) -> bool {
     !id.is_empty()
         && id.len() <= MAX_CUSTOM_ID_LEN
+        && !id.starts_with('.')
+        && !id.ends_with('.')
+        && !id.contains("..")
         && id
             .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_' || b == b'.')
 }
 
 fn slugify(raw: &str) -> String {
@@ -295,7 +298,7 @@ pub fn parse_persisted_custom_tuning(
         .get("instrument")
         .and_then(Value::as_str)
         .ok_or_else(|| format!("custom tuning '{id}': missing instrument"))?;
-    if !VALID_INSTRUMENTS.contains(&instrument) || instrument == "chromatic" {
+    if !VALID_INSTRUMENTS.contains(&instrument) {
         return Err(format!("custom tuning '{id}': invalid instrument '{instrument}'"));
     }
     let dsp_profile = match obj.get("dsp_profile").and_then(Value::as_str) {
@@ -323,7 +326,7 @@ pub fn parse_persisted_custom_tuning(
         .and_then(Value::as_bool)
         .unwrap_or_else(|| strings.iter().any(|s| s.course_id.is_some()));
     let headstock_type = match obj.get("headstock_type").and_then(Value::as_str) {
-        Some(hs) if VALID_HEADSTOCK_TYPES.contains(&hs) && hs != "none" => hs.to_string(),
+        Some(hs) if VALID_HEADSTOCK_TYPES.contains(&hs) => hs.to_string(),
         Some(other) => return Err(format!("custom tuning '{id}': invalid headstock_type '{other}'")),
         None => default_headstock_for(instrument, strings.len(), paired_courses).to_string(),
     };
@@ -765,7 +768,7 @@ pub fn search_presets<'a>(
     family: Option<&str>,
     variant: Option<&str>,
 ) -> Vec<&'a TuningPresetDef> {
-    let q = query.trim().to_ascii_lowercase();
+    let q = query.trim().to_lowercase();
     let fam_f = family.map(str::trim).filter(|s| !s.is_empty());
     let var_f = variant.map(str::trim).filter(|s| !s.is_empty());
 
