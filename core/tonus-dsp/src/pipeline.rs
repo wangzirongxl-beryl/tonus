@@ -384,6 +384,7 @@ pub struct TonusPipeline {
     no_match_hops: u32,
     flux_ring: [f32; 3],
     flux_ring_idx: usize,
+    prev_raw_hz: Option<f64>,
     stability_hz: Option<f64>,
     stability_accum_us: u64,
     b_ema: f64,
@@ -512,6 +513,7 @@ impl TonusPipeline {
             no_match_hops: 0,
             flux_ring: [0.0; 3],
             flux_ring_idx: 0,
+            prev_raw_hz: None,
             stability_hz: None,
             stability_accum_us: 0,
             b_ema: 0.0,
@@ -644,6 +646,7 @@ impl TonusPipeline {
             self.no_match_hops = 0;
             self.flux_ring = [0.0; 3];
             self.flux_ring_idx = 0;
+            self.prev_raw_hz = None;
             self.stability_hz = None;
             self.stability_accum_us = 0;
             self.tail_rearm_required = false;
@@ -865,6 +868,7 @@ impl TonusPipeline {
         self.decay_elapsed_us = 0;
         self.switch_accum_us = 0;
         self.pending_onset = false;
+        self.prev_raw_hz = None;
         self.stability_hz = None;
         self.stability_accum_us = 0;
         self.b_ema = 0.0;
@@ -1557,7 +1561,15 @@ impl TonusPipeline {
         let (old_idx, chime_active, flux, rms_short, onset_fired) = if use_bass {
             let (hann, norm, psd_mut) = self.noise_bass.hann_norm_psd_mut();
             self.nsdf_bass.compute_hann_psd(&self.bass_scratch, hann, norm, psd_mut);
-            let old = self.noise_bass.update(win_rms, win_rms_db, self.settle_hops, hop_dt_us);
+            let old = self.noise_bass.update_with_band(
+                win_rms,
+                win_rms_db,
+                self.settle_hops,
+                hop_dt_us,
+                df,
+                f_lo_flux,
+                2000.0,
+            );
             self.noise_bass.update_chime_mask(df, synth_chime, false, hop_dt_us);
             let chime_on = self.noise_bass.chime_mask_active();
             let (flx, rs, fired) = self.onset_bass.step(
@@ -1572,7 +1584,15 @@ impl TonusPipeline {
         } else {
             let (hann, norm, psd_mut) = self.noise_full.hann_norm_psd_mut();
             self.nsdf_full.compute_hann_psd(&self.full_scratch, hann, norm, psd_mut);
-            let old = self.noise_full.update(win_rms, win_rms_db, self.settle_hops, hop_dt_us);
+            let old = self.noise_full.update_with_band(
+                win_rms,
+                win_rms_db,
+                self.settle_hops,
+                hop_dt_us,
+                df,
+                f_lo_flux,
+                2000.0,
+            );
             self.noise_full.update_chime_mask(df, synth_chime, enable_auto_chime, hop_dt_us);
             let chime_on = self.noise_full.chime_mask_active();
             let (flx, rs, fired) = self.onset_full.step(
@@ -1589,9 +1609,18 @@ impl TonusPipeline {
         self.flux_ring[self.flux_ring_idx] = flux as f32;
         self.flux_ring_idx = (self.flux_ring_idx + 1) % 3;
         let flux_ma3 = (self.flux_ring[0] + self.flux_ring[1] + self.flux_ring[2]) / 3.0;
+        let flux_med = if use_bass {
+            self.onset_bass.last_flux_med() as f32
+        } else {
+            self.onset_full.last_flux_med() as f32
+        };
         self.last_chime_mask_active = chime_active;
-        let noise_env_floor = if use_bass { self.noise_bass.env_floor } else { self.noise_full.env_floor };
-        self.noise_floor_rms = (noise_env_floor as f32).clamp(0.0005, 0.020);
+        let (noise_env_floor, sfm, peak_tonal_snr_db) = if use_bass {
+            (self.noise_bass.env_floor, self.noise_bass.last_sfm, self.noise_bass.last_peak_snr_db)
+        } else {
+            (self.noise_full.env_floor, self.noise_full.last_sfm, self.noise_full.last_peak_snr_db)
+        };
+        self.noise_floor_rms = (noise_env_floor as f32).clamp(0.0001, 0.15);
 
         // During chime blanking, keep L1/L2 warm so the ring drains cleanly without emitting stale actions.
         if is_blanked {
@@ -1644,6 +1673,7 @@ impl TonusPipeline {
                 }
                 self.samples_since_attack = 0;
                 self.re_pluck_pending = true;
+                self.prev_raw_hz = None;
                 self.stability_hz = None;
                 self.stability_accum_us = 0;
                 self.tracker.reset();
@@ -1667,16 +1697,31 @@ impl TonusPipeline {
             self.peak_rms = env_rms;
         }
 
-        // Silence / noise gate with hysteresis (ambient room floor < -48 dBFS stays idle;
-        // once locked, -52 dBFS hold floor preserves natural string decay tails without dropping early).
-        let gate_floor_db = if self.has_lock { -52.0 } else { -48.0 };
-        let eff_gate = (self.cfg.noise_gate_rms as f64).max(noise_env_floor * 2.2);
-        let eff_gate_use = if self.has_lock { eff_gate * 0.63 } else { eff_gate };
-        let is_quiet = win_rms_db < gate_floor_db || win_rms < eff_gate_use;
+        // Room-relative SNR noise gate with hysteresis:
+        // - Default slider (<= 0.0041) lets adaptive room floor govern down to -66/-70 dBFS so quiet
+        //   nylon plucks (-50..-54 dBFS) lock cleanly while noisy cafes raise the floor automatically.
+        // - Explicit user slider (> 0.0041) acts as a hard floor override.
+        // - Narrowband tonal peaks (>= +11 dB over noise_psd) pass even at 0 dB broadband SNR.
+        let gate_floor_db = if self.has_lock { -70.0 } else { -66.0 };
+        let ambient_db = (20.0 * noise_env_floor.max(1e-4).log10()).clamp(-80.0, -18.0);
+        let user_gate_floor = if self.cfg.noise_gate_rms > 0.0041 {
+            self.cfg.noise_gate_rms as f64
+        } else {
+            0.0
+        };
+        let eff_gate = user_gate_floor
+            .max(noise_env_floor * 2.2)
+            .max(10.0_f64.powf(-66.0 / 20.0));
+        let snr_open_db = if self.has_lock { 2.5 } else { 4.5 };
+        let rel_ok = win_rms_db >= ambient_db + snr_open_db || peak_tonal_snr_db >= 11.0;
+        let is_quiet = win_rms_db < gate_floor_db
+            || win_rms < if self.has_lock { user_gate_floor * 0.63 } else { user_gate_floor }
+            || !rel_ok;
         if is_quiet {
             self.quiet_hops = self.quiet_hops.saturating_add(1);
             if self.quiet_hops > 3 {
                 self.pending_onset = false;
+                self.prev_raw_hz = None;
                 self.stability_hz = None;
                 self.stability_accum_us = 0;
                 self.tail_rearm_required = false;
@@ -1720,15 +1765,25 @@ impl TonusPipeline {
             return false;
         }
 
-        // Formal Rattle decay_state guard (preserves INV_DECAY_TAIL_FREEZE)
+        // Formal Rattle decay_state guard (preserves INV_DECAY_TAIL_FREEZE).
+        // When strong narrowband harmonic energy (>= +11 dB over noise_psd) is present during a
+        // low-broadband-SNR pluck (0..6 dB SNR in cafe noise), use the adaptive ambient floor
+        // rather than ambient+6.8dB so decay_state never kills an active tonal note mid-sustain.
         let mut chime_triggered = false;
+        let decay_gate_rms = if user_gate_floor > 0.0 {
+            user_gate_floor
+        } else if peak_tonal_snr_db >= 11.0 {
+            noise_env_floor.max(10.0_f64.powf(-66.0 / 20.0))
+        } else {
+            eff_gate
+        };
         let rms_bps = ((env_rms * 10_000.0).round() as u64).min(10_000);
-        let gate_bps = ((eff_gate as f32 * 10_000.0).round() as u64).min(10_000);
+        let gate_bps = ((decay_gate_rms as f32 * 10_000.0).round() as u64).min(10_000);
         let peak_bps = ((self.peak_rms * 10_000.0).round() as u64).min(10_000);
         // A clean pluck sustain still >= +12 dB above the noise gate (e.g. percussive steel G3
         // decaying from 0.305 attack peak to 0.020 clean sustain) must not freeze early; once
         // near ambient noise, keep the strict 1100 bps (11%) tail freeze ratio.
-        let eff_decay_ratio_bps = if env_rms as f64 >= eff_gate * 4.0 {
+        let eff_decay_ratio_bps = if env_rms as f64 >= decay_gate_rms * 4.0 {
             450
         } else {
             self.profile.decay_tail_ratio_bps
@@ -1744,7 +1799,7 @@ impl TonusPipeline {
         );
 
         if d_state == 0 && !self.pending_onset {
-            let decay_expired = self.has_lock && env_rms as f64 >= eff_gate;
+            let decay_expired = self.has_lock && env_rms as f64 >= decay_gate_rms;
             if decay_expired {
                 self.tail_rearm_required = true;
                 self.below_gate_accum_us = 0;
@@ -1784,6 +1839,20 @@ impl TonusPipeline {
         };
         if env_ratio < 0.40 {
             self.b_frozen = true;
+        }
+
+        // Wiener-entropy broadband flatness guard: reject unpitched white/wind/breath bursts
+        // lacking any narrowband harmonic peak above the adaptive noise PSD.
+        if sfm > 0.52 && peak_tonal_snr_db < 11.0 {
+            self.prev_raw_hz = None;
+            self.stability_hz = None;
+            self.stability_accum_us = 0;
+            self.last_gate_state = 9;
+            self.last_reject_reason = 9;
+            if !self.has_lock {
+                self.commit_silent(SIGNAL_NOISE);
+            }
+            return false;
         }
 
         // Layer 3: Multi-hypothesis candidate generation + Bayesian harmonic log-likelihood
@@ -1872,6 +1941,7 @@ impl TonusPipeline {
         );
 
         let Some(win) = winner else {
+            self.prev_raw_hz = None;
             self.stability_hz = None;
             self.stability_accum_us = 0;
             self.last_gate_state = if n_scored == 0 { 8 } else { 9 };
@@ -1979,11 +2049,29 @@ impl TonusPipeline {
         self.last_n_harmonics = win.n_supported.min(255) as u8;
 
         // Stability hold (speech-glide rejection via proved Rattle T2 dt_onset_step / onset_is_locked).
-        // After a fresh pluck onset, allow moderate dual-string beating flux (<= 2.2) ONLY when harmonic
-        // evidence is unmistakably strong (score >= 80, >= 4 partials); non-onset speech glides stay
-        // strictly gated at flux_ma3 <= 0.85 plus the +-12c pitch-stability band check.
-        let quasi_stationary = flux_ma3 <= 0.85
-            || (self.pending_onset && flux_ma3 <= 2.2 && win.score >= 80.0 && polished.n_partials >= 4);
+        // Engage noise-normalized SuperFlux (`flux_med * 1.65 / 2.1`) and jitter-bounded fallback
+        // strictly when an elevated stationary ambient room floor is detected (`noise_env_floor >= 0.004`,
+        // >= -48 dBFS and `flux_med >= 0.45`). Quiet-room speech glides (`nf = -80 dBFS`) never relax
+        // `flux_ma3 <= 0.85`.
+        let cand_jitter_cents = self
+            .prev_raw_hz
+            .filter(|&p| p > 0.0 && raw_hz > 0.0)
+            .map(|p| (1200.0 * (raw_hz / p).log2()).abs())
+            .unwrap_or(f64::INFINITY);
+        self.prev_raw_hz = Some(raw_hz);
+        let noisy_flux_floor = flux_med >= 0.45 && noise_env_floor >= 0.004;
+        let quasi_stationary = if noisy_flux_floor {
+            if self.pending_onset {
+                flux_ma3 <= (flux_med * 2.1).max(2.2)
+                    || (win.score >= 65.0 && polished.n_partials >= 3 && cand_jitter_cents <= 8.0)
+            } else {
+                flux_ma3 <= (flux_med * 1.65).max(0.85)
+                    || (win.score >= 55.0 && polished.n_partials >= 3 && cand_jitter_cents <= 6.0)
+            }
+        } else {
+            flux_ma3 <= 0.85
+                || (self.pending_onset && flux_ma3 <= 2.2 && win.score >= 80.0 && polished.n_partials >= 4)
+        };
         let manual_locked = self.cfg.manual_string_index >= 0
             && (self.cfg.manual_string_index as usize) < (self.cfg.num_strings as usize).min(MAX_STRINGS);
         let mut switch_confirmed = false;

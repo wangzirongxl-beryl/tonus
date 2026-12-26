@@ -21,6 +21,12 @@ pub const BASS_FFT_N: usize = 4096;
 pub const FULL_SHORT_N: usize = 1024;
 pub const BASS_SHORT_N: usize = 512;
 const HIST_LEN: usize = 6;
+const MIN_PSD_SLOTS: usize = 4;
+const MIN_PSD_SLOT_HOPS: u32 = 80; // ~1.6 s per slot -> 6.4 s rolling history
+const ENV_MIN_SLOTS: usize = 8;
+const ENV_MIN_SLOT_HOPS: u32 = 20; // ~0.4 s per slot -> 3.2 s rolling history
+const ENV_FLOOR_MIN: f64 = 0.0001; // -80 dBFS
+const ENV_FLOOR_MAX: f64 = 0.15;   // -16.5 dBFS sanity cap (replaces old 0.008 / -42 dBFS cap)
 const FLUX_HIST_LEN: usize = 25;
 const MAX_CANDS: usize = 32;
 pub const MAX_HYP: usize = 8;
@@ -96,14 +102,52 @@ fn eff_floor_at(psd: &[f64], noise_psd: &[f64], res_psd: &[f64], k: usize) -> f6
     nf.max(rf).max(lf) + 1e-13
 }
 
-/// Layer 1: Adaptive asymmetric ambient noise/hum PSD + pre-onset residual PSD + C6/C7 chime mask.
+/// Compute Wiener entropy (spectral flatness = geometric_mean / arithmetic_mean)
+/// over `[f_lo, f_hi]` in `[0.0, 1.0]`.
+#[inline]
+pub fn spectral_flatness(psd: &[f64], df: f64, f_lo: f64, f_hi: f64) -> f64 {
+    if psd.is_empty() || df <= 0.0 {
+        return 1.0;
+    }
+    let lo = ((f_lo / df).floor() as usize).clamp(2, psd.len().saturating_sub(1));
+    let hi = ((f_hi / df).ceil() as usize).clamp(lo, psd.len().saturating_sub(1));
+    let mut sum_log = 0.0_f64;
+    let mut sum_lin = 0.0_f64;
+    let mut count = 0usize;
+    for &p in &psd[lo..=hi] {
+        let v = p.max(1e-20);
+        sum_log += v.ln();
+        sum_lin += v;
+        count += 1;
+    }
+    if count == 0 || sum_lin <= 1e-20 {
+        return 1.0;
+    }
+    let arith = sum_lin / (count as f64);
+    let geom = (sum_log / (count as f64)).exp();
+    (geom / arith).clamp(0.0, 1.0)
+}
+
+/// Layer 1: Adaptive asymmetric ambient noise/hum PSD + sliding minimum-statistics floor
+/// + pre-onset residual PSD + C6/C7 chime mask.
 pub struct AmbientNoiseModel {
     pub psd: Vec<f64>,
     pub noise_psd: Vec<f64>,
     pub res_psd: Vec<f64>,
     ring_hist_psd: Vec<[f32; SPEC_BINS]>,
+    min_psd_slots: Vec<[f32; SPEC_BINS]>,
+    min_psd_idx: usize,
+    min_psd_hops: u32,
+    min_psd_ready: usize,
     rh_idx: usize,
+    env_slots: [f64; ENV_MIN_SLOTS],
+    env_slot_cur: f64,
+    env_slot_idx: usize,
+    env_slot_hops: u32,
+    env_slot_ready: usize,
     pub env_floor: f64,
+    pub last_sfm: f64,
+    pub last_peak_snr_db: f64,
     pub chime_mask_rem_us: u64,
     hann_win: Vec<f64>,
     hann_sum: f64,
@@ -124,8 +168,19 @@ impl AmbientNoiseModel {
             noise_psd: vec![1e-8; SPEC_BINS],
             res_psd: vec![0.0; SPEC_BINS],
             ring_hist_psd: vec![[0.0; SPEC_BINS]; HIST_LEN],
+            min_psd_slots: vec![[f32::INFINITY; SPEC_BINS]; MIN_PSD_SLOTS],
+            min_psd_idx: 0,
+            min_psd_hops: 0,
+            min_psd_ready: 0,
             rh_idx: 0,
+            env_slots: [f64::INFINITY; ENV_MIN_SLOTS],
+            env_slot_cur: f64::INFINITY,
+            env_slot_idx: 0,
+            env_slot_hops: 0,
+            env_slot_ready: 0,
             env_floor: 1e-4,
+            last_sfm: 1.0,
+            last_peak_snr_db: 0.0,
             chime_mask_rem_us: 0,
             hann_win,
             hann_sum,
@@ -153,9 +208,25 @@ impl AmbientNoiseModel {
         self.chime_mask_rem_us > 0
     }
 
-    /// Update adaptive noise floor, residual PSD decay, and 6-hop ring history after `self.psd` is populated.
+    /// Update adaptive noise floor, rolling minimum-statistics PSD, residual PSD decay, and 6-hop ring history.
     /// Returns `old_idx` pointing to the frame `~100 ms` prior to the current hop.
     pub fn update(&mut self, rms: f64, rms_db: f64, settle_hops: u32, hop_dt_us: u64) -> usize {
+        self.update_with_band(rms, rms_db, settle_hops, hop_dt_us, 0.0, 68.0, 2000.0)
+    }
+
+    /// Band-aware noise update enabling Wiener-entropy separation of stationary broadband noise
+    /// (e.g. `-36/-40 dBFS` cafe pink/white noise) from sustained tonal guitar notes.
+    #[allow(clippy::too_many_arguments)]
+    pub fn update_with_band(
+        &mut self,
+        rms: f64,
+        _rms_db: f64,
+        settle_hops: u32,
+        hop_dt_us: u64,
+        df: f64,
+        f_lo: f64,
+        f_hi: f64,
+    ) -> usize {
         // Save current PSD into ring history before updating rh_idx
         let old_idx = (self.rh_idx + 1) % HIST_LEN;
         let dst = &mut self.ring_hist_psd[self.rh_idx];
@@ -164,26 +235,151 @@ impl AmbientNoiseModel {
         }
         self.rh_idx = old_idx;
 
+        // Broadband flatness & spectral crest factor distinguish stationary noise from tonal plucks.
+        let (sfm, crest_db, peak_snr_db) = if df > 0.0 {
+            let lo = ((f_lo / df).floor() as usize).clamp(2, SPEC_BINS - 1);
+            let hi = ((f_hi / df).ceil() as usize).clamp(lo, SPEC_BINS - 1);
+            let mut sum_log = 0.0_f64;
+            let mut sum_lin = 0.0_f64;
+            let mut max_p = 0.0_f64;
+            let mut max_snr = 0.0_f64;
+            let mut cnt = 0usize;
+            for k in lo..=hi {
+                let p = self.psd[k];
+                let pv = p.max(1e-20);
+                sum_log += pv.ln();
+                sum_lin += pv;
+                if p > max_p {
+                    max_p = p;
+                }
+                let snr = 10.0 * (p / self.noise_psd[k].max(1e-11)).max(1e-12).log10();
+                if snr > max_snr {
+                    max_snr = snr;
+                }
+                cnt += 1;
+            }
+            if cnt > 0 && sum_lin > 1e-20 {
+                let arith = sum_lin / (cnt as f64);
+                let geom = (sum_log / (cnt as f64)).exp();
+                let sfm_v = (geom / arith).clamp(0.0, 1.0);
+                let crest = 10.0 * (max_p / geom.max(1e-20)).max(1.0).log10();
+                (sfm_v, crest, max_snr)
+            } else {
+                (1.0, 0.0, 0.0)
+            }
+        } else {
+            (spectral_flatness(&self.psd, 5.86, f_lo, f_hi), 0.0, 0.0)
+        };
+        self.last_sfm = sfm;
+        self.last_peak_snr_db = peak_snr_db;
+        // White noise: sfm ~0.56, crest ~10-12 dB; pink noise (68..2000 Hz): sfm ~0.20..0.45, crest ~12-16 dB;
+        // sustained guitar pluck in quiet room: sfm < 0.04, crest > 35 dB.
+        let noise_like = df > 0.0 && sfm >= 0.14 && crest_db < 22.0;
+
+        // Sliding 8-slot minimum-statistics RMS tracker (3.2 s window, uncapped to -16.5 dBFS).
+        if rms < self.env_slot_cur {
+            self.env_slot_cur = rms;
+        }
+        self.env_slot_hops = self.env_slot_hops.saturating_add(1);
+        if self.env_slot_hops >= ENV_MIN_SLOT_HOPS {
+            self.env_slots[self.env_slot_idx] = self.env_slot_cur;
+            self.env_slot_idx = (self.env_slot_idx + 1) % ENV_MIN_SLOTS;
+            if self.env_slot_ready < ENV_MIN_SLOTS {
+                self.env_slot_ready += 1;
+            }
+            self.env_slot_cur = f64::INFINITY;
+            self.env_slot_hops = 0;
+        }
+
         if rms < self.env_floor {
             self.env_floor += 0.25 * (rms - self.env_floor);
-        } else if rms < 0.008 {
-            self.env_floor += 0.008 * (rms - self.env_floor);
+        } else if noise_like {
+            // Fast upward adaptation in stationary broadband noise (learns -36/-40 dBFS in < 0.4 s)
+            self.env_floor += 0.12 * (rms.min(ENV_FLOOR_MAX) - self.env_floor);
+        } else if self.env_slot_ready >= 4 {
+            // Even without quiet pauses or high SFM, raise toward the 2nd-lowest sub-window (~25th percentile)
+            // only if noise floor stayed persistently elevated across multiple sub-windows.
+            let mut sorted = [f64::INFINITY; ENV_MIN_SLOTS];
+            sorted[..self.env_slot_ready].copy_from_slice(&self.env_slots[..self.env_slot_ready]);
+            for i in 1..self.env_slot_ready {
+                let key = sorted[i];
+                let mut j = i;
+                while j > 0 && sorted[j - 1] > key {
+                    sorted[j] = sorted[j - 1];
+                    j -= 1;
+                }
+                sorted[j] = key;
+            }
+            let p25 = sorted[1.min(self.env_slot_ready - 1)];
+            if p25.is_finite() && p25 > self.env_floor && p25 < rms * 0.95 {
+                // Only nudge upward slowly for non-noise-like sustained audio
+                self.env_floor += 0.004 * (p25.min(ENV_FLOOR_MAX) - self.env_floor);
+            }
         }
-        if self.env_floor < 0.0005 {
-            self.env_floor = 0.0005;
+        self.env_floor = self.env_floor.clamp(ENV_FLOOR_MIN, ENV_FLOOR_MAX);
+
+        // Rolling 4-slot per-bin minimum PSD (6.4 s history, 1.5x Rayleigh bias compensation).
+        let cur_slot = &mut self.min_psd_slots[self.min_psd_idx];
+        for (k, slot) in cur_slot.iter_mut().enumerate() {
+            let p32 = self.psd[k] as f32;
+            if p32 < *slot {
+                *slot = p32;
+            }
         }
-        let is_quiet = rms < self.env_floor * 2.2 || rms_db < -48.0;
+        self.min_psd_hops = self.min_psd_hops.saturating_add(1);
+        if self.min_psd_hops >= MIN_PSD_SLOT_HOPS {
+            self.min_psd_idx = (self.min_psd_idx + 1) % MIN_PSD_SLOTS;
+            self.min_psd_slots[self.min_psd_idx].fill(f32::INFINITY);
+            if self.min_psd_ready < MIN_PSD_SLOTS {
+                self.min_psd_ready += 1;
+            }
+            self.min_psd_hops = 0;
+        }
+
+        let is_quiet = rms < self.env_floor * 2.2 || noise_like;
         let hop_dt_s = (hop_dt_us as f64) * 1e-6;
         // Slower 2.5 s decay prevents sustained residuals (e.g. D3 H2=297 Hz) from re-emerging prematurely
         let res_decay = (-hop_dt_s / 2.5).exp();
+        let have_min_slot = self.min_psd_ready >= 1;
 
         for k in 0..SPEC_BINS {
             let p = self.psd[k];
             let np = &mut self.noise_psd[k];
+            let min_est = if have_min_slot {
+                let mut m = f32::INFINITY;
+                for s in 0..MIN_PSD_SLOTS {
+                    let v = self.min_psd_slots[s][k];
+                    if v < m {
+                        m = v;
+                    }
+                }
+                if m.is_finite() { (m as f64) * 1.5 } else { 0.0 }
+            } else {
+                0.0
+            };
             if p < *np {
                 *np += 0.12 * (p - *np);
-            } else if is_quiet {
-                *np += 0.03 * (p - *np);
+            } else if noise_like || is_quiet || min_est > *np {
+                // Never pull noise_psd[k] up onto a sharp local harmonic peak (> +7.8 dB re local floor):
+                // prevents sustained notes and low-SNR (0..+6 dB) plucks from erasing their own harmonics.
+                let l_med = if p > *np * 1.5 || min_est > *np {
+                    local_floor(&self.psd, k)
+                } else {
+                    p
+                };
+                let is_tonal_bin = p > l_med * 6.0;
+                if is_tonal_bin {
+                    *np += (*np * 0.0005).min(p - *np);
+                } else if noise_like {
+                    // Rapidly learn stationary broadband noise PSD (converges within ~0.5 s prelude)
+                    *np += 0.08 * (p - *np);
+                } else if is_quiet {
+                    *np += 0.03 * (p - *np);
+                } else if min_est <= l_med * 6.0 {
+                    *np += 0.05 * (min_est - *np);
+                } else {
+                    *np += (*np * 0.0005).min(p - *np);
+                }
             } else {
                 // Multiplicative drift (+0.05%/hop ~= +0.11 dB/s) so a loud sustained note
                 // never pulls its own noise floor bin up by 50 dB in < 1 second.
@@ -280,8 +476,21 @@ impl AmbientNoiseModel {
         for slot in &mut self.ring_hist_psd {
             slot.fill(0.0);
         }
+        for slot in &mut self.min_psd_slots {
+            slot.fill(f32::INFINITY);
+        }
+        self.min_psd_idx = 0;
+        self.min_psd_hops = 0;
+        self.min_psd_ready = 0;
         self.rh_idx = 0;
+        self.env_slots = [f64::INFINITY; ENV_MIN_SLOTS];
+        self.env_slot_cur = f64::INFINITY;
+        self.env_slot_idx = 0;
+        self.env_slot_hops = 0;
+        self.env_slot_ready = 0;
         self.env_floor = 1e-4;
+        self.last_sfm = 1.0;
+        self.last_peak_snr_db = 0.0;
         self.chime_mask_rem_us = 0;
     }
 }
@@ -299,6 +508,7 @@ pub struct SuperFluxOnset {
     flux_hist: [f64; FLUX_HIST_LEN],
     fh_idx: usize,
     fh_len: usize,
+    last_flux_med: f64,
     onset_cool: u32,
 }
 
@@ -334,6 +544,7 @@ impl SuperFluxOnset {
             flux_hist: [0.0; FLUX_HIST_LEN],
             fh_idx: 0,
             fh_len: 0,
+            last_flux_med: 0.0,
             onset_cool: 0,
         }
     }
@@ -341,6 +552,11 @@ impl SuperFluxOnset {
     #[inline]
     pub fn short_n(&self) -> usize {
         self.n
+    }
+
+    #[inline]
+    pub fn last_flux_med(&self) -> f64 {
+        self.last_flux_med
     }
 
     fn fft_forward(&mut self) {
@@ -462,15 +678,17 @@ impl SuperFluxOnset {
             fs[j] = key;
         }
         let flux_med = fs[self.fh_len / 2];
+        self.last_flux_med = flux_med;
 
         if self.onset_cool > 0 {
             self.onset_cool -= 1;
         }
-        // Calibrated on real -30 dBFS guitar plucks (flux 1.7..5.6 vs steady sustain 0.01..0.45)
+        // Calibrated on real -30 dBFS guitar plucks (flux 1.7..5.6 vs steady sustain 0.01..0.45);
+        // quiet-room floor lowered to -66 dBFS (0.0005) while env_floor * 3.0 rejects stationary noise.
         let fired = self.onset_cool == 0
             && self.fh_len >= 10
             && rms_short > env_floor * 3.0
-            && rms_short > 0.004
+            && rms_short > 0.0005
             && flux > (flux_med * 4.0).max(1.5);
         if fired {
             self.onset_cool = 8; // 160 ms refractory @ 20 ms hop
@@ -483,6 +701,7 @@ impl SuperFluxOnset {
         self.flux_hist.fill(0.0);
         self.fh_idx = 0;
         self.fh_len = 0;
+        self.last_flux_med = 0.0;
         self.onset_cool = 0;
     }
 }
