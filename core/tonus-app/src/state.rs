@@ -33,6 +33,7 @@ pub struct AppState {
     pub instruments: Vec<InstrumentDef>,
     pub presets: Vec<TuningPresetDef>,
     pub custom_tunings: Vec<TuningPresetDef>,
+    pub quarantined_custom_tunings: Vec<Value>,
     pub custom_tuning_warnings: Vec<String>,
     pub custom_seq: usize,
     pub selected_tab: TonusTab,
@@ -93,6 +94,7 @@ impl AppState {
             instruments,
             presets,
             custom_tunings: Vec::new(),
+            quarantined_custom_tunings: Vec::new(),
             custom_tuning_warnings: Vec::new(),
             custom_seq: 1,
             selected_tab: TonusTab::Tuner,
@@ -330,6 +332,7 @@ impl AppState {
         let builtin_ids = self.builtin_preset_ids();
         let custom_report = load_custom_tunings(&migrated.custom_tunings, &builtin_ids);
         self.custom_tunings = custom_report.valid;
+        self.quarantined_custom_tunings = custom_report.quarantined_raw;
         self.custom_tuning_warnings = custom_report.warnings;
         self.custom_seq = self.custom_tunings.len() + 1;
         self.selected_preset_id = Self::resolve_preset_id_any(
@@ -528,7 +531,12 @@ impl AppState {
             tuned_strings: self.tuner.tuned_strings.iter().map(|k| (k.clone(), true)).collect(),
             starred_chords: (!self.trainer.starred_chords.is_empty())
                 .then(|| self.trainer.starred_chords.clone()),
-            custom_tunings: self.custom_tunings.iter().map(serialize_custom_tuning).collect(),
+            custom_tunings: self
+                .custom_tunings
+                .iter()
+                .map(serialize_custom_tuning)
+                .chain(self.quarantined_custom_tunings.iter().cloned())
+                .collect(),
             trainer_progress: Some(self.trainer.trainer_progress.clone()),
             extra: self.extra_persisted_root.clone(),
         };
@@ -883,6 +891,7 @@ impl AppState {
                     Ok(res) => res,
                     Err(msg) => return self.err(msg),
                 };
+                let prev_inst = self.current_preset().map(|pr| pr.instrument.clone());
                 if let Some(pos) = self.custom_tunings.iter().position(|c| c.id == saved.id) {
                     self.custom_tunings[pos] = saved.clone();
                 } else {
@@ -894,6 +903,9 @@ impl AppState {
                     .unwrap_or(false);
                 if select_now || self.selected_preset_id == saved.id {
                     self.apply_preset_selection(&saved);
+                    if saved.instrument == "guitar" && prev_inst.as_deref() != Some("guitar") {
+                        self.string_material = "steel".to_string();
+                    }
                 } else {
                     self.emit_save();
                 }
@@ -914,11 +926,15 @@ impl AppState {
                 let Some(pos) = self.custom_tunings.iter().position(|c| c.id == cid) else {
                     return self.err("unknown custom tuning id");
                 };
+                let prev_inst = self.current_preset().map(|pr| pr.instrument.clone());
                 self.custom_tunings.remove(pos);
                 let was_active = self.selected_preset_id == cid;
                 if was_active {
                     if let Some(fallback) = self.presets.iter().find(|pr| pr.id == DEFAULT_PRESET_ID).cloned() {
                         self.apply_preset_selection(&fallback);
+                        if fallback.instrument == "guitar" && prev_inst.as_deref() != Some("guitar") {
+                            self.string_material = "steel".to_string();
+                        }
                     } else {
                         self.selected_preset_id = DEFAULT_PRESET_ID.to_string();
                         self.tuner.clear_pitch_state();

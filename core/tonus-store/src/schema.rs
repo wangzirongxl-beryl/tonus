@@ -345,7 +345,7 @@ pub fn migrate_json_str(in_json: &str) -> Result<TonusStateV1, StoreError> {
                 && (obj.contains_key("dynamic_color")
                     || obj.contains_key("a4_hz")
                     || obj.contains_key("trainer_enabled")
-                    || obj.contains_key("custom_tunings"));
+                    || obj.get("custom_tunings").map_or(false, Value::is_array));
             if is_android_flat_v1 {
                 return Ok(migrate_flat_obj(obj));
             }

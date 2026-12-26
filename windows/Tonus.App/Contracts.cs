@@ -511,22 +511,25 @@ public sealed class TonusAppState
             foreach (var elem in doc.RootElement.EnumerateArray())
             {
                 if (parsed.Count >= 64) break;
-                TuningPreset? c;
-                try { c = elem.Deserialize<TuningPreset>(); }
-                catch { continue; }
-                if (c != null
-                    && !string.IsNullOrWhiteSpace(c.Id)
-                    && c.Id.Length <= 64
-                    && !builtinIds.Contains(c.Id)
-                    && !string.IsNullOrWhiteSpace(c.Name.En)
-                    && c.Name.En.Trim().Length <= 80
-                    && Array.IndexOf(CustomInstrumentIds, c.Instrument) >= 0
-                    && c.Strings.Count is >= 1 and <= 12
-                    && c.Strings.All(s => s.Midi is >= 12 and <= 108)
-                    && seen.Add(c.Id))
+                try
                 {
-                    parsed.Add(c);
+                    var c = elem.Deserialize<TuningPreset>();
+                    if (c != null
+                        && !string.IsNullOrWhiteSpace(c.Id)
+                        && c.Id.Length <= 64
+                        && !builtinIds.Contains(c.Id)
+                        && !string.IsNullOrWhiteSpace(c.Name?.En)
+                        && c.Name.En.Trim().Length <= 80
+                        && Array.IndexOf(CustomInstrumentIds, c.Instrument) >= 0
+                        && c.Strings != null
+                        && c.Strings.Count is >= 1 and <= 12
+                        && c.Strings.All(s => s != null && s.Midi is >= 12 and <= 108)
+                        && seen.Add(c.Id))
+                    {
+                        parsed.Add(c);
+                    }
                 }
+                catch { continue; }
             }
             CustomTunings = parsed;
         }
@@ -665,6 +668,7 @@ public sealed class TonusAppState
             UpdatedAtUnixS = now,
         };
         var prevCopy = CustomTunings.ToList();
+        LoadCustomTuningsFromDisk();
         int idx = CustomTunings.FindIndex(c => c.Id == built.Id);
         if (idx >= 0) CustomTunings[idx] = built;
         else CustomTunings.Add(built);

@@ -796,11 +796,16 @@ impl AppState {
             updated_at_unix_s: now,
         };
         let prev_snapshot = self.custom_tunings.clone();
-        if let Some(pos) = self.custom_tunings.iter().position(|c| c.id == id) {
-            self.custom_tunings[pos] = built.clone();
-        } else {
-            self.custom_tunings.push(built.clone());
+        let mut merged = load_custom_tunings_from_disk(&self.presets);
+        if merged.is_empty() && !self.custom_tunings.is_empty() {
+            merged = self.custom_tunings.clone();
         }
+        if let Some(pos) = merged.iter().position(|c| c.id == id) {
+            merged[pos] = built.clone();
+        } else {
+            merged.push(built.clone());
+        }
+        self.custom_tunings = merged;
         if let Err(err) = self.save_custom_tunings_to_disk() {
             self.custom_tunings = prev_snapshot;
             return Err(err);
@@ -811,7 +816,12 @@ impl AppState {
 
     pub fn delete_custom_tuning(&mut self, id: &str) {
         let prev_snapshot = self.custom_tunings.clone();
-        self.custom_tunings.retain(|c| c.id != id);
+        let mut merged = load_custom_tunings_from_disk(&self.presets);
+        if merged.is_empty() && !self.custom_tunings.is_empty() {
+            merged = self.custom_tunings.clone();
+        }
+        merged.retain(|c| c.id != id);
+        self.custom_tunings = merged;
         if self.save_custom_tunings_to_disk().is_err() {
             self.custom_tunings = prev_snapshot;
             return;

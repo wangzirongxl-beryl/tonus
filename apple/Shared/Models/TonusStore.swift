@@ -276,7 +276,7 @@ public final class TonusStore {
             trail = s.trail.map { PitchTrailSample(id: $0.id, cents: $0.cents, inTune: $0.inTune, timestamp: $0.timestamp) }
         }
     }
-    private func drainEffects() {
+    internal func drainEffects() {
         for e in kernel.pollEffects() {
             switch e.kind {
             case "save_state": if !snap.fixtureLocked && kernel.persistedLoadError == nil && snap.persistedLoadError == nil { TonusKernelClient.saveStateJSON(e.json, to: stateFileURL) }

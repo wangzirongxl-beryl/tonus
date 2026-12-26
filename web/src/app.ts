@@ -2089,13 +2089,13 @@ function wireTuningPickerEvents(main: HTMLElement, _activePreset: TuningPreset |
     });
     document.getElementById("custom-save-tune")?.addEventListener("click", () => {
       if (nameInput) ed.name = nameInput.value;
-      const res = buildCustomTuningFromDraft(ed, presets, customPresets);
+      const latest = loadStoredCustomTunings(presets);
+      const res = buildCustomTuningFromDraft(ed, presets, latest);
       if (!res.ok) {
         ed.error = res.error;
         render();
         return;
       }
-      const latest = loadStoredCustomTunings(presets);
       const merged = [...latest];
       const existingIdx = merged.findIndex((c) => c.id === res.tuning.id);
       if (existingIdx >= 0) merged[existingIdx] = res.tuning;

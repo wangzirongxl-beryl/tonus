@@ -424,6 +424,7 @@ public extension TonusStore {
             return (nil, decoded?.error ?? res.error ?? "Failed to save custom tuning")
         }
         syncCustomTuningsFromKernel()
+        drainEffects()
         if select {
             selectPreset(saved)
         } else if selectedPresetId == saved.id {
@@ -441,6 +442,7 @@ public extension TonusStore {
         let res = kernel.dispatch("delete_custom_tuning", ["id": id])
         guard res.ok else { return false }
         syncCustomTuningsFromKernel()
+        drainEffects()
         if wasActive, let fallback = builtinPresets.first(where: { $0.id == Self.defaultPresetId }) ?? builtinPresets.first {
             selectPreset(fallback)
         } else {
@@ -472,6 +474,7 @@ public extension TonusStore {
             return (nil, decoded?.error ?? res.error ?? "Failed to duplicate tuning")
         }
         syncCustomTuningsFromKernel()
+        drainEffects()
         if select {
             selectPreset(created)
         } else {

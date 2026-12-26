@@ -46,6 +46,7 @@ pub const VALID_COURSE_ROLES: &[&str] = &["primary", "octave", "unison"];
 pub struct CatalogLoadReport {
     pub valid: Vec<TuningPresetDef>,
     pub quarantined_count: usize,
+    pub quarantined_raw: Vec<Value>,
     pub warnings: Vec<String>,
 }
 
@@ -384,6 +385,7 @@ pub fn load_custom_tunings(raw_items: &[Value], builtin_ids: &BTreeSet<String>) 
     for (idx, item) in raw_items.iter().enumerate() {
         if report.valid.len() >= MAX_CUSTOM_TUNINGS {
             report.quarantined_count += 1;
+            report.quarantined_raw.push(item.clone());
             report.warnings.push(format!("custom_tunings[{idx}] exceeded max {MAX_CUSTOM_TUNINGS}; quarantined"));
             continue;
         }
@@ -391,6 +393,7 @@ pub fn load_custom_tunings(raw_items: &[Value], builtin_ids: &BTreeSet<String>) 
             Ok(parsed) => {
                 if !seen_custom_ids.insert(parsed.id.clone()) {
                     report.quarantined_count += 1;
+                    report.quarantined_raw.push(item.clone());
                     report.warnings.push(format!("custom_tunings[{idx}] duplicate id '{}'; quarantined", parsed.id));
                     continue;
                 }
@@ -398,6 +401,7 @@ pub fn load_custom_tunings(raw_items: &[Value], builtin_ids: &BTreeSet<String>) 
             }
             Err(err) => {
                 report.quarantined_count += 1;
+                report.quarantined_raw.push(item.clone());
                 report.warnings.push(format!("custom_tunings[{idx}] quarantined: {err}"));
             }
         }
