@@ -89,6 +89,20 @@ enum class TonusInstrumentKind(val code: Int, val id: String) {
     companion object {
         fun fromId(raw: String?): TonusInstrumentKind =
             entries.firstOrNull { it.id.equals(raw, ignoreCase = true) } ?: GUITAR
+
+        fun fromDspProfile(dspProfile: String?, instrument: String?): TonusInstrumentKind {
+            val key = dspProfile?.takeIf { it.isNotEmpty() } ?: instrument
+            return when (key?.lowercase()) {
+                "guitar", "viola", "cello" -> GUITAR
+                "bass", "double_bass" -> BASS
+                "ukulele", "violin", "banjo", "mandolin", "cavaquinho", "balalaika" -> UKULELE
+                "chromatic" -> CHROMATIC
+                else -> GUITAR
+            }
+        }
+
+        fun fromPreset(preset: TuningPresetModel?): TonusInstrumentKind =
+            fromDspProfile(preset?.dspProfile, preset?.instrument)
     }
 }
 
@@ -220,6 +234,23 @@ data class LocalizedText(
 }
 
 @Serializable
+data class TuningFamilyDef(
+    val id: String,
+    @SerialName("name_key") val nameKey: String = "",
+    val icon: String = "guitar",
+    @SerialName("sort_order") val sortOrder: Int = 0,
+)
+
+@Serializable
+data class InstrumentDef(
+    val id: String,
+    val family: String = "",
+    @SerialName("dsp_profile") val dspProfile: String = "",
+    val key: String = "",
+    val bowed: Boolean? = null,
+)
+
+@Serializable
 data class TuningStringDef(
     val id: String,
     val label: String,
@@ -229,23 +260,37 @@ data class TuningStringDef(
     val position: Int,
     val gauge: Int,
     @SerialName("string_number") val stringNumber: Int,
+    @SerialName("course_id") val courseId: Int? = null,
+    @SerialName("course_role") val courseRole: String? = null,
 )
 
 @Serializable
 data class TuningPresetModel(
     val id: String,
     val instrument: String,
-    @SerialName("string_count") val stringCount: Int,
-    @SerialName("accidental_context") val accidentalContext: String,
-    @SerialName("headstock_type") val headstockType: String,
-    val name: LocalizedText,
-    @SerialName("short_name") val shortName: String,
-    val strings: List<TuningStringDef>,
+    val family: String = "",
+    val variant: String = "",
+    val category: String = "",
+    @SerialName("dsp_profile") val dspProfile: String = "",
+    @SerialName("string_count") val stringCount: Int = 0,
+    @SerialName("paired_courses") val pairedCourses: Boolean = false,
+    @SerialName("accidental_context") val accidentalContext: String = "sharps",
+    @SerialName("headstock_type") val headstockType: String = "3x3",
+    @SerialName("name_key") val nameKey: String? = null,
+    val name: LocalizedText = LocalizedText(),
+    @SerialName("short_name") val shortName: String = "",
+    val strings: List<TuningStringDef> = emptyList(),
+    @SerialName("is_custom") val isCustom: Boolean? = null,
+    @SerialName("created_at_unix_s") val createdAtUnixS: Long? = null,
+    @SerialName("updated_at_unix_s") val updatedAtUnixS: Long? = null,
 )
 
 @Serializable
 data class TuningsSeedDoc(
     @SerialName("schema_version") val schemaVersion: Int,
+    @SerialName("catalog_version") val catalogVersion: Int = 1,
+    val families: List<TuningFamilyDef> = emptyList(),
+    val instruments: List<InstrumentDef> = emptyList(),
     val presets: List<TuningPresetModel>,
 )
 
@@ -379,6 +424,7 @@ data class TonusPersistedState(
     @SerialName("trainer_enabled") val trainerEnabled: Boolean = false,
     @Serializable(with = TunedStringsCompatSerializer::class)
     @SerialName("tuned_strings") val tunedStrings: List<String> = emptyList(),
+    @SerialName("custom_tunings") val customTunings: List<JsonObject> = emptyList(),
 )
 
 data class PitchTrailSample(

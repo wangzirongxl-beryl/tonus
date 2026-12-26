@@ -404,6 +404,8 @@ public sealed partial class MainWindow
     private string PegDisplayNote(TuningPreset preset, StringDef def)
     {
         var note = Spell(def.Midi);
+        if (preset.PairedCourses || preset.Strings.Count >= 7)
+            return $"{note}{def.Midi / 12 - 1}";
         return preset.Instrument == "guitar" && def.StringNumber == 1 && note == "E" ? "e" : note;
     }
 

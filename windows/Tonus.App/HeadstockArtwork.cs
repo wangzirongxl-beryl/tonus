@@ -14,11 +14,12 @@ public static class HeadstockArtwork
     {
         if (preset == null || preset.HeadstockType == "none" || preset.Strings.Count == 0)
             return null;
-        if (preset.HeadstockType == "4inline" && preset.Strings.Count == 4)
+        if (preset.Instrument == "bass" && preset.HeadstockType == "4inline" && preset.Strings.Count == 4)
             return "bass";
-        if (preset.HeadstockType == "2x2" && preset.Strings.Count == 4)
+        if (preset.Instrument == "ukulele" && preset.HeadstockType == "2x2" && preset.Strings.Count == 4)
             return "ukulele";
         bool is6StringGuitar = preset.Instrument == "guitar"
+            && !preset.PairedCourses
             && preset.Strings.Count == 6
             && (preset.HeadstockType == "3x3" || preset.HeadstockType == "6inline");
         if (!is6StringGuitar)

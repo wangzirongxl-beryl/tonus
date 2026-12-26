@@ -5,9 +5,9 @@ use std::env;
 use std::ffi::c_void;
 use std::fs;
 use std::sync::atomic::{AtomicBool, AtomicU16, AtomicU32, AtomicU64, AtomicU8, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use tonus_app::spina_kernel_abi_version;
 use tonus_dsp::metronome::MetroConfig;
 use tonus_dsp::pipeline::TonusPipeline;
@@ -199,7 +199,7 @@ pub fn is_rtl_lang(lang: &str) -> bool {
 
 pub const RING_CAP: usize = 16_384;
 
-#[derive(Clone, Deserialize, Default)]
+#[derive(Clone, Deserialize, Serialize, Default)]
 pub struct LocalizedText {
     #[serde(default)]
     pub zh: String,
@@ -223,7 +223,18 @@ impl LocalizedText {
     }
 }
 
-#[derive(Clone, Deserialize)]
+#[derive(Clone, Deserialize, Serialize)]
+pub struct TuningFamilyDef {
+    pub id: String,
+    #[serde(default)]
+    pub name_key: String,
+    #[serde(default)]
+    pub icon: String,
+    #[serde(default)]
+    pub sort_order: u32,
+}
+
+#[derive(Clone, Deserialize, Serialize)]
 pub struct StringDef {
     pub id: String,
     pub label: String,
@@ -234,22 +245,54 @@ pub struct StringDef {
     pub gauge: i32,
     #[serde(default)]
     pub string_number: i32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub course_id: Option<u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub course_role: Option<String>,
 }
 
-#[derive(Clone, Deserialize)]
+#[derive(Clone, Deserialize, Serialize)]
 pub struct TuningPreset {
     pub id: String,
     pub instrument: String,
+    #[serde(default)]
+    pub family: String,
+    #[serde(default)]
+    pub variant: String,
+    #[serde(default)]
+    pub category: String,
+    #[serde(default)]
+    pub dsp_profile: String,
+    #[serde(default)]
+    pub string_count: usize,
+    #[serde(default)]
+    pub paired_courses: bool,
+    #[serde(default = "default_sharp_acc")]
     pub accidental_context: String,
     #[serde(default)]
     pub headstock_type: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name_key: Option<String>,
     pub name: LocalizedText,
+    #[serde(default)]
     pub short_name: String,
     pub strings: Vec<StringDef>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub is_custom: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub created_at_unix_s: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub updated_at_unix_s: Option<i64>,
+}
+
+fn default_sharp_acc() -> String {
+    "sharps".to_string()
 }
 
 #[derive(Deserialize)]
 struct TuningsDoc {
+    #[serde(default)]
+    families: Vec<TuningFamilyDef>,
     presets: Vec<TuningPreset>,
 }
 
@@ -302,6 +345,13 @@ struct RhythmsDoc {
     patterns: Vec<RhythmPattern>,
 }
 
+pub struct DspPresetSync {
+    pub gen: u64,
+    pub instrument: u8,
+    pub manual_string_index: i32,
+    pub string_midis: Vec<i32>,
+}
+
 pub struct AppState {
     pub tab: String,
     pub lang: String,
@@ -347,7 +397,9 @@ pub struct AppState {
     pub win_width: i32,
     pub win_height: i32,
     pub snapshot_path: Option<String>,
+    pub families: Vec<TuningFamilyDef>,
     pub presets: Vec<TuningPreset>,
+    pub custom_tunings: Vec<TuningPreset>,
     pub chords: Vec<ChordDef>,
     pub rhythms: Vec<RhythmPattern>,
     pub i18n: serde_json::Value,
@@ -358,6 +410,7 @@ pub struct AppState {
     pub dsp_a4_milli_hz: Arc<AtomicU32>,
     pub dsp_tol_cc: Arc<AtomicU32>,
     pub dsp_temperament: Arc<AtomicU8>,
+    pub dsp_preset_sync: Arc<Mutex<DspPresetSync>>,
     pub dsp_thread: Option<std::thread::JoinHandle<()>>,
     pub metro_shared: Arc<MetroAudioShared>,
     pub metro_pw_out: *mut TonusPwOutHandle,
@@ -453,8 +506,305 @@ impl AppState {
     pub fn current_preset(&self) -> Option<&TuningPreset> {
         self.presets
             .iter()
+            .chain(self.custom_tunings.iter())
             .find(|p| p.id == self.preset_id)
             .or_else(|| self.presets.first())
+    }
+
+    pub fn resolve_name_key(&self, name_key: Option<&str>, fallback: &str) -> String {
+        if let Some(nk) = name_key {
+            if let Some((sec, k)) = nk.split_once('.') {
+                return self.t(sec, k, fallback);
+            }
+        }
+        fallback.to_string()
+    }
+
+    pub fn localized_preset_name(&self, p: &TuningPreset) -> String {
+        let fb = {
+            let v = p.name.get(&self.lang);
+            if !v.is_empty() {
+                v
+            } else if !p.short_name.is_empty() {
+                &p.short_name
+            } else {
+                &p.id
+            }
+        };
+        if p.is_custom == Some(true) {
+            return if !p.name.en.is_empty() { p.name.en.clone() } else { fb.to_string() };
+        }
+        let fallback_key = format!("tuningPresets.{}", p.id);
+        let key = p.name_key.as_deref().unwrap_or(&fallback_key);
+        self.resolve_name_key(Some(key), fb)
+    }
+
+    pub fn localized_family_name(&self, fam: &TuningFamilyDef) -> String {
+        self.resolve_name_key(Some(&fam.name_key), &fam.id)
+    }
+
+    pub fn localized_instrument_name(&self, inst_id: &str) -> String {
+        let k = if inst_id == "double_bass" { "doubleBass" } else { inst_id };
+        self.t("instruments", k, inst_id)
+    }
+
+    pub fn localized_variant_name(&self, v: &str) -> String {
+        self.t("tuningVariants", v, v)
+    }
+
+    pub fn localized_category_name(&self, c: &str) -> String {
+        self.t("tuningCategories", c, c)
+    }
+
+    pub fn compact_preset_badge(&self, p: &TuningPreset) -> String {
+        if p.is_custom == Some(true) {
+            return self.t("tuningCategories", "custom", "Custom");
+        }
+        if p.instrument == "chromatic" {
+            return self.t("instruments", "chromatic", "Chromatic");
+        }
+        if p.paired_courses && p.strings.len() == 12 {
+            return self.t("tuningVariants", "12-string", "12-String");
+        }
+        if p.paired_courses && p.strings.len() == 8 {
+            return self.t("tuningPicker", "pairedBadge", "Paired");
+        }
+        if p.id == "ukulele-low-g" {
+            return self.t("instruments", "ukeLowG", "Low G");
+        }
+        if p.id == "ukulele-standard" {
+            return self.t("instruments", "ukeHighG", "High G");
+        }
+        self.localized_variant_name(preset_variant_of(p))
+    }
+
+    pub fn dsp_instrument_code(&self, p: &TuningPreset) -> u8 {
+        let key = if p.dsp_profile.is_empty() { p.instrument.as_str() } else { p.dsp_profile.as_str() };
+        match key {
+            "bass" | "double_bass" => 1,
+            "ukulele" | "violin" | "banjo" | "mandolin" | "cavaquinho" | "balalaika" => 2,
+            "chromatic" => 3,
+            _ => 0,
+        }
+    }
+
+    pub fn sync_dsp_preset(&self) {
+        if let Ok(mut guard) = self.dsp_preset_sync.lock() {
+            let (inst, midis) = if let Some(p) = self.current_preset() {
+                (self.dsp_instrument_code(p), p.strings.iter().map(|s| s.midi).collect())
+            } else {
+                (0, Vec::new())
+            };
+            guard.instrument = inst;
+            guard.manual_string_index = if self.auto_mode { -1 } else { self.matched_idx };
+            guard.string_midis = midis;
+            guard.gen = guard.gen.saturating_add(1);
+        }
+    }
+
+    pub fn select_preset(&mut self, preset_id: &str) {
+        if self.presets.iter().chain(self.custom_tunings.iter()).any(|p| p.id == preset_id) {
+            self.preset_id = preset_id.to_string();
+            self.tuned.clear();
+            self.matched_idx = 0;
+            self.sync_dsp_preset();
+        }
+    }
+
+    pub fn variants_for_family(&self, family_id: &str) -> Vec<String> {
+        let mut out = Vec::new();
+        for p in &self.presets {
+            if preset_family_of(p) == family_id {
+                let v = preset_variant_of(p).to_string();
+                if !out.contains(&v) {
+                    out.push(v);
+                }
+            }
+        }
+        out
+    }
+
+    pub fn search_presets(&self, query: &str) -> Vec<TuningPreset> {
+        let q = query.trim().to_ascii_lowercase();
+        let all = self.presets.iter().chain(self.custom_tunings.iter());
+        if q.is_empty() {
+            return all.cloned().collect();
+        }
+        all.filter(|p| {
+            let disp = self.localized_preset_name(p).to_ascii_lowercase();
+            p.id.to_ascii_lowercase().contains(&q)
+                || p.short_name.to_ascii_lowercase().contains(&q)
+                || disp.contains(&q)
+                || p.name.en.to_ascii_lowercase().contains(&q)
+                || p.name.zh.to_lowercase().contains(&q)
+                || p.instrument.to_ascii_lowercase().contains(&q)
+                || preset_family_of(p).to_ascii_lowercase().contains(&q)
+                || preset_variant_of(p).to_ascii_lowercase().contains(&q)
+                || preset_category_of(p).to_ascii_lowercase().contains(&q)
+                || p.strings.iter().any(|s| format!("{}{}", s.label, s.octave).to_ascii_lowercase().contains(&q))
+        })
+        .cloned()
+        .collect()
+    }
+
+    pub fn save_custom_tunings_to_disk(&self) {
+        if let Some(path) = custom_tunings_path() {
+            if let Some(parent) = path.parent() {
+                let _ = fs::create_dir_all(parent);
+            }
+            if let Ok(json_str) = serde_json::to_string_pretty(&self.custom_tunings) {
+                let _ = fs::write(path, json_str);
+            }
+        }
+    }
+
+    pub fn build_and_save_custom_tuning(
+        &mut self,
+        existing_id: Option<&str>,
+        raw_name: &str,
+        instrument: &str,
+        paired_req: bool,
+        midis: &[i32],
+    ) -> Result<TuningPreset, String> {
+        let name = raw_name.trim();
+        if name.is_empty() || name.chars().count() > 80 {
+            return Err("Name must be 1–80 characters.".into());
+        }
+        if !CUSTOM_INSTRUMENT_IDS.contains(&instrument) {
+            return Err(format!("Unsupported instrument '{instrument}'."));
+        }
+        if midis.is_empty() || midis.len() > 12 {
+            return Err("String count must be 1–12.".into());
+        }
+        let is_update = existing_id.map(|eid| self.custom_tunings.iter().any(|c| c.id == eid)).unwrap_or(false);
+        if !is_update && self.custom_tunings.len() >= 64 {
+            return Err("Maximum of 64 custom tunings reached.".into());
+        }
+        let id = if is_update {
+            existing_id.unwrap().to_string()
+        } else {
+            let slug: String = name
+                .to_ascii_lowercase()
+                .chars()
+                .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
+                .collect::<String>()
+                .trim_matches('-')
+                .chars()
+                .take(36)
+                .collect();
+            let slug = if slug.is_empty() { "tuning".to_string() } else { slug };
+            let mut candidate = format!("custom-{slug}");
+            let mut seq = 2usize;
+            while self.presets.iter().chain(self.custom_tunings.iter()).any(|p| p.id == candidate) {
+                candidate = format!("custom-{slug}-{seq}");
+                seq += 1;
+            }
+            candidate
+        };
+        let paired = paired_req && matches!(midis.len(), 6 | 8 | 12);
+        let hs = default_headstock_for(instrument, midis.len(), paired).to_string();
+        let sharps = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+        let count = midis.len();
+        let left_n = count.div_ceil(2);
+        let mut strings = Vec::with_capacity(count);
+        for (i, &midi) in midis.iter().enumerate() {
+            if !(12..=108).contains(&midi) {
+                return Err(format!("String {} MIDI {midi} out of 12..108 range.", i + 1));
+            }
+            let lbl = sharps[(midi.rem_euclid(12)) as usize].to_string();
+            let oct = midi.div_euclid(12) - 1;
+            let (side, pos) = if hs == "4inline" || hs == "5inline" {
+                ("left".to_string(), i as i32)
+            } else if hs == "2x1" && count == 3 {
+                if i < 2 { ("left".to_string(), i as i32) } else { ("right".to_string(), 0) }
+            } else if hs == "4x1" && count == 5 {
+                match i {
+                    0 => ("left".to_string(), 2),
+                    1 => ("left".to_string(), 0),
+                    2 => ("left".to_string(), 1),
+                    3 => ("right".to_string(), 1),
+                    _ => ("right".to_string(), 0),
+                }
+            } else if i < left_n {
+                ("left".to_string(), i as i32)
+            } else {
+                ("right".to_string(), (count - left_n).saturating_sub(1).saturating_sub(i - left_n) as i32)
+            };
+            let course_id = if paired { Some(((count / 2) - (i / 2)) as u8) } else { None };
+            let course_role = if paired {
+                let partner = if i % 2 == 0 { midis.get(i + 1).copied() } else { midis.get(i - 1).copied() };
+                Some(match partner {
+                    Some(pm) if pm == midi => "unison".to_string(),
+                    Some(pm) if midi - pm == 12 => "octave".to_string(),
+                    _ => "primary".to_string(),
+                })
+            } else {
+                None
+            };
+            strings.push(StringDef {
+                id: format!("s{}-{}{}", i + 1, lbl, oct),
+                label: lbl,
+                octave: oct,
+                midi,
+                side,
+                position: pos,
+                gauge: (count - i).clamp(1, 8) as i32,
+                string_number: (count - i) as i32,
+                course_id,
+                course_role,
+            });
+        }
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs() as i64)
+            .ok();
+        let prev_created = self.custom_tunings.iter().find(|c| c.id == id).and_then(|c| c.created_at_unix_s);
+        let built = TuningPreset {
+            id: id.clone(),
+            instrument: instrument.to_string(),
+            family: "custom".to_string(),
+            variant: format!("{count}-string"),
+            category: "custom".to_string(),
+            dsp_profile: match instrument {
+                "guitar" | "viola" | "cello" => "guitar",
+                "bass" | "double_bass" => "bass",
+                _ => "ukulele",
+            }
+            .to_string(),
+            string_count: count,
+            paired_courses: paired,
+            accidental_context: "sharps".to_string(),
+            headstock_type: hs,
+            name_key: None,
+            name: LocalizedText {
+                zh: name.to_string(),
+                en: name.to_string(),
+                ja: name.to_string(),
+                es: name.to_string(),
+            },
+            short_name: name.chars().take(16).collect(),
+            strings,
+            is_custom: Some(true),
+            created_at_unix_s: prev_created.or(now),
+            updated_at_unix_s: now,
+        };
+        if let Some(pos) = self.custom_tunings.iter().position(|c| c.id == id) {
+            self.custom_tunings[pos] = built.clone();
+        } else {
+            self.custom_tunings.push(built.clone());
+        }
+        self.save_custom_tunings_to_disk();
+        self.select_preset(&id);
+        Ok(built)
+    }
+
+    pub fn delete_custom_tuning(&mut self, id: &str) {
+        self.custom_tunings.retain(|c| c.id != id);
+        self.save_custom_tunings_to_disk();
+        if self.preset_id == id {
+            let fb = self.presets.first().map(|p| p.id.clone()).unwrap_or_else(|| "guitar-standard".to_string());
+            self.select_preset(&fb);
+        }
     }
 
     pub fn spell(&self, midi: i32) -> String {
@@ -523,19 +873,23 @@ pub fn contracts_root() -> std::path::PathBuf {
 pub fn load_state() -> AppState {
     debug_assert_eq!(spina_kernel_abi_version(), 1);
     let root = contracts_root();
-    let presets = match fs::read_to_string(root.join("tunings_seed.json")) {
+    let (families, presets) = match fs::read_to_string(root.join("tunings_seed.json")) {
         Ok(s) => match serde_json::from_str::<TuningsDoc>(&s) {
-            Ok(d) => d.presets,
+            Ok(d) => (
+                if d.families.is_empty() { default_families() } else { d.families },
+                d.presets,
+            ),
             Err(e) => {
                 eprintln!("ERROR: failed to parse tunings_seed.json: {e}");
-                Vec::new()
+                (default_families(), Vec::new())
             }
         },
         Err(e) => {
             eprintln!("ERROR: failed to read tunings_seed.json: {e}");
-            Vec::new()
+            (default_families(), Vec::new())
         }
     };
+    let custom_tunings = load_custom_tunings_from_disk(&presets);
     let chords = match fs::read_to_string(root.join("chords_seed.json")) {
         Ok(s) => match serde_json::from_str::<ChordsDoc>(&s) {
             Ok(d) => d.chords,
@@ -617,7 +971,9 @@ pub fn load_state() -> AppState {
         win_width: 1140,
         win_height: 740,
         snapshot_path: None,
+        families,
         presets,
+        custom_tunings,
         chords,
         rhythms,
         i18n: serde_json::Value::Object(i18n_map),
@@ -628,6 +984,12 @@ pub fn load_state() -> AppState {
         dsp_a4_milli_hz: Arc::new(AtomicU32::new(440_000)),
         dsp_tol_cc: Arc::new(AtomicU32::new(400)),
         dsp_temperament: Arc::new(AtomicU8::new(if spina_defaults::DEFAULT_TUNER_TEMPERAMENT == "sweetened" { 4 } else { 0 })),
+        dsp_preset_sync: Arc::new(Mutex::new(DspPresetSync {
+            gen: 1,
+            instrument: 0,
+            manual_string_index: -1,
+            string_midis: Vec::new(),
+        })),
         dsp_thread: None,
         metro_shared: Arc::new(MetroAudioShared::new(spina_defaults::DEFAULT_METRONOME_BPM as u32)),
         metro_pw_out: std::ptr::null_mut(),
@@ -636,7 +998,108 @@ pub fn load_state() -> AppState {
     };
 
     apply_cli_args(&mut st, &env::args().collect::<Vec<_>>());
+    st.sync_dsp_preset();
     st
+}
+
+pub const CUSTOM_INSTRUMENT_IDS: &[&str] = &[
+    "guitar", "bass", "ukulele", "violin", "viola", "cello",
+    "double_bass", "banjo", "mandolin", "cavaquinho", "balalaika",
+];
+
+pub const CATEGORY_ORDER: &[&str] = &["standard", "power", "open", "extras", "custom"];
+
+pub fn preset_family_of(p: &TuningPreset) -> &str {
+    if p.is_custom == Some(true) {
+        return "custom";
+    }
+    if !p.family.is_empty() {
+        return &p.family;
+    }
+    match p.instrument.as_str() {
+        "violin" | "viola" | "cello" | "double_bass" => "violin-family",
+        other if !other.is_empty() => other,
+        _ => "guitar",
+    }
+}
+
+pub fn preset_variant_of(p: &TuningPreset) -> &str {
+    if !p.variant.is_empty() {
+        return &p.variant;
+    }
+    if p.instrument == "chromatic" {
+        return "chromatic";
+    }
+    "6-string"
+}
+
+pub fn preset_category_of(p: &TuningPreset) -> &str {
+    if p.is_custom == Some(true) {
+        return "custom";
+    }
+    if p.category.is_empty() { "standard" } else { &p.category }
+}
+
+pub fn default_headstock_for(instrument: &str, count: usize, paired: bool) -> &'static str {
+    match (instrument, count, paired) {
+        (_, 12, true) => "6x6",
+        (_, 8, true) => "4x4",
+        ("guitar", 6, false) => "3x3",
+        ("guitar", 7 | 8, false) => "6inline",
+        ("bass", 4, false) => "4inline",
+        ("bass", 5, false) => "5inline",
+        ("bass", 6, false) => "3x3",
+        ("double_bass", 5, false) => "3x2",
+        ("banjo", 5, false) => "4x1",
+        ("balalaika", 3, _) => "2x1",
+        ("ukulele" | "violin" | "viola" | "cello" | "double_bass" | "banjo" | "mandolin" | "cavaquinho", 4, false) => "2x2",
+        _ => "custom",
+    }
+}
+
+fn default_families() -> Vec<TuningFamilyDef> {
+    vec![
+        TuningFamilyDef { id: "guitar".into(), name_key: "instruments.guitar".into(), icon: "guitar".into(), sort_order: 0 },
+        TuningFamilyDef { id: "bass".into(), name_key: "instruments.bass".into(), icon: "bass".into(), sort_order: 1 },
+        TuningFamilyDef { id: "ukulele".into(), name_key: "instruments.ukulele".into(), icon: "ukulele".into(), sort_order: 2 },
+        TuningFamilyDef { id: "violin-family".into(), name_key: "instruments.violinFamily".into(), icon: "violin".into(), sort_order: 3 },
+        TuningFamilyDef { id: "banjo".into(), name_key: "instruments.banjo".into(), icon: "banjo".into(), sort_order: 4 },
+        TuningFamilyDef { id: "mandolin".into(), name_key: "instruments.mandolin".into(), icon: "mandolin".into(), sort_order: 5 },
+        TuningFamilyDef { id: "cavaquinho".into(), name_key: "instruments.cavaquinho".into(), icon: "cavaquinho".into(), sort_order: 6 },
+        TuningFamilyDef { id: "balalaika".into(), name_key: "instruments.balalaika".into(), icon: "balalaika".into(), sort_order: 7 },
+        TuningFamilyDef { id: "custom".into(), name_key: "instruments.custom".into(), icon: "sliders".into(), sort_order: 8 },
+        TuningFamilyDef { id: "chromatic".into(), name_key: "instruments.chromatic".into(), icon: "chromatic".into(), sort_order: 9 },
+    ]
+}
+
+fn custom_tunings_path() -> Option<std::path::PathBuf> {
+    let base = env::var_os("XDG_CONFIG_HOME")
+        .map(std::path::PathBuf::from)
+        .or_else(|| env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join(".config")))?;
+    Some(base.join("tonus").join("custom_tunings_v1.json"))
+}
+
+fn load_custom_tunings_from_disk(builtins: &[TuningPreset]) -> Vec<TuningPreset> {
+    let Some(path) = custom_tunings_path() else { return Vec::new(); };
+    let Ok(raw) = fs::read_to_string(path) else { return Vec::new(); };
+    let Ok(items) = serde_json::from_str::<Vec<TuningPreset>>(&raw) else { return Vec::new(); };
+    let builtin_ids: HashSet<&str> = builtins.iter().map(|p| p.id.as_str()).collect();
+    let mut seen = HashSet::new();
+    items
+        .into_iter()
+        .filter(|c| {
+            !c.id.is_empty()
+                && c.id.len() <= 64
+                && !builtin_ids.contains(c.id.as_str())
+                && !c.name.en.trim().is_empty()
+                && c.name.en.chars().count() <= 80
+                && CUSTOM_INSTRUMENT_IDS.contains(&c.instrument.as_str())
+                && (1..=12).contains(&c.strings.len())
+                && c.strings.iter().all(|s| (12..=108).contains(&s.midi))
+                && seen.insert(c.id.clone())
+        })
+        .take(64)
+        .collect()
 }
 
 fn apply_cli_args(st: &mut AppState, args: &[String]) {
@@ -687,7 +1150,7 @@ fn apply_cli_args(st: &mut AppState, args: &[String]) {
             eprintln!("ERROR: --preset requires --snapshot (live DSP targets are not reconfigured)");
             std::process::exit(2);
         }
-        if !st.presets.iter().any(|p| p.id == pid) {
+        if !st.presets.iter().chain(st.custom_tunings.iter()).any(|p| p.id == pid) {
             eprintln!("ERROR: unknown --preset '{pid}'");
             std::process::exit(2);
         }

@@ -236,11 +236,13 @@ test("WASM + trainer.ts preserves progression slot durations (12-Bar Blues 48b, 
 test("Web app.ts Live/Stop, concurrent toggleMic, worklet error, cold Tone button, and activeTrainerSlots", async () => {
   const appJsSrc = fs.readFileSync(path.join(WEB_ROOT, "dist", "app.js"), "utf8");
   const trainerJsSrc = fs.readFileSync(path.join(WEB_ROOT, "dist", "trainer.js"), "utf8");
+  const pickerJsSrc = fs.readFileSync(path.join(WEB_ROOT, "dist", "tuning_picker.js"), "utf8");
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "tonus-web-test-"));
 
   try {
     fs.writeFileSync(path.join(tmpDir, "package.json"), JSON.stringify({ type: "module" }));
     fs.writeFileSync(path.join(tmpDir, "trainer.js"), trainerJsSrc);
+    fs.writeFileSync(path.join(tmpDir, "tuning_picker.js"), pickerJsSrc);
     const probeSrc = appJsSrc.replace(/^applyQueryParams\(\);[\s\S]*$/m, "");
     const driver = `
 ${probeSrc}
@@ -394,11 +396,13 @@ export {
 test("Web app.ts mic cleanup on source/connect throw, track ended, dynamic Tone with #tonus-gauge-freq, and Tone Match", async () => {
   const appJsSrc = fs.readFileSync(path.join(WEB_ROOT, "dist", "app.js"), "utf8");
   const trainerJsSrc = fs.readFileSync(path.join(WEB_ROOT, "dist", "trainer.js"), "utf8");
+  const pickerJsSrc = fs.readFileSync(path.join(WEB_ROOT, "dist", "tuning_picker.js"), "utf8");
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "tonus-web-repro-"));
 
   try {
     fs.writeFileSync(path.join(tmpDir, "package.json"), JSON.stringify({ type: "module" }));
     fs.writeFileSync(path.join(tmpDir, "trainer.js"), trainerJsSrc);
+    fs.writeFileSync(path.join(tmpDir, "tuning_picker.js"), pickerJsSrc);
     const probeSrc = appJsSrc.replace(/^applyQueryParams\(\);[\s\S]*$/m, "");
     const driver = `
 ${probeSrc}

@@ -19,19 +19,23 @@ public sealed partial class MainWindow
             : _state.Direction == 3 ? Res("TonusAccentBrightBrush")
             : _state.Direction == 1 ? Res("TonusFlatBrush") : Res("TonusSharpBrush");
 
-        var presetCombo = new ComboBox { MinWidth = 180, MinHeight = _layout.MinTouchTargetDip, HorizontalAlignment = HorizontalAlignment.Left };
-        foreach (var p in _state.Presets)
-            presetCombo.Items.Add(new ComboBoxItem { Content = FormatPresetLabel(p), Tag = p.Id });
-        presetCombo.SelectedIndex = Math.Max(0, _state.Presets.FindIndex(p => p.Id == _state.PresetId));
-        presetCombo.SelectionChanged += (_, _) =>
+        var triggerName = preset != null ? _state.LocalizedPresetName(preset) : "Standard";
+        var triggerBadge = preset != null ? _state.CompactPresetBadge(preset) : "";
+        var triggerRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        triggerRow.Children.Add(MakeText(triggerName, 13, true));
+        if (!string.IsNullOrEmpty(triggerBadge))
+            triggerRow.Children.Add(MakeText(triggerBadge, 11, true, "TonusAccentBrightBrush"));
+        triggerRow.Children.Add(MakeText("▾", 12, false, "TonusMutedBrush"));
+        var presetTrigger = new Button
         {
-            if (presetCombo.SelectedItem is ComboBoxItem ci && ci.Tag is string id)
-            {
-                _state.PresetId = id;
-                _state.TunedStrings.Clear();
-                RenderTuner();
-            }
+            Content = triggerRow,
+            MinWidth = 180,
+            MinHeight = _layout.MinTouchTargetDip,
+            HorizontalAlignment = HorizontalAlignment.Left,
         };
+        AutomationProperties.SetAutomationId(presetTrigger, "TuningPickerTriggerButton");
+        AutomationProperties.SetName(presetTrigger, $"{triggerName} {triggerBadge}".Trim());
+        presetTrigger.Click += (_, _) => ShowTuningPickerDialogAsync();
 
         var statusLabel = hasPitch
             ? (_state.Direction == 3 ? _state.T("tuner", "inTune", "In Tune") : _state.Direction == 1 ? _state.T("tuner", "tooLow", "Flat") : _state.T("tuner", "tooHigh", "Sharp"))
@@ -40,7 +44,7 @@ public sealed partial class MainWindow
             statusLabel,
             14, true, hasPitch && _state.Direction == 3 ? "TonusAccentBrightBrush" : "TonusMutedBrush");
         statusPill.VerticalAlignment = VerticalAlignment.Center;
-        ContentHost.Children.Add(MakeSplitRow(presetCombo, statusPill));
+        ContentHost.Children.Add(MakeSplitRow(presetTrigger, statusPill));
 
         var gaugeStack = new StackPanel { Spacing = 10 };
         gaugeStack.Children.Add(MakeSplitRow(
@@ -63,16 +67,20 @@ public sealed partial class MainWindow
         var modeBtn = MakeThemedButton(_state.AutoMode ? _state.T("tuner", "autoMode", "Auto") : _state.T("tuner", "manualMode", "Manual"));
         modeBtn.Click += (_, _) => { _state.AutoMode = !_state.AutoMode; SyncEngineRuntimeConfig(); RenderTuner(); };
         var hsPhotoKind = HeadstockArtwork.ResolvePhotoKind(preset, _state.Headstock);
-        var hsTitleText = preset?.Instrument == "bass" || hsPhotoKind == "bass"
-            ? _state.T("instruments", "bass", "Bass")
-            : preset?.Instrument == "ukulele" || hsPhotoKind == "ukulele"
-                ? _state.T("instruments", "ukulele", "Ukulele")
-                : _state.T("headstock", _state.Headstock, _state.Headstock);
+        var hsTitleText = preset == null
+            ? _state.T("headstock", _state.Headstock, _state.Headstock)
+            : preset.Instrument == "guitar" && hsPhotoKind != null
+                ? _state.T("headstock", _state.Headstock, _state.Headstock)
+                : _state.LocalizedInstrumentName(preset.Instrument);
         hsStack.Children.Add(MakeSplitRow(
             MakeText(hsTitleText, 14, true),
             modeBtn));
         if (preset != null)
+        {
             hsStack.Children.Add(BuildHeadstockView(preset, hasPitch));
+            if (preset.PairedCourses && preset.Strings.Count > 0)
+                hsStack.Children.Add(BuildPairedCoursesStrip(preset));
+        }
         hsStack.Children.Add(MakeSplitRow(
             MakeText(_state.T("tuner", "autoModeHelp", "Toggle automatic string detection or manual string lock"), 11, false, "TonusMutedBrush"),
             MakeText($"{_state.TunedStrings.Count}/{preset?.Strings.Count ?? 0} {_state.T("tuner", "tunedProgress", "Tuned")}", 11, true, "TonusAccentBrightBrush", tabular: true)));
@@ -207,12 +215,44 @@ public sealed partial class MainWindow
 
     private FrameworkElement BuildHeadstockView(TuningPreset preset, bool hasPitch)
     {
+        if (preset.HeadstockType == "none" || preset.Strings.Count == 0)
+        {
+            var chrBox = new StackPanel { Spacing = 6, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 48, 0, 48) };
+            chrBox.Children.Add(MakeText(_state.T("instruments", "chromatic", "Chromatic"), 18, true));
+            chrBox.Children.Add(MakeText($"C – B · A4 = {_state.A4Hz} Hz", 13, false, "TonusMutedBrush", tabular: true));
+            return chrBox;
+        }
         var photoKind = HeadstockArtwork.ResolvePhotoKind(preset, _state.Headstock);
         if (photoKind != null)
         {
             return BuildPhotoHeadstockView(preset, photoKind, hasPitch);
         }
         return BuildExtendedHeadstockView(preset, hasPitch);
+    }
+
+    private FrameworkElement BuildPairedCoursesStrip(TuningPreset preset)
+    {
+        var row = new VariableSizedWrapGrid { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
+        for (int i = 0; i + 1 < preset.Strings.Count; i += 2)
+        {
+            var a = preset.Strings[i];
+            var b = preset.Strings[i + 1];
+            int idxA = i;
+            int idxB = i + 1;
+            var card = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Margin = new Thickness(0, 0, 6, 4) };
+            var btnA = MakeThemedButton($"{Spell(a.Midi)}{a.Midi / 12 - 1}", accent: !_state.AutoMode && _state.MatchedIndex == idxA);
+            btnA.MinWidth = 36;
+            btnA.Padding = new Thickness(6, 4, 6, 4);
+            btnA.Click += (_, _) => { _state.AutoMode = false; _state.MatchedIndex = idxA; TriggerReferenceTone(a.Midi); SyncEngineRuntimeConfig(); RenderTuner(); };
+            var btnB = MakeThemedButton($"{Spell(b.Midi)}{b.Midi / 12 - 1}", accent: !_state.AutoMode && _state.MatchedIndex == idxB);
+            btnB.MinWidth = 36;
+            btnB.Padding = new Thickness(6, 4, 6, 4);
+            btnB.Click += (_, _) => { _state.AutoMode = false; _state.MatchedIndex = idxB; TriggerReferenceTone(b.Midi); SyncEngineRuntimeConfig(); RenderTuner(); };
+            card.Children.Add(btnA);
+            card.Children.Add(btnB);
+            row.Children.Add(card);
+        }
+        return row;
     }
 
     private FrameworkElement BuildPhotoHeadstockView(TuningPreset preset, string kind, bool hasPitch)
@@ -369,16 +409,22 @@ public sealed partial class MainWindow
 
     private FrameworkElement BuildExtendedHeadstockView(TuningPreset preset, bool hasPitch)
     {
-        bool isBass = preset.Instrument == "bass";
-        bool isInline = isBass || _state.Headstock == "electric" || preset.Strings.Count == 5 || preset.Strings.All(s => s.Side == "left");
+        string hs = preset.HeadstockType;
+        bool isBass = preset.Instrument == "bass" || preset.Instrument == "double_bass";
+        bool isInline = hs is "4inline" or "5inline" or "6inline"
+            || (preset.Strings.Count == 5 && hs is not "4x1" and not "3x2")
+            || preset.Strings.All(s => s.Side == "left");
+        bool isBanjo5 = hs == "4x1" && preset.Strings.Count == 5;
+        bool isBalalaika = hs == "2x1" && preset.Strings.Count == 3;
+        bool isScroll = preset.Instrument is "violin" or "viola" or "cello" or "double_bass";
         var indexed = preset.Strings.Select((s, i) => (s, i)).ToList();
         const double stageW = 280.0;
         const double stageH = 375.0;
         var stage = new Canvas { Width = stageW, Height = stageH };
 
-        // Sculpted studio wood body (warm amber maple for 5-string bass, dark rosewood otherwise)
-        double bodyL = isInline ? 98 : 66;
-        double bodyW = isInline ? 102 : 148;
+        // Sculpted studio wood body (warm amber maple for bass/bowed, dark rosewood otherwise)
+        double bodyL = isInline ? 98 : isScroll ? 82 : 66;
+        double bodyW = isInline ? 102 : isScroll ? 116 : 148;
         if (_state.LeftHanded && isInline) bodyL = stageW - bodyL - bodyW;
         var woodBody = new Border
         {
@@ -386,8 +432,12 @@ public sealed partial class MainWindow
             Height = 296,
             CornerRadius = isInline
                 ? (_state.LeftHanded ? new CornerRadius(48, 28, 12, 12) : new CornerRadius(28, 48, 12, 12))
-                : new CornerRadius(22, 22, 12, 12),
-            Background = AppAnyBrush(isBass ? "TonusMapleWoodBrush" : "TonusRosewoodWoodBrush"),
+                : isScroll
+                    ? new CornerRadius(52, 52, 12, 12)
+                    : isBalalaika
+                        ? new CornerRadius(6, 6, 12, 12)
+                        : new CornerRadius(22, 22, 12, 12),
+            Background = AppAnyBrush(isBass || isScroll ? "TonusMapleWoodBrush" : "TonusRosewoodWoodBrush"),
             BorderBrush = AppBrush("TonusWoodBindingBrush"),
             BorderThickness = new Thickness(2),
         };
@@ -395,7 +445,7 @@ public sealed partial class MainWindow
         Canvas.SetTop(woodBody, 34);
         stage.Children.Add(woodBody);
 
-        if (_state.Headstock == "classical" && !isInline)
+        if (_state.Headstock == "classical" && !isInline && !isScroll && !isBalalaika)
         {
             foreach (double sx in new[] { 92.0, 152.0 })
             {
@@ -420,13 +470,19 @@ public sealed partial class MainWindow
             double frac = count <= 1 ? 0.5 : (_state.LeftHanded ? count - 1 - i : i) / (double)(count - 1);
             double xNut = nutL + 12 + frac * Math.Max(1, nutW - 24);
             double xPost, yPost, xKnob;
-            if (isInline)
+            if (isBanjo5 && i == 0)
+            {
+                xPost = _state.LeftHanded ? 182 : 98;
+                xKnob = _state.LeftHanded ? 236 : 44;
+                yPost = 286;
+            }
+            else if (isInline)
             {
                 double t = count <= 1 ? 0.5 : i / (double)(count - 1);
                 double px = 118 + t * 24;
                 xPost = _state.LeftHanded ? stageW - px : px;
                 xKnob = _state.LeftHanded ? stageW - (56 + t * 18) : (56 + t * 18);
-                yPost = 282 - t * 212;
+                yPost = 292 - t * 226;
             }
             else if (s.Side == "left")
             {
@@ -434,7 +490,7 @@ public sealed partial class MainWindow
                 double t = leftAsc.Count <= 1 ? 0.5 : li / (double)(leftAsc.Count - 1);
                 xPost = _state.LeftHanded ? 182 : 98;
                 xKnob = _state.LeftHanded ? 236 : 44;
-                yPost = 264 - t * 176;
+                yPost = (count >= 10 ? 286 : 264) - t * (count >= 10 ? 222 : 176);
             }
             else
             {
@@ -442,7 +498,7 @@ public sealed partial class MainWindow
                 double t = rightAsc.Count <= 1 ? 0.5 : ri / (double)(rightAsc.Count - 1);
                 xPost = _state.LeftHanded ? 98 : 182;
                 xKnob = _state.LeftHanded ? 44 : 236;
-                yPost = 264 - t * 176;
+                yPost = (count >= 10 ? 286 : 264) - t * (count >= 10 ? 222 : 176);
             }
 
             bool isSelected = !_state.AutoMode && _state.MatchedIndex == i;
@@ -482,7 +538,7 @@ public sealed partial class MainWindow
 
             // Floating note-letter dial
             var noteText = PegDisplayNote(preset, s);
-            const double dialSize = 40;
+            double dialSize = count >= 10 ? 30 : count >= 7 ? 34 : 40;
             var btn = new Button
             {
                 Content = noteText,
@@ -491,7 +547,7 @@ public sealed partial class MainWindow
                 MinWidth = 0,
                 MinHeight = 0,
                 Padding = new Thickness(0),
-                FontSize = noteText.Length > 1 ? 12 : 14,
+                FontSize = noteText.Length >= 3 ? 10 : noteText.Length > 1 ? 12 : 14,
                 FontWeight = Microsoft.UI.Text.FontWeights.Bold,
                 CornerRadius = new CornerRadius(dialSize / 2.0),
                 Background = _a11y.HighContrast

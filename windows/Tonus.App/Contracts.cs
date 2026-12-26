@@ -21,6 +21,14 @@ public sealed class LocalizedText
     };
 }
 
+public sealed class TuningFamilyDef
+{
+    [JsonPropertyName("id")] public string Id { get; set; } = "";
+    [JsonPropertyName("name_key")] public string NameKey { get; set; } = "";
+    [JsonPropertyName("icon")] public string Icon { get; set; } = "guitar";
+    [JsonPropertyName("sort_order")] public int SortOrder { get; set; }
+}
+
 public sealed class StringDef
 {
     [JsonPropertyName("id")] public string Id { get; set; } = "";
@@ -31,21 +39,34 @@ public sealed class StringDef
     [JsonPropertyName("position")] public int Position { get; set; }
     [JsonPropertyName("gauge")] public int Gauge { get; set; } = 3;
     [JsonPropertyName("string_number")] public int StringNumber { get; set; }
+    [JsonPropertyName("course_id")] public int? CourseId { get; set; }
+    [JsonPropertyName("course_role")] public string? CourseRole { get; set; }
 }
 
 public sealed class TuningPreset
 {
     [JsonPropertyName("id")] public string Id { get; set; } = "";
     [JsonPropertyName("instrument")] public string Instrument { get; set; } = "guitar";
+    [JsonPropertyName("family")] public string Family { get; set; } = "";
+    [JsonPropertyName("variant")] public string Variant { get; set; } = "";
+    [JsonPropertyName("category")] public string Category { get; set; } = "";
+    [JsonPropertyName("dsp_profile")] public string DspProfile { get; set; } = "";
+    [JsonPropertyName("string_count")] public int StringCount { get; set; }
+    [JsonPropertyName("paired_courses")] public bool PairedCourses { get; set; }
     [JsonPropertyName("accidental_context")] public string AccidentalContext { get; set; } = "sharps";
     [JsonPropertyName("headstock_type")] public string HeadstockType { get; set; } = "3x3";
+    [JsonPropertyName("name_key")] public string? NameKey { get; set; }
     [JsonPropertyName("name")] public LocalizedText Name { get; set; } = new();
     [JsonPropertyName("short_name")] public string ShortName { get; set; } = "";
     [JsonPropertyName("strings")] public List<StringDef> Strings { get; set; } = [];
+    [JsonPropertyName("is_custom")] public bool? IsCustom { get; set; }
+    [JsonPropertyName("created_at_unix_s")] public long? CreatedAtUnixS { get; set; }
+    [JsonPropertyName("updated_at_unix_s")] public long? UpdatedAtUnixS { get; set; }
 }
 
 public sealed class TuningsDoc
 {
+    [JsonPropertyName("families")] public List<TuningFamilyDef> Families { get; set; } = [];
     [JsonPropertyName("presets")] public List<TuningPreset> Presets { get; set; } = [];
 }
 
@@ -188,10 +209,14 @@ public sealed class TonusAppState
     public bool RhythmPlaying { get; set; }
     public int RhythmActiveStep { get; set; } = -1;
 
+    public List<TuningFamilyDef> Families { get; set; } = [];
     public List<TuningPreset> Presets { get; set; } = [];
+    public List<TuningPreset> CustomTunings { get; set; } = [];
     public List<ChordDef> Chords { get; set; } = [];
     public List<RhythmPattern> Rhythms { get; set; } = [];
     public Dictionary<string, JsonElement> I18n { get; set; } = [];
+
+    public IEnumerable<TuningPreset> AllPresets => Presets.Concat(CustomTunings);
 
     public string T(string section, string key, string fallback)
     {
@@ -204,7 +229,7 @@ public sealed class TonusAppState
         return fallback;
     }
 
-    public TuningPreset? CurrentPreset => Presets.FirstOrDefault(p => p.Id == PresetId) ?? Presets.FirstOrDefault();
+    public TuningPreset? CurrentPreset => AllPresets.FirstOrDefault(p => p.Id == PresetId) ?? Presets.FirstOrDefault();
 
     public static TonusAppState LoadFromDisk(string[] args)
     {
@@ -215,7 +240,12 @@ public sealed class TonusAppState
             : Path.Combine(Directory.GetCurrentDirectory(), "contracts");
 
         if (File.Exists(Path.Combine(root, "tunings_seed.json")))
-            st.Presets = JsonSerializer.Deserialize<TuningsDoc>(File.ReadAllText(Path.Combine(root, "tunings_seed.json")))?.Presets ?? [];
+        {
+            var tDoc = JsonSerializer.Deserialize<TuningsDoc>(File.ReadAllText(Path.Combine(root, "tunings_seed.json")));
+            st.Families = tDoc?.Families ?? [];
+            st.Presets = tDoc?.Presets ?? [];
+        }
+        st.LoadCustomTuningsFromDisk();
         if (File.Exists(Path.Combine(root, "chords_seed.json")))
             st.Chords = JsonSerializer.Deserialize<ChordsDoc>(File.ReadAllText(Path.Combine(root, "chords_seed.json")))?.Chords ?? [];
         if (File.Exists(Path.Combine(root, "rhythms_seed.json")))
@@ -274,7 +304,7 @@ public sealed class TonusAppState
         }
         if (presetOverride != null)
         {
-            if (st.Presets.All(p => p.Id != presetOverride))
+            if (st.AllPresets.All(p => p.Id != presetOverride))
                 throw new ArgumentException($"Unknown --preset '{presetOverride}'");
             st.PresetId = presetOverride;
         }
@@ -361,5 +391,264 @@ public sealed class TonusAppState
                 TrainerEnabled = true;
                 break;
         }
+    }
+
+    public static readonly string[] CustomInstrumentIds =
+    [
+        "guitar", "bass", "ukulele", "violin", "viola", "cello",
+        "double_bass", "banjo", "mandolin", "cavaquinho", "balalaika",
+    ];
+
+    public static readonly string[] CategoryOrder = ["standard", "power", "open", "extras", "custom"];
+
+    public static string PresetFamilyOf(TuningPreset p) => p.IsCustom == true
+        ? "custom"
+        : !string.IsNullOrEmpty(p.Family)
+            ? p.Family
+            : p.Instrument switch
+            {
+                "violin" or "viola" or "cello" or "double_bass" => "violin-family",
+                _ => string.IsNullOrEmpty(p.Instrument) ? "guitar" : p.Instrument,
+            };
+
+    public static string PresetVariantOf(TuningPreset p) => !string.IsNullOrEmpty(p.Variant)
+        ? p.Variant
+        : p.Instrument == "chromatic"
+            ? "chromatic"
+            : $"{(p.Strings.Count > 0 ? p.Strings.Count : 6)}-string";
+
+    public static string PresetCategoryOf(TuningPreset p) => p.IsCustom == true
+        ? "custom"
+        : string.IsNullOrEmpty(p.Category) ? "standard" : p.Category;
+
+    public static byte ResolveDspProfileByte(TuningPreset? p)
+    {
+        var key = !string.IsNullOrEmpty(p?.DspProfile) ? p!.DspProfile : p?.Instrument ?? "guitar";
+        return key switch
+        {
+            "bass" or "double_bass" => 1,
+            "ukulele" or "violin" or "banjo" or "mandolin" or "cavaquinho" or "balalaika" => 2,
+            "chromatic" => 3,
+            _ => 0,
+        };
+    }
+
+    public string ResolveNameKey(string? nameKey, string fallback)
+    {
+        if (string.IsNullOrEmpty(nameKey)) return fallback;
+        int dot = nameKey.IndexOf('.');
+        if (dot > 0 && dot < nameKey.Length - 1)
+            return T(nameKey[..dot], nameKey[(dot + 1)..], fallback);
+        return fallback;
+    }
+
+    public string LocalizedPresetName(TuningPreset p)
+    {
+        var fb = p.Name.Get(Lang);
+        if (string.IsNullOrEmpty(fb)) fb = string.IsNullOrEmpty(p.ShortName) ? p.Id : p.ShortName;
+        if (p.IsCustom == true) return !string.IsNullOrEmpty(p.Name.En) ? p.Name.En : fb;
+        return ResolveNameKey(p.NameKey ?? $"tuningPresets.{p.Id}", fb);
+    }
+
+    public string LocalizedFamilyName(TuningFamilyDef fam) => ResolveNameKey(fam.NameKey, fam.Id);
+
+    public string LocalizedInstrumentName(string instId) =>
+        T("instruments", instId == "double_bass" ? "doubleBass" : instId, instId);
+
+    public string LocalizedVariantName(string v) => T("tuningVariants", v, v);
+    public string LocalizedCategoryName(string c) => T("tuningCategories", c, c);
+
+    public string CompactPresetBadge(TuningPreset p)
+    {
+        if (p.IsCustom == true) return T("tuningCategories", "custom", "Custom");
+        if (p.Instrument == "chromatic") return T("instruments", "chromatic", "Chromatic");
+        if (p.PairedCourses && p.Strings.Count == 12) return T("tuningVariants", "12-string", "12-String");
+        if (p.PairedCourses && p.Strings.Count == 8) return T("tuningPicker", "pairedBadge", "Paired");
+        if (p.Id == "ukulele-low-g") return T("instruments", "ukeLowG", "Low G");
+        if (p.Id == "ukulele-standard") return T("instruments", "ukeHighG", "High G");
+        return LocalizedVariantName(PresetVariantOf(p));
+    }
+
+    public List<string> VariantsForFamily(string familyId) =>
+        Presets.Where(p => PresetFamilyOf(p) == familyId).Select(PresetVariantOf).Distinct().ToList();
+
+    public List<TuningPreset> SearchCatalogPresets(string query)
+    {
+        var q = query.Trim().ToLowerInvariant();
+        if (string.IsNullOrEmpty(q)) return AllPresets.ToList();
+        return AllPresets.Where(p =>
+            p.Id.Contains(q, StringComparison.OrdinalIgnoreCase)
+            || p.ShortName.Contains(q, StringComparison.OrdinalIgnoreCase)
+            || LocalizedPresetName(p).Contains(q, StringComparison.OrdinalIgnoreCase)
+            || p.Name.En.Contains(q, StringComparison.OrdinalIgnoreCase)
+            || p.Name.Zh.Contains(q, StringComparison.OrdinalIgnoreCase)
+            || p.Instrument.Contains(q, StringComparison.OrdinalIgnoreCase)
+            || PresetFamilyOf(p).Contains(q, StringComparison.OrdinalIgnoreCase)
+            || PresetVariantOf(p).Contains(q, StringComparison.OrdinalIgnoreCase)
+            || PresetCategoryOf(p).Contains(q, StringComparison.OrdinalIgnoreCase)
+            || p.Strings.Any(s => $"{s.Label}{s.Octave}".Contains(q, StringComparison.OrdinalIgnoreCase))
+        ).ToList();
+    }
+
+    private static string CustomTuningsFilePath()
+    {
+        var root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        if (string.IsNullOrEmpty(root)) root = AppContext.BaseDirectory;
+        return Path.Combine(root, "Tonus", "custom_tunings_v1.json");
+    }
+
+    public void LoadCustomTuningsFromDisk()
+    {
+        try
+        {
+            var path = CustomTuningsFilePath();
+            if (!File.Exists(path)) return;
+            var items = JsonSerializer.Deserialize<List<TuningPreset>>(File.ReadAllText(path));
+            if (items == null) return;
+            var builtinIds = Presets.Select(p => p.Id).ToHashSet();
+            var seen = new HashSet<string>();
+            CustomTunings = items
+                .Where(c =>
+                    !string.IsNullOrWhiteSpace(c.Id)
+                    && c.Id.Length <= 64
+                    && !builtinIds.Contains(c.Id)
+                    && !string.IsNullOrWhiteSpace(c.Name.En)
+                    && c.Name.En.Trim().Length <= 80
+                    && Array.IndexOf(CustomInstrumentIds, c.Instrument) >= 0
+                    && c.Strings.Count is >= 1 and <= 12
+                    && c.Strings.All(s => s.Midi is >= 12 and <= 108)
+                    && seen.Add(c.Id))
+                .Take(64)
+                .ToList();
+        }
+        catch { }
+    }
+
+    public void SaveCustomTuningsToDisk()
+    {
+        try
+        {
+            var path = CustomTuningsFilePath();
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, JsonSerializer.Serialize(CustomTunings));
+        }
+        catch { }
+    }
+
+    public static string DefaultHeadstockFor(string instrument, int stringCount, bool paired) => (instrument, stringCount, paired) switch
+    {
+        (_, 12, true) => "6x6",
+        (_, 8, true) => "4x4",
+        ("guitar", 6, false) => "3x3",
+        ("guitar", 7 or 8, false) => "6inline",
+        ("bass", 4, false) => "4inline",
+        ("bass", 5, false) => "5inline",
+        ("bass", 6, false) => "3x3",
+        ("double_bass", 5, false) => "3x2",
+        ("banjo", 5, false) => "4x1",
+        ("balalaika", 3, _) => "2x1",
+        ("ukulele" or "violin" or "viola" or "cello" or "double_bass" or "banjo" or "mandolin" or "cavaquinho", 4, false) => "2x2",
+        _ => "custom",
+    };
+
+    public (TuningPreset? Tuning, string? Error) BuildAndSaveCustomTuning(
+        string? existingId, string rawName, string instrument, bool pairedReq, List<int> midis)
+    {
+        var name = rawName.Trim();
+        if (string.IsNullOrEmpty(name) || name.Length > 80)
+            return (null, "Name must be 1–80 characters.");
+        if (Array.IndexOf(CustomInstrumentIds, instrument) < 0)
+            return (null, $"Unsupported instrument '{instrument}'.");
+        if (midis.Count is < 1 or > 12)
+            return (null, "String count must be 1–12.");
+        bool isUpdate = existingId != null && CustomTunings.Any(c => c.Id == existingId);
+        if (!isUpdate && CustomTunings.Count >= 64)
+            return (null, "Maximum of 64 custom tunings reached.");
+
+        string id;
+        if (isUpdate)
+        {
+            id = existingId!;
+        }
+        else
+        {
+            var slug = new string(name.ToLowerInvariant().Select(ch => char.IsAsciiLetterOrDigit(ch) ? ch : '-').ToArray()).Trim('-');
+            if (string.IsNullOrEmpty(slug)) slug = "tuning";
+            if (slug.Length > 36) slug = slug[..36];
+            var taken = Presets.Select(p => p.Id).Concat(CustomTunings.Select(c => c.Id)).ToHashSet();
+            id = $"custom-{slug}";
+            int seq = 2;
+            while (taken.Contains(id)) { id = $"custom-{slug}-{seq}"; seq++; }
+        }
+
+        bool paired = pairedReq && midis.Count is 6 or 8 or 12;
+        string hs = DefaultHeadstockFor(instrument, midis.Count, paired);
+        string[] sharps = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+        var strings = new List<StringDef>(midis.Count);
+        int leftN = (midis.Count + 1) / 2;
+        for (int i = 0; i < midis.Count; i++)
+        {
+            int midi = midis[i];
+            if (midi is < 12 or > 108)
+                return (null, $"String {i + 1} MIDI out of 12..108 range.");
+            string lbl = sharps[((midi % 12) + 12) % 12];
+            int oct = (int)Math.Floor(midi / 12.0) - 1;
+            string side;
+            int pos;
+            if (hs is "4inline" or "5inline") { side = "left"; pos = i; }
+            else if (hs == "2x1" && midis.Count == 3) { side = i < 2 ? "left" : "right"; pos = i < 2 ? i : 0; }
+            else if (hs == "4x1" && midis.Count == 5) { side = i < 3 ? "left" : "right"; pos = i == 0 ? 2 : i < 3 ? i - 1 : (4 - i); }
+            else if (i < leftN) { side = "left"; pos = i; }
+            else { side = "right"; pos = Math.Max(0, (midis.Count - leftN) - 1 - (i - leftN)); }
+
+            int? cid = paired ? (midis.Count / 2) - (i / 2) : null;
+            string? role = null;
+            if (paired)
+            {
+                int? partner = (i % 2 == 0) ? (i + 1 < midis.Count ? midis[i + 1] : null) : midis[i - 1];
+                role = partner == midi ? "unison" : (partner != null && midi - partner == 12) ? "octave" : "primary";
+            }
+
+            strings.Add(new StringDef
+            {
+                Id = $"s{i + 1}-{lbl}{oct}",
+                Label = lbl,
+                Octave = oct,
+                Midi = midi,
+                Side = side,
+                Position = pos,
+                Gauge = Math.Clamp(midis.Count - i, 1, 8),
+                StringNumber = midis.Count - i,
+                CourseId = cid,
+                CourseRole = role,
+            });
+        }
+
+        long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        var prev = CustomTunings.FirstOrDefault(c => c.Id == id);
+        var built = new TuningPreset
+        {
+            Id = id,
+            Instrument = instrument,
+            Family = "custom",
+            Variant = $"{midis.Count}-string",
+            Category = "custom",
+            DspProfile = ResolveDspProfileByte(new TuningPreset { Instrument = instrument }) switch { 1 => "bass", 2 => "ukulele", _ => "guitar" },
+            StringCount = midis.Count,
+            PairedCourses = paired,
+            AccidentalContext = "sharps",
+            HeadstockType = hs,
+            Name = new LocalizedText { En = name, Zh = name, Ja = name, Es = name },
+            ShortName = name.Length > 16 ? name[..16] : name,
+            Strings = strings,
+            IsCustom = true,
+            CreatedAtUnixS = prev?.CreatedAtUnixS ?? now,
+            UpdatedAtUnixS = now,
+        };
+        int idx = CustomTunings.FindIndex(c => c.Id == built.Id);
+        if (idx >= 0) CustomTunings[idx] = built;
+        else CustomTunings.Add(built);
+        SaveCustomTuningsToDisk();
+        return (built, null);
     }
 }
