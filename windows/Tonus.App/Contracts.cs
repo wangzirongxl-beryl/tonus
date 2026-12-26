@@ -583,9 +583,14 @@ public sealed class TonusAppState
             return (null, $"Unsupported instrument '{instrument}'.");
         if (midis.Count is < 1 or > 12)
             return (null, "String count must be 1–12.");
+        var prevCopy = CustomTunings.ToList();
+        LoadCustomTuningsFromDisk();
         bool isUpdate = existingId != null && CustomTunings.Any(c => c.Id == existingId);
         if (!isUpdate && CustomTunings.Count >= 64)
+        {
+            CustomTunings = prevCopy;
             return (null, "Maximum of 64 custom tunings reached.");
+        }
 
         string id;
         if (isUpdate)
@@ -667,8 +672,6 @@ public sealed class TonusAppState
             CreatedAtUnixS = prev?.CreatedAtUnixS ?? now,
             UpdatedAtUnixS = now,
         };
-        var prevCopy = CustomTunings.ToList();
-        LoadCustomTuningsFromDisk();
         int idx = CustomTunings.FindIndex(c => c.Id == built.Id);
         if (idx >= 0) CustomTunings[idx] = built;
         else CustomTunings.Add(built);

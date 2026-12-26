@@ -683,8 +683,11 @@ impl AppState {
         if midis.is_empty() || midis.len() > 12 {
             return Err("String count must be 1–12.".into());
         }
+        let prev_snapshot = self.custom_tunings.clone();
+        self.custom_tunings = load_custom_tunings_from_disk(&self.presets);
         let is_update = existing_id.map(|eid| self.custom_tunings.iter().any(|c| c.id == eid)).unwrap_or(false);
         if !is_update && self.custom_tunings.len() >= 64 {
+            self.custom_tunings = prev_snapshot;
             return Err("Maximum of 64 custom tunings reached.".into());
         }
         let id = if is_update {
@@ -795,17 +798,11 @@ impl AppState {
             created_at_unix_s: prev_created.or(now),
             updated_at_unix_s: now,
         };
-        let prev_snapshot = self.custom_tunings.clone();
-        let mut merged = load_custom_tunings_from_disk(&self.presets);
-        if merged.is_empty() && !self.custom_tunings.is_empty() {
-            merged = self.custom_tunings.clone();
-        }
-        if let Some(pos) = merged.iter().position(|c| c.id == id) {
-            merged[pos] = built.clone();
+        if let Some(pos) = self.custom_tunings.iter().position(|c| c.id == id) {
+            self.custom_tunings[pos] = built.clone();
         } else {
-            merged.push(built.clone());
+            self.custom_tunings.push(built.clone());
         }
-        self.custom_tunings = merged;
         if let Err(err) = self.save_custom_tunings_to_disk() {
             self.custom_tunings = prev_snapshot;
             return Err(err);
@@ -816,12 +813,8 @@ impl AppState {
 
     pub fn delete_custom_tuning(&mut self, id: &str) {
         let prev_snapshot = self.custom_tunings.clone();
-        let mut merged = load_custom_tunings_from_disk(&self.presets);
-        if merged.is_empty() && !self.custom_tunings.is_empty() {
-            merged = self.custom_tunings.clone();
-        }
-        merged.retain(|c| c.id != id);
-        self.custom_tunings = merged;
+        self.custom_tunings = load_custom_tunings_from_disk(&self.presets);
+        self.custom_tunings.retain(|c| c.id != id);
         if self.save_custom_tunings_to_disk().is_err() {
             self.custom_tunings = prev_snapshot;
             return;

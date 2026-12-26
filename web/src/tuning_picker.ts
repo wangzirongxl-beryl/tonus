@@ -393,11 +393,13 @@ function slugify(raw: string): string {
 
 function nextCustomId(name: string, builtins: TuningPreset[], customs: TuningPreset[]): string {
   const taken = new Set([...builtins.map((p) => p.id), ...customs.map((c) => c.id)]);
-  const base = `custom-${slugify(name)}`;
-  if (!taken.has(base)) return base;
-  let n = 2;
-  while (taken.has(`${base}-${n}`)) n += 1;
-  return `${base}-${n}`;
+  const nonce = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+  const slug = slugify(name).slice(0, 42);
+  let candidate = `custom-${slug}-${nonce()}`;
+  while (taken.has(candidate)) {
+    candidate = `custom-${slug}-${nonce()}`;
+  }
+  return candidate;
 }
 
 export function buildCustomTuningFromDraft(
