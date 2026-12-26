@@ -142,24 +142,81 @@ public enum HeadstockPegIndicator {
     }
 }
 
+public enum HeadstockWoodKind: Sendable, Equatable {
+    case rosewood
+    case maple
+    case scrollSpruce
+}
+
+public enum HeadstockSilhouette: Sendable, Equatable {
+    case inline
+    case paddle
+    case scroll
+    case triangular
+    case banjo5
+}
+
 /// Pure routing & mirror-geometry rules shared by `HeadstockView` and unit tests.
 public enum HeadstockRouting {
     public static func showsGuitarStyleSwitcher(preset: TuningPresetModel?) -> Bool {
         guard let preset else { return false }
-        return preset.instrumentKind == .guitar
+        return preset.instrument == "guitar"
+            && !preset.pairedCourses
             && preset.strings.count == 6
             && (preset.headstockType == "3x3" || preset.headstockType == "6inline")
     }
 
     public static func isMapleWood(preset: TuningPresetModel?) -> Bool {
-        preset?.instrumentKind == .bass
+        guard let preset else { return false }
+        return preset.instrument == "bass" || preset.instrument == "double_bass"
+    }
+
+    public static func woodKind(preset: TuningPresetModel?) -> HeadstockWoodKind {
+        guard let preset else { return .rosewood }
+        if isMapleWood(preset: preset) {
+            return .maple
+        }
+        switch preset.instrument {
+        case "violin", "viola", "cello", "banjo", "mandolin", "cavaquinho", "balalaika":
+            return .scrollSpruce
+        default:
+            return .rosewood
+        }
+    }
+
+    public static func silhouette(for preset: TuningPresetModel?) -> HeadstockSilhouette {
+        guard let preset else { return .paddle }
+        switch preset.headstockType {
+        case "2x1":
+            return .triangular
+        case "4x1":
+            return .banjo5
+        case "4inline", "5inline":
+            return .inline
+        case "3x2":
+            return .scroll
+        case "2x2":
+            return preset.instrument == "ukulele" ? .paddle : .scroll
+        case "6inline":
+            return preset.strings.allSatisfy { $0.side == "left" } ? .inline : .paddle
+        default:
+            if preset.strings.count == 5 && preset.strings.allSatisfy({ $0.side == "left" }) {
+                return .inline
+            }
+            return .paddle
+        }
     }
 
     public static func usesExtendedWoodCanvas(preset: TuningPresetModel?) -> Bool {
         guard let preset, preset.headstockType != "none", !preset.strings.isEmpty else { return false }
-        let is4InlineBass = preset.headstockType == "4inline" && preset.strings.count == 4
-        let is2x2Ukulele = preset.headstockType == "2x2" && preset.strings.count == 4
+        let is4InlineBass = preset.instrument == "bass" && preset.headstockType == "4inline" && preset.strings.count == 4
+        let is2x2Ukulele = preset.instrument == "ukulele" && preset.headstockType == "2x2" && preset.strings.count == 4
         return !is4InlineBass && !is2x2Ukulele && !showsGuitarStyleSwitcher(preset: preset)
+    }
+
+    public static func showsOctaveOnDials(preset: TuningPresetModel?) -> Bool {
+        guard let preset else { return false }
+        return preset.pairedCourses || preset.headstockType == "6x6" || preset.headstockType == "4x4" || preset.strings.count >= TonusMetrics.pegDialCustomCompactThreshold
     }
 
     /// Maps an un-mirrored canvas percentage (`0..100`) to screen X after a single `.scaleEffect`.
@@ -178,8 +235,9 @@ public enum HeadstockRouting {
 /// Studio bare-wood headstock ported verbatim from `archive/spike-pwa` (`Headstock.tsx`),
 /// supporting photorealistic headstocks for 6-string guitars (acoustic/electric/classical/minimal),
 /// 4-string bass, and 2x2 ukulele, left-handed mirroring, glowing LED post halos,
-/// expanding sound-pulse rings, and pure-letter note dials — plus a studio-lit wood fallback
-/// for 5- and 6-string bass and 7/8-string guitars so posts and wood match the instrument.
+/// expanding sound-pulse rings, and pure-letter / note+octave dials — plus studio-lit procedural
+/// wood for `6x6` (12-string), `4x4` (8-str mandolin), `3x2` (5-str double bass), `4x1` (5-str banjo),
+/// `2x1` (triangular balalaika), scroll `2x2` (violin family/cavaquinho/banjo/mandolin), and `custom` (1–12).
 public struct HeadstockView: View {
     let store: TonusStore
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -192,11 +250,14 @@ public struct HeadstockView: View {
 
     private var preset: TuningPresetModel? { store.currentPreset }
     private var strings: [TuningStringDef] { preset?.strings ?? [] }
-    private var isGuitar: Bool { preset?.instrumentKind == .guitar }
-    private var is4InlineBass: Bool { preset?.headstockType == "4inline" && strings.count == 4 }
-    private var is2x2Ukulele: Bool { preset?.headstockType == "2x2" && strings.count == 4 }
+    private var isGuitar: Bool { preset?.instrument == "guitar" && !(preset?.pairedCourses ?? false) }
+    private var is4InlineBass: Bool { preset?.instrument == "bass" && preset?.headstockType == "4inline" && strings.count == 4 }
+    private var is2x2Ukulele: Bool { preset?.instrument == "ukulele" && preset?.headstockType == "2x2" && strings.count == 4 }
     private var is6StringGuitarChoice: Bool {
         HeadstockRouting.showsGuitarStyleSwitcher(preset: preset)
+    }
+    private var showOctaveOnDials: Bool {
+        HeadstockRouting.showsOctaveOnDials(preset: preset)
     }
 
     /// Returns a matching studio photo when the physical post count matches the preset exactly.
@@ -222,8 +283,13 @@ public struct HeadstockView: View {
         strings.filter { store.tunedStrings.contains($0.id) }.count
     }
 
-    private func displayNote(_ str: TuningStringDef) -> String {
-        let spelled = store.spelledNoteName(for: store.effectiveMidi(for: str))
+    private func displayNote(_ str: TuningStringDef, includeOctave: Bool = false) -> String {
+        let effMidi = store.effectiveMidi(for: str)
+        let spelled = store.spelledNoteName(for: effMidi)
+        if includeOctave {
+            let effOct = Int(effMidi / 12) - 1
+            return "\(spelled)\(effOct)"
+        }
         if isGuitar && str.stringNumber == 1 && spelled == "E" {
             return "e"
         }
@@ -297,38 +363,119 @@ public struct HeadstockView: View {
         return out
     }
 
-    private func mappedExtendedPegs() -> (rawPegs: [MappedPeg], pegs: [MappedPeg], isInline: Bool) {
+    private func mappedExtendedPegs() -> (rawPegs: [MappedPeg], pegs: [MappedPeg], silhouette: HeadstockSilhouette, pairedLayout: Bool) {
         let indexed = strings.enumerated().map { ($0.offset, $0.element) }
-        let isInline = strings.count == 5 || strings.allSatisfy { $0.side == "left" }
+        let hsType = preset?.headstockType ?? "custom"
+        let silhouette = HeadstockRouting.silhouette(for: preset)
         var rawOut: [MappedPeg] = []
-        if isInline {
-            let sorted = indexed.sorted { $0.1.stringNumber < $1.1.stringNumber }
-            let n = max(1, sorted.count)
-            for (i, item) in sorted.enumerated() {
-                let frac = n <= 1 ? 0.5 : CGFloat(i) / CGFloat(n - 1)
-                let postX = 55.0 - frac * 16.5
-                let postY = 17.5 + frac * 50.0
-                let knobX = postX - 21.5
-                rawOut.append(MappedPeg(index: item.0, def: item.1, point: PegPoint(postX: postX, postY: postY, knobX: knobX, knobY: postY)))
-            }
-        } else {
+        var pairedLayout = false
+
+        switch hsType {
+        case "6x6":
+            pairedLayout = true
             let leftStrings = indexed.filter { $0.1.side == "left" }.sorted { $0.1.position > $1.1.position }
             let rightStrings = indexed.filter { $0.1.side != "left" }.sorted { $0.1.position > $1.1.position }
-            let nl = max(1, leftStrings.count)
-            let nr = max(1, rightStrings.count)
-            for (i, item) in leftStrings.enumerated() {
-                let frac = nl <= 1 ? 0.5 : CGFloat(i) / CGFloat(nl - 1)
-                let postY = 20.5 + frac * 44.5
-                rawOut.append(MappedPeg(index: item.0, def: item.1, point: PegPoint(postX: 38.5, postY: postY, knobX: 19.5, knobY: postY)))
+            let ySlots: [CGFloat] = [15.5, 24.5, 39.5, 48.5, 63.5, 72.5]
+            for (i, item) in leftStrings.enumerated() where i < ySlots.count {
+                let y = ySlots[i]
+                rawOut.append(MappedPeg(index: item.0, def: item.1, point: PegPoint(postX: 38.5, postY: y, knobX: 18.0, knobY: y)))
+            }
+            for (i, item) in rightStrings.enumerated() where i < ySlots.count {
+                let y = ySlots[i]
+                rawOut.append(MappedPeg(index: item.0, def: item.1, point: PegPoint(postX: 61.5, postY: y, knobX: 82.0, knobY: y)))
+            }
+        case "4x4":
+            pairedLayout = true
+            let leftStrings = indexed.filter { $0.1.side == "left" }.sorted { $0.1.position > $1.1.position }
+            let rightStrings = indexed.filter { $0.1.side != "left" }.sorted { $0.1.position > $1.1.position }
+            let ySlots: [CGFloat] = [20.5, 31.0, 52.0, 62.5]
+            for (i, item) in leftStrings.enumerated() where i < ySlots.count {
+                let y = ySlots[i]
+                rawOut.append(MappedPeg(index: item.0, def: item.1, point: PegPoint(postX: 38.5, postY: y, knobX: 18.5, knobY: y)))
+            }
+            for (i, item) in rightStrings.enumerated() where i < ySlots.count {
+                let y = ySlots[i]
+                rawOut.append(MappedPeg(index: item.0, def: item.1, point: PegPoint(postX: 61.5, postY: y, knobX: 81.5, knobY: y)))
+            }
+        case "4x1":
+            // 5-string banjo: 2x2 main pegs + short neck-edge drone peg (left, position 2)
+            for item in indexed {
+                let s = item.1
+                let pt: PegPoint
+                if s.side == "left" && s.position == 2 {
+                    pt = PegPoint(postX: 35.5, postY: 74.5, knobX: 16.5, knobY: 74.5)
+                } else if s.side == "left" && s.position == 1 {
+                    pt = PegPoint(postX: 38.5, postY: 26.5, knobX: 19.0, knobY: 26.5)
+                } else if s.side == "left" {
+                    pt = PegPoint(postX: 38.5, postY: 49.5, knobX: 19.0, knobY: 49.5)
+                } else if s.position == 1 {
+                    pt = PegPoint(postX: 61.5, postY: 26.5, knobX: 81.0, knobY: 26.5)
+                } else {
+                    pt = PegPoint(postX: 61.5, postY: 49.5, knobX: 81.0, knobY: 49.5)
+                }
+                rawOut.append(MappedPeg(index: item.0, def: item.1, point: pt))
+            }
+        case "2x1":
+            // Balalaika triangular headstock: 2 left + 1 right
+            let leftStrings = indexed.filter { $0.1.side == "left" }.sorted { $0.1.position > $1.1.position }
+            let rightStrings = indexed.filter { $0.1.side != "left" }.sorted { $0.1.position > $1.1.position }
+            let leftY: [CGFloat] = [34.0, 56.0]
+            for (i, item) in leftStrings.enumerated() where i < leftY.count {
+                let y = leftY[i]
+                rawOut.append(MappedPeg(index: item.0, def: item.1, point: PegPoint(postX: 39.5, postY: y, knobX: 19.5, knobY: y)))
             }
             for (i, item) in rightStrings.enumerated() {
-                let frac = nr <= 1 ? 0.5 : CGFloat(i) / CGFloat(nr - 1)
-                let postY = 20.5 + frac * 44.5
-                rawOut.append(MappedPeg(index: item.0, def: item.1, point: PegPoint(postX: 61.5, postY: postY, knobX: 80.5, knobY: postY)))
+                let y = rightStrings.count == 1 ? 45.0 : (34.0 + CGFloat(i) * 22.0)
+                rawOut.append(MappedPeg(index: item.0, def: item.1, point: PegPoint(postX: 60.5, postY: y, knobX: 80.5, knobY: y)))
+            }
+        case "3x2":
+            let leftStrings = indexed.filter { $0.1.side == "left" }.sorted { $0.1.position > $1.1.position }
+            let rightStrings = indexed.filter { $0.1.side != "left" }.sorted { $0.1.position > $1.1.position }
+            let leftY: [CGFloat] = [23.0, 42.5, 62.0]
+            let rightY: [CGFloat] = [31.5, 53.5]
+            for (i, item) in leftStrings.enumerated() where i < leftY.count {
+                let y = leftY[i]
+                rawOut.append(MappedPeg(index: item.0, def: item.1, point: PegPoint(postX: 38.5, postY: y, knobX: 19.5, knobY: y)))
+            }
+            for (i, item) in rightStrings.enumerated() where i < rightY.count {
+                let y = rightY[i]
+                rawOut.append(MappedPeg(index: item.0, def: item.1, point: PegPoint(postX: 61.5, postY: y, knobX: 80.5, knobY: y)))
+            }
+        default:
+            if silhouette == .inline {
+                let sorted = indexed.sorted { $0.1.stringNumber < $1.1.stringNumber }
+                let n = max(1, sorted.count)
+                for (i, item) in sorted.enumerated() {
+                    let frac = n <= 1 ? 0.5 : CGFloat(i) / CGFloat(n - 1)
+                    let postX = 55.0 - frac * 16.5
+                    let postY = 17.5 + frac * 50.0
+                    let knobX = postX - 21.5
+                    rawOut.append(MappedPeg(index: item.0, def: item.1, point: PegPoint(postX: postX, postY: postY, knobX: knobX, knobY: postY)))
+                }
+            } else {
+                let leftStrings = indexed.filter { $0.1.side == "left" }.sorted { $0.1.position > $1.1.position }
+                let rightStrings = indexed.filter { $0.1.side != "left" }.sorted { $0.1.position > $1.1.position }
+                let nl = max(1, leftStrings.count)
+                let nr = max(1, rightStrings.count)
+                pairedLayout = preset?.pairedCourses == true
+                for (i, item) in leftStrings.enumerated() {
+                    let frac = nl <= 1 ? 0.5 : CGFloat(i) / CGFloat(nl - 1)
+                    let topY: CGFloat = nl >= 5 ? 16.0 : 21.5
+                    let spanY: CGFloat = nl >= 5 ? 55.0 : 42.0
+                    let postY = topY + frac * spanY
+                    rawOut.append(MappedPeg(index: item.0, def: item.1, point: PegPoint(postX: 38.5, postY: postY, knobX: 19.0, knobY: postY)))
+                }
+                for (i, item) in rightStrings.enumerated() {
+                    let frac = nr <= 1 ? 0.5 : CGFloat(i) / CGFloat(nr - 1)
+                    let topY: CGFloat = nr >= 5 ? 16.0 : 21.5
+                    let spanY: CGFloat = nr >= 5 ? 55.0 : 42.0
+                    let postY = topY + frac * spanY
+                    rawOut.append(MappedPeg(index: item.0, def: item.1, point: PegPoint(postX: 61.5, postY: postY, knobX: 81.0, knobY: postY)))
+                }
             }
         }
         let overlayOut = rawOut.map { MappedPeg(index: $0.index, def: $0.def, point: mirrored($0.point)) }
-        return (rawOut, overlayOut, isInline)
+        return (rawOut, overlayOut, silhouette, pairedLayout)
     }
 
     public var body: some View {
@@ -363,7 +510,7 @@ public struct HeadstockView: View {
     private var headerRow: some View {
         HStack(spacing: TonusMetrics.spaceSM) {
             VStack(alignment: .leading, spacing: TonusMetrics.spaceXXS) {
-                Text(preset?.name.value(for: store.lang) ?? store.t("headstock", store.headstockStyle.rawValue, fallback: "Headstock"))
+                Text(preset.map { store.localizedPresetName($0) } ?? store.t("headstock", store.headstockStyle.rawValue, fallback: "Headstock"))
                     .font(.subheadline.weight(.semibold))
                     .lineLimit(1)
                 if !strings.isEmpty {
@@ -427,7 +574,7 @@ public struct HeadstockView: View {
                 if reduceMotion {
                     store.headstockStyle = styleId
                 } else {
-                    withAnimation(.easeOut(duration: 0.16)) {
+                    withAnimation(.easeOut(duration: TonusMetrics.headstockStyleAnimDuration)) {
                         store.headstockStyle = styleId
                     }
                 }
@@ -480,12 +627,19 @@ public struct HeadstockView: View {
         let photo = photoKind
         let ext = photo == nil ? mappedExtendedPegs() : nil
         let pegs = photo.map { mappedPhotoPegs(for: $0) } ?? ext!.pegs
-        let dialSize = photo?.dialDiameter ?? (strings.count >= 7 ? 36 : 38)
-        let bgColor = photo?.studioBg ?? (ext!.isInline ? TonusStudioColor.studioBgBass : TonusStudioColor.studioBgMinimal)
+        let bgColor = photo?.studioBg ?? (ext!.silhouette == .inline ? TonusStudioColor.studioBgBass : TonusStudioColor.studioBgMinimal)
+        let woodKind = HeadstockRouting.woodKind(preset: preset)
 
         return GeometryReader { geo in
             let w = geo.size.width
             let h = geo.size.height
+            let dialSize: CGFloat = {
+                if let photo { return photo.dialDiameter }
+                if showOctaveOnDials || ext!.pairedLayout {
+                    return min(TonusMetrics.pegDialPairedBaseDiameter, max(TonusMetrics.pegDialPairedMinDiameter, h * TonusMetrics.pegDialPairedHeightRatio))
+                }
+                return strings.count >= 7 ? TonusMetrics.pegDialExtendedDiameter : TonusMetrics.pegDialFourPegDiameter
+            }()
             ZStack {
                 bgColor
 
@@ -498,8 +652,8 @@ public struct HeadstockView: View {
                         .allowsHitTesting(false)
                 } else {
                     ExtendedRangeWoodCanvas(
-                        isInline: ext!.isInline,
-                        isMaple: HeadstockRouting.isMapleWood(preset: preset),
+                        silhouette: ext!.silhouette,
+                        woodKind: woodKind,
                         leftHanded: store.leftHanded,
                         pegs: ext!.rawPegs
                     )
@@ -509,12 +663,12 @@ public struct HeadstockView: View {
                 // Soft studio edge vignette matching spike Headstock.tsx
                 RadialGradient(
                     stops: [
-                        .init(color: .clear, location: 0.56),
+                        .init(color: .clear, location: TonusMetrics.headstockVignetteStart),
                         .init(color: TonusStudioColor.vignetteEdge, location: 1.0),
                     ],
-                    center: UnitPoint(x: 0.5, y: 0.48),
+                    center: UnitPoint(x: 0.5, y: TonusMetrics.headstockVignetteCenterY),
                     startRadius: 0,
-                    endRadius: max(w, h) * 0.62
+                    endRadius: max(w, h) * TonusMetrics.headstockVignetteRadiusFactor
                 )
                 .allowsHitTesting(false)
 
@@ -524,9 +678,9 @@ public struct HeadstockView: View {
                         .position(x: w * peg.point.postX / 100.0, y: h * peg.point.postY / 100.0)
                 }
 
-                // Floating pure-letter note dials with generous breathing room from the wood edge
+                // Floating note dials (note+octave on paired / high-string-count presets)
                 ForEach(pegs) { peg in
-                    noteDialButton(peg: peg, size: dialSize)
+                    noteDialButton(peg: peg, size: dialSize, showOctave: showOctaveOnDials)
                         .position(x: w * peg.point.knobX / 100.0, y: h * peg.point.knobY / 100.0)
                 }
             }
@@ -539,7 +693,7 @@ public struct HeadstockView: View {
             RoundedRectangle(cornerRadius: TonusMetrics.radiusLG, style: .continuous)
                 .strokeBorder(TonusStudioColor.headstockBorder, lineWidth: TonusMetrics.hairline)
         )
-        .shadow(color: .black.opacity(0.45), radius: 20, x: 0, y: 12)
+        .shadow(color: .black.opacity(TonusMetrics.opacityMedium), radius: TonusMetrics.headstockShadowRadius, x: 0, y: TonusMetrics.headstockShadowY)
         .frame(maxWidth: .infinity)
     }
 
@@ -570,7 +724,7 @@ public struct HeadstockView: View {
                     TonusSoundPulseRing(
                         color: ringColor == .clear ? store.palette.accentBright : ringColor,
                         lineWidth: TonusMetrics.strokeMed,
-                        size: 40,
+                        size: TonusMetrics.headstockPostHaloPulseSize,
                         repeats: showStrong
                     )
                     .id(isJustPlucked ? "pulse-\(peg.def.id)-\(store.pegPulseKey)" : "hum-\(peg.def.id)")
@@ -580,9 +734,9 @@ public struct HeadstockView: View {
                     .frame(width: TonusMetrics.pegPostHaloSize, height: TonusMetrics.pegPostHaloSize)
                     .shadow(
                         color: (showStrong || (isMatched && store.frame.inTune))
-                            ? ringColor.opacity(0.9)
-                            : (isSelected ? Color.white.opacity(0.4) : .clear),
-                        radius: (showStrong || (isMatched && store.frame.inTune)) ? 10 : 5
+                            ? ringColor.opacity(TonusMetrics.headstockDialShadowOpacity + 0.38)
+                            : (isSelected ? Color.white.opacity(TonusMetrics.opacityMedium) : .clear),
+                        radius: (showStrong || (isMatched && store.frame.inTune)) ? TonusMetrics.headstockPostShadowActiveRadius : TonusMetrics.headstockPostShadowIdleRadius
                     )
                     .opacity(haloVisible ? 0.95 : 0)
             }
@@ -594,7 +748,7 @@ public struct HeadstockView: View {
         .accessibilityLabel(pegA11yLabel(peg.def))
     }
 
-    private func noteDialButton(peg: MappedPeg, size: CGFloat) -> some View {
+    private func noteDialButton(peg: MappedPeg, size: CGFloat, showOctave: Bool) -> some View {
         let isSelected = !store.autoMode && store.selectedStringIndex == peg.index
         let isMatched = store.frame.matchedStringIndex == Int32(peg.index) && hasPitch
         let isTuned = store.tunedStrings.contains(peg.def.id)
@@ -605,11 +759,11 @@ public struct HeadstockView: View {
             : isTuned ? .tuned
             : .idle
 
-        let text = displayNote(peg.def)
+        let text = displayNote(peg.def, includeOctave: showOctave)
         let glowColor: Color = switch dialState {
-        case .locked: store.palette.inTuneColor.opacity(0.65)
-        case .sounding: TonusStudioColor.pegSoundingFill.opacity(0.55)
-        case .tuned: store.palette.pegTunedStroke.opacity(0.42)
+        case .locked: store.palette.inTuneColor.opacity(TonusMetrics.opacityStrong)
+        case .sounding: TonusStudioColor.pegSoundingFill.opacity(TonusMetrics.opacityMedium)
+        case .tuned: store.palette.pegTunedStroke.opacity(TonusMetrics.opacityMedium)
         default: .clear
         }
 
@@ -620,9 +774,10 @@ public struct HeadstockView: View {
                 noteText: text,
                 state: dialState,
                 palette: store.palette,
-                diameter: size
+                diameter: size,
+                compactLabel: showOctave
             )
-            .shadow(color: glowColor, radius: glowColor == .clear ? 0 : 12)
+            .shadow(color: glowColor, radius: glowColor == .clear ? 0 : TonusMetrics.headstockDialShadowRadius)
         }
         .buttonStyle(PegDialPressStyle())
         .help(pegHelpText(peg.def))
@@ -631,27 +786,92 @@ public struct HeadstockView: View {
     }
 
     private var bottomNoteStrip: some View {
-        VStack(spacing: TonusMetrics.spaceSM) {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: TonusMetrics.spaceXS) {
-                    bottomNoteChips
-                }
-                .fixedSize(horizontal: true, vertical: false)
-
+        let isPaired = preset?.pairedCourses == true
+        return VStack(spacing: TonusMetrics.spaceSM) {
+            if isPaired {
                 TonusFlowLayout(
                     spacing: TonusMetrics.spaceXS,
                     lineSpacing: TonusMetrics.spaceXS,
                     alignment: .center
                 ) {
-                    bottomNoteChips
+                    pairedBottomCourseChips
+                }
+                .frame(maxWidth: .infinity)
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: TonusMetrics.spaceXS) {
+                        bottomNoteChips
+                    }
+                    .fixedSize(horizontal: true, vertical: false)
+
+                    TonusFlowLayout(
+                        spacing: TonusMetrics.spaceXS,
+                        lineSpacing: TonusMetrics.spaceXS,
+                        alignment: .center
+                    ) {
+                        bottomNoteChips
+                    }
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var pairedBottomCourseChips: some View {
+        let courses = TuningCatalogHelper.groupedCourses(for: strings)
+        ForEach(Array(courses.enumerated()), id: \.offset) { _, group in
+            HStack(spacing: TonusMetrics.pairedChipGap) {
+                ForEach(group, id: \.string.id) { entry in
+                    let idx = entry.index
+                    let s = entry.string
+                    let active = !store.autoMode && store.selectedStringIndex == idx
+                    let isTuned = store.tunedStrings.contains(s.id)
+                    let isMatched = store.frame.matchedStringIndex == Int32(idx) && hasPitch
+                    let isLocked = isMatched && store.frame.inTune
+                    Button {
+                        store.pluckString(s, index: idx)
+                    } label: {
+                        Text(displayNote(s, includeOctave: true))
+                            .font(.system(size: TonusMetrics.pairedChipFontSize, weight: .semibold, design: .rounded))
+                            .lineLimit(1)
+                            .frame(minWidth: TonusMetrics.pairedChipSubMinWidth, minHeight: TonusMetrics.pairedChipMinHeight)
+                            .padding(.horizontal, TonusMetrics.spaceXS)
+                            .foregroundStyle(
+                                isLocked
+                                    ? store.palette.inTuneColor
+                                    : active
+                                        ? store.palette.accentBright
+                                        : isTuned
+                                            ? store.palette.accent
+                                            : .secondary
+                            )
+                            .background(
+                                RoundedRectangle(cornerRadius: TonusMetrics.radiusXS, style: .continuous)
+                                    .fill(isLocked ? store.palette.inTuneSoft : (active ? store.palette.accentSoft : .clear))
+                            )
+                    }
+                    .buttonStyle(.plain)
+                    .help(pegHelpText(s))
+                    .accessibilityLabel(pegA11yLabel(s))
+                    .accessibilityIdentifier("headstock-chip-\(s.id)")
                 }
             }
-            .frame(maxWidth: .infinity)
+            .padding(TonusMetrics.spaceXXS)
+            .background(
+                RoundedRectangle(cornerRadius: TonusMetrics.radiusSM, style: .continuous)
+                    .fill(store.palette.wellTop.opacity(store.palette.cardOpacity))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: TonusMetrics.radiusSM, style: .continuous)
+                    .strokeBorder(store.palette.borderSubtle, lineWidth: TonusMetrics.hairline)
+            )
         }
     }
 
     @ViewBuilder
     private var bottomNoteChips: some View {
+        let includeOct = strings.count >= TonusMetrics.pegDialCustomCompactThreshold || preset?.isCustomPreset == true
         ForEach(Array(strings.enumerated()), id: \.element.id) { idx, s in
             let active = !store.autoMode && store.selectedStringIndex == idx
             let isTuned = store.tunedStrings.contains(s.id)
@@ -660,7 +880,7 @@ public struct HeadstockView: View {
             Button {
                 store.pluckString(s, index: idx)
             } label: {
-                Text(displayNote(s))
+                Text(displayNote(s, includeOctave: includeOct))
                     .font(.system(size: TonusMetrics.headstockNoteChipFontSize, weight: .semibold, design: .rounded))
                     .lineLimit(1)
                     .frame(minWidth: TonusMetrics.headstockNoteChipMinWidth, minHeight: TonusMetrics.headstockStyleMinHeight)
@@ -717,8 +937,8 @@ private struct HeadstockAutoModeButton: View {
 private struct PegDialPressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? 0.90 : 1.0)
-            .animation(.easeOut(duration: 0.14), value: configuration.isPressed)
+            .scaleEffect(configuration.isPressed ? TonusMetrics.headstockPressScale : 1.0)
+            .animation(.easeOut(duration: TonusMetrics.headstockPressDuration), value: configuration.isPressed)
     }
 }
 
@@ -727,6 +947,7 @@ private struct NotePegDialView: View {
     let state: NoteDialState
     let palette: TonusPalette
     let diameter: CGFloat
+    var compactLabel: Bool = false
 
     private var fill: Color {
         switch state {
@@ -764,7 +985,9 @@ private struct NotePegDialView: View {
             ? TonusMetrics.pegDialStrokeActive * scale
             : (state == .tuned ? TonusMetrics.pegDialStrokeTuned * scale : TonusMetrics.pegDialStrokeIdle * scale)
         let fontBase: CGFloat = noteText.count > 1 ? TonusMetrics.pegDialFontMulti : TonusMetrics.pegDialFontSingle
-        let dialFontSize: CGFloat = fontBase * scale
+        let dialFontSize: CGFloat = compactLabel
+            ? TonusMetrics.pegDialPairedFontSize
+            : fontBase * scale
 
         ZStack {
             Circle()
@@ -796,11 +1019,11 @@ private struct NotePegDialView: View {
             Text(noteText)
                 .font(.system(size: dialFontSize, weight: .bold, design: .rounded))
                 .foregroundStyle(textColor)
-                .minimumScaleFactor(0.75)
+                .minimumScaleFactor(TonusMetrics.headstockDialMinScaleFactor)
                 .lineLimit(1)
         }
         .frame(width: diameter, height: diameter)
-        .shadow(color: .black.opacity(0.52), radius: TonusMetrics.pegDialShadowRadius, x: TonusMetrics.spaceZero, y: TonusMetrics.pegDialShadowY)
+        .shadow(color: .black.opacity(TonusMetrics.headstockDialShadowOpacity), radius: TonusMetrics.pegDialShadowRadius, x: TonusMetrics.spaceZero, y: TonusMetrics.pegDialShadowY)
     }
 }
 
@@ -829,11 +1052,11 @@ struct TonusSoundPulseRing: View {
     }
 }
 
-/// Studio-lit procedural wood headstock used solely for 5-string bass and 7/8-string extended-range
-/// instruments whose physical post count differs from the 4- and 6-post studio photographs.
+/// Studio-lit procedural wood headstock covering `6x6`, `4x4`, `3x2`, `4x1`, `2x1` (triangular),
+/// scroll `2x2` (violin family / banjo 4 / mandolin 4 / cavaquinho), `5inline`, `6inline`, and `custom` (1–12).
 private struct ExtendedRangeWoodCanvas: View {
-    let isInline: Bool
-    let isMaple: Bool
+    let silhouette: HeadstockSilhouette
+    let woodKind: HeadstockWoodKind
     let leftHanded: Bool
     let pegs: [MappedPeg]
 
@@ -842,11 +1065,12 @@ private struct ExtendedRangeWoodCanvas: View {
             let w = size.width
             let h = size.height
             let cx = w * 0.5
-            let nutY = h * 0.84
-            let nutHalfW: CGFloat = isInline ? w * 0.145 : w * 0.165
+            let nutY = silhouette == .banjo5 ? h * 0.64 : h * 0.84
+            let nutHalfW: CGFloat = silhouette == .inline ? w * 0.145 : (silhouette == .triangular ? w * 0.13 : w * 0.165)
 
             var bodyPath = Path()
-            if isInline {
+            switch silhouette {
+            case .inline:
                 bodyPath.move(to: CGPoint(x: cx - nutHalfW, y: h))
                 bodyPath.addLine(to: CGPoint(x: cx - nutHalfW, y: nutY))
                 bodyPath.addQuadCurve(to: CGPoint(x: w * 0.25, y: h * 0.72), control: CGPoint(x: w * 0.33, y: h * 0.78))
@@ -864,7 +1088,48 @@ private struct ExtendedRangeWoodCanvas: View {
                 bodyPath.addQuadCurve(to: CGPoint(x: cx + nutHalfW, y: nutY), control: CGPoint(x: w * 0.67, y: h * 0.65))
                 bodyPath.addLine(to: CGPoint(x: cx + nutHalfW, y: h))
                 bodyPath.closeSubpath()
-            } else {
+            case .triangular:
+                bodyPath.move(to: CGPoint(x: cx - nutHalfW, y: h))
+                bodyPath.addLine(to: CGPoint(x: cx - nutHalfW, y: nutY))
+                bodyPath.addLine(to: CGPoint(x: w * 0.26, y: h * 0.22))
+                bodyPath.addQuadCurve(to: CGPoint(x: w * 0.74, y: h * 0.22), control: CGPoint(x: cx, y: h * 0.12))
+                bodyPath.addLine(to: CGPoint(x: cx + nutHalfW, y: nutY))
+                bodyPath.addLine(to: CGPoint(x: cx + nutHalfW, y: h))
+                bodyPath.closeSubpath()
+            case .banjo5:
+                bodyPath.move(to: CGPoint(x: cx - nutHalfW, y: h))
+                bodyPath.addLine(to: CGPoint(x: cx - nutHalfW, y: h * 0.80))
+                bodyPath.addQuadCurve(to: CGPoint(x: cx - nutHalfW - TonusMetrics.headstockBanjoShelfRadius, y: h * 0.74), control: CGPoint(x: cx - nutHalfW - TonusMetrics.headstockBanjoShelfRadius, y: h * 0.78))
+                bodyPath.addQuadCurve(to: CGPoint(x: cx - nutHalfW, y: h * 0.68), control: CGPoint(x: cx - nutHalfW - TonusMetrics.headstockBanjoShelfRadius, y: h * 0.69))
+                bodyPath.addLine(to: CGPoint(x: cx - nutHalfW, y: nutY))
+                bodyPath.addQuadCurve(to: CGPoint(x: w * 0.28, y: h * 0.56), control: CGPoint(x: w * 0.30, y: h * 0.60))
+                bodyPath.addLine(to: CGPoint(x: w * 0.27, y: h * 0.14))
+                bodyPath.addQuadCurve(to: CGPoint(x: w * 0.73, y: h * 0.14), control: CGPoint(x: cx, y: h * 0.08))
+                bodyPath.addLine(to: CGPoint(x: w * 0.72, y: h * 0.56))
+                bodyPath.addQuadCurve(to: CGPoint(x: cx + nutHalfW, y: nutY), control: CGPoint(x: w * 0.70, y: h * 0.60))
+                bodyPath.addLine(to: CGPoint(x: cx + nutHalfW, y: h))
+                bodyPath.closeSubpath()
+            case .scroll:
+                bodyPath.move(to: CGPoint(x: cx - nutHalfW, y: h))
+                bodyPath.addLine(to: CGPoint(x: cx - nutHalfW, y: nutY))
+                bodyPath.addLine(to: CGPoint(x: w * 0.29, y: h * 0.68))
+                bodyPath.addLine(to: CGPoint(x: w * 0.29, y: h * 0.20))
+                bodyPath.addCurve(
+                    to: CGPoint(x: cx - w * TonusMetrics.headstockScrollFinialScale, y: h * 0.06),
+                    control1: CGPoint(x: w * 0.29, y: h * 0.12),
+                    control2: CGPoint(x: cx - w * 0.14, y: h * 0.06)
+                )
+                bodyPath.addQuadCurve(to: CGPoint(x: cx + w * TonusMetrics.headstockScrollFinialScale, y: h * 0.06), control: CGPoint(x: cx, y: h * 0.02))
+                bodyPath.addCurve(
+                    to: CGPoint(x: w * 0.71, y: h * 0.20),
+                    control1: CGPoint(x: cx + w * 0.14, y: h * 0.06),
+                    control2: CGPoint(x: w * 0.71, y: h * 0.12)
+                )
+                bodyPath.addLine(to: CGPoint(x: w * 0.71, y: h * 0.68))
+                bodyPath.addLine(to: CGPoint(x: cx + nutHalfW, y: nutY))
+                bodyPath.addLine(to: CGPoint(x: cx + nutHalfW, y: h))
+                bodyPath.closeSubpath()
+            case .paddle:
                 bodyPath.move(to: CGPoint(x: cx - nutHalfW, y: h))
                 bodyPath.addLine(to: CGPoint(x: cx - nutHalfW, y: nutY))
                 bodyPath.addQuadCurve(to: CGPoint(x: w * 0.28, y: h * 0.68), control: CGPoint(x: w * 0.32, y: h * 0.76))
@@ -876,30 +1141,67 @@ private struct ExtendedRangeWoodCanvas: View {
                 bodyPath.closeSubpath()
             }
 
-            let woodGrad = isMaple
-                ? Gradient(colors: [TonusStudioColor.woodMapleTop, TonusStudioColor.woodMapleMid, TonusStudioColor.woodMapleDark])
-                : Gradient(colors: [TonusStudioColor.woodRosewoodTop, TonusStudioColor.woodRosewoodMid, TonusStudioColor.woodEbonyMid])
+            let woodGrad: Gradient = switch woodKind {
+            case .maple:
+                Gradient(colors: [TonusStudioColor.woodMapleTop, TonusStudioColor.woodMapleMid, TonusStudioColor.woodMapleDark])
+            case .scrollSpruce:
+                Gradient(colors: [TonusStudioColor.woodSpruceTop, TonusStudioColor.woodSpruceMid, TonusStudioColor.woodSpruceDark])
+            case .rosewood:
+                Gradient(colors: [TonusStudioColor.woodRosewoodTop, TonusStudioColor.woodRosewoodMid, TonusStudioColor.woodEbonyMid])
+            }
             ctx.fill(bodyPath, with: .linearGradient(woodGrad, startPoint: CGPoint(x: w * 0.25, y: h * 0.08), endPoint: CGPoint(x: w * 0.75, y: h * 0.88)))
 
             // Subtle vertical wood grain striations
             ctx.drawLayer { layer in
                 layer.clip(to: bodyPath)
-                let grainColor = isMaple ? Color.black.opacity(0.08) : Color.white.opacity(0.035)
-                for idx in stride(from: 0, to: 36, by: 1) {
-                    let gx = w * 0.22 + CGFloat(idx) * (w * 0.56 / 36.0)
+                let grainColor = woodKind == .maple ? Color.black.opacity(0.08) : Color.white.opacity(0.035)
+                for idx in 0..<TonusMetrics.headstockGrainCount {
+                    let gx = w * 0.22 + CGFloat(idx) * (w * 0.56 / CGFloat(TonusMetrics.headstockGrainCount))
                     var g = Path()
                     g.move(to: CGPoint(x: gx, y: 0))
                     g.addCurve(
-                        to: CGPoint(x: gx + sin(CGFloat(idx) * 0.7) * 4.0, y: h),
-                        control1: CGPoint(x: gx - 3.0, y: h * 0.35),
-                        control2: CGPoint(x: gx + 3.0, y: h * 0.70)
+                        to: CGPoint(x: gx + sin(CGFloat(idx) * 0.7) * TonusMetrics.spaceXS, y: h),
+                        control1: CGPoint(x: gx - TonusMetrics.strokeBold, y: h * 0.35),
+                        control2: CGPoint(x: gx + TonusMetrics.strokeBold, y: h * 0.70)
                     )
-                    layer.stroke(g, with: .color(grainColor), lineWidth: idx % 3 == 0 ? 1.4 : 0.7)
+                    layer.stroke(g, with: .color(grainColor), lineWidth: idx % 3 == 0 ? TonusMetrics.headstockGrainHeavyWidth : TonusMetrics.headstockGrainLightWidth)
                 }
             }
 
             // Cream / amber edge binding
-            ctx.stroke(bodyPath, with: .color(isMaple ? TonusStudioColor.woodMapleDark.opacity(0.75) : TonusStudioColor.woodBindingCream.opacity(0.85)), lineWidth: TonusMetrics.woodBindingLineWidth)
+            ctx.stroke(
+                bodyPath,
+                with: .color(woodKind == .maple ? TonusStudioColor.woodMapleDark.opacity(TonusMetrics.opacityStrong) : TonusStudioColor.woodBindingCream.opacity(TonusMetrics.opacityStrong)),
+                lineWidth: TonusMetrics.woodBindingLineWidth
+            )
+
+            // Paired-course bracket connectors linking 2-string courses visually
+            var courseBuckets: [Int: [MappedPeg]] = [:]
+            for peg in pegs {
+                if let cid = peg.def.courseId {
+                    courseBuckets[cid, default: []].append(peg)
+                }
+            }
+            for members in courseBuckets.values where members.count == 2 {
+                let sorted = members.sorted { $0.point.postY < $1.point.postY }
+                let a = sorted[0]
+                let b = sorted[1]
+                let isLeftSide = a.point.postX < 50
+                let bx = w * (isLeftSide ? 0.305 : 0.695)
+                let y0 = h * a.point.postY / 100.0
+                let y1 = h * b.point.postY / 100.0
+                let tick = isLeftSide ? TonusMetrics.woodBracketInset : -TonusMetrics.woodBracketInset
+                var br = Path()
+                br.move(to: CGPoint(x: bx + tick, y: y0))
+                br.addLine(to: CGPoint(x: bx, y: y0))
+                br.addLine(to: CGPoint(x: bx, y: y1))
+                br.addLine(to: CGPoint(x: bx + tick, y: y1))
+                ctx.stroke(
+                    br,
+                    with: .color(TonusStudioColor.woodBindingCream.opacity(TonusMetrics.headstockBracketOpacity)),
+                    style: StrokeStyle(lineWidth: TonusMetrics.woodBracketWidth, lineCap: .round, lineJoin: .round)
+                )
+            }
 
             // Draw bone nut
             let nutRect = CGRect(
@@ -920,13 +1222,14 @@ private struct ExtendedRangeWoodCanvas: View {
             // Strings + brushed chrome tuning posts
             let count = max(1, pegs.count)
             let ordered = pegs.sorted { $0.index < $1.index }
+            let postScale: CGFloat = pegs.count >= TonusMetrics.pegDialCustomCompactThreshold ? 0.68 : 1.0
             for (i, peg) in ordered.enumerated() {
                 let px = w * peg.point.postX / 100.0
                 let py = h * peg.point.postY / 100.0
                 let frac = count <= 1 ? 0.5 : CGFloat(i) / CGFloat(count - 1)
                 let xNutFinal = (cx - nutHalfW + TonusMetrics.spaceSM) + frac * (nutHalfW * 2 - TonusMetrics.spaceLG)
 
-                let rOuter: CGFloat = TonusMetrics.woodPostOuterR
+                let rOuter: CGFloat = TonusMetrics.woodPostOuterR * postScale
                 let outer = CGRect(x: px - rOuter, y: py - rOuter, width: rOuter * 2, height: rOuter * 2)
                 ctx.fill(
                     Path(ellipseIn: outer),
@@ -936,11 +1239,11 @@ private struct ExtendedRangeWoodCanvas: View {
                         endPoint: CGPoint(x: px + rOuter, y: py + rOuter)
                     )
                 )
-                let rInner: CGFloat = TonusMetrics.woodPostInnerR
+                let rInner: CGFloat = TonusMetrics.woodPostInnerR * postScale
                 let inner = CGRect(x: px - rInner, y: py - rInner, width: rInner * 2, height: rInner * 2)
                 ctx.fill(Path(ellipseIn: inner), with: .color(TonusStudioColor.pegBacking))
 
-                let rCap: CGFloat = TonusMetrics.woodPostCapR
+                let rCap: CGFloat = TonusMetrics.woodPostCapR * postScale
                 let cap = CGRect(x: px - rCap, y: py - rCap, width: rCap * 2, height: rCap * 2)
                 ctx.fill(
                     Path(ellipseIn: cap),
@@ -952,11 +1255,20 @@ private struct ExtendedRangeWoodCanvas: View {
                 )
 
                 var sPath = Path()
-                sPath.move(to: CGPoint(x: xNutFinal, y: h))
-                sPath.addLine(to: CGPoint(x: xNutFinal, y: nutY))
-                sPath.addLine(to: CGPoint(x: px, y: py))
+                if silhouette == .banjo5 && peg.def.side == "left" && peg.def.position == 2 {
+                    sPath.move(to: CGPoint(x: cx - nutHalfW + TonusMetrics.spaceXS, y: h))
+                    sPath.addLine(to: CGPoint(x: px, y: py))
+                } else {
+                    sPath.move(to: CGPoint(x: xNutFinal, y: h))
+                    sPath.addLine(to: CGPoint(x: xNutFinal, y: nutY))
+                    sPath.addLine(to: CGPoint(x: px, y: py))
+                }
                 let sColor = peg.def.gauge >= 3 ? TonusStudioColor.bronzeString : TonusStudioColor.steelString
-                ctx.stroke(sPath, with: .color(sColor.opacity(0.92)), style: StrokeStyle(lineWidth: max(1.1, CGFloat(peg.def.gauge) * 0.48), lineCap: .round))
+                ctx.stroke(
+                    sPath,
+                    with: .color(sColor.opacity(0.92)),
+                    style: StrokeStyle(lineWidth: max(TonusMetrics.headstockStringMinWidth, CGFloat(peg.def.gauge) * TonusMetrics.headstockStringGaugeFactor), lineCap: .round)
+                )
             }
         }
         .scaleEffect(x: leftHanded ? -1 : 1, y: 1)

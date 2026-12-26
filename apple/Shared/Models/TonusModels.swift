@@ -942,6 +942,20 @@ public struct LocalizedText: Codable, Sendable, Equatable {
     public let ja: String
     public let es: String
 
+    public init(zh: String, en: String, ja: String, es: String) {
+        self.zh = zh
+        self.en = en
+        self.ja = ja
+        self.es = es
+    }
+
+    public init(same text: String) {
+        self.zh = text
+        self.en = text
+        self.ja = text
+        self.es = text
+    }
+
     public func value(for lang: TonusLang) -> String {
         switch lang {
         case .zh: zh
@@ -950,6 +964,47 @@ public struct LocalizedText: Codable, Sendable, Equatable {
         case .es: es
         default: en
         }
+    }
+}
+
+public struct TuningFamilyDef: Codable, Identifiable, Sendable, Equatable {
+    public let id: String
+    public let nameKey: String
+    public let icon: String
+    public let sortOrder: Int
+
+    public init(id: String, nameKey: String, icon: String, sortOrder: Int) {
+        self.id = id
+        self.nameKey = nameKey
+        self.icon = icon
+        self.sortOrder = sortOrder
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id, icon
+        case nameKey = "name_key"
+        case sortOrder = "sort_order"
+    }
+}
+
+public struct InstrumentCatalogDef: Codable, Identifiable, Sendable, Equatable {
+    public let id: String
+    public let family: String
+    public let dspProfile: String
+    public let key: String
+    public let bowed: Bool?
+
+    public init(id: String, family: String, dspProfile: String, key: String, bowed: Bool? = nil) {
+        self.id = id
+        self.family = family
+        self.dspProfile = dspProfile
+        self.key = key
+        self.bowed = bowed
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id, family, key, bowed
+        case dspProfile = "dsp_profile"
     }
 }
 
@@ -962,35 +1017,164 @@ public struct TuningStringDef: Codable, Identifiable, Sendable, Equatable {
     public let position: Int
     public let gauge: Int
     public let stringNumber: Int
+    public let courseId: Int?
+    public let courseRole: String?
+
+    public init(
+        id: String,
+        label: String,
+        octave: Int,
+        midi: Int32,
+        side: String,
+        position: Int,
+        gauge: Int,
+        stringNumber: Int,
+        courseId: Int? = nil,
+        courseRole: String? = nil
+    ) {
+        self.id = id
+        self.label = label
+        self.octave = octave
+        self.midi = midi
+        self.side = side
+        self.position = position
+        self.gauge = gauge
+        self.stringNumber = stringNumber
+        self.courseId = courseId
+        self.courseRole = courseRole
+    }
+
+    public var noteOctaveText: String {
+        "\(label)\(octave)"
+    }
 
     enum CodingKeys: String, CodingKey {
         case id, label, octave, midi, side, position, gauge
         case stringNumber = "string_number"
+        case courseId = "course_id"
+        case courseRole = "course_role"
     }
 }
 
 public struct TuningPresetModel: Codable, Identifiable, Sendable, Equatable {
     public let id: String
     public let instrument: String
+    public let family: String
+    public let variant: String
+    public let category: String
+    public let dspProfile: String
     public let stringCount: Int
+    public let pairedCourses: Bool
     public let accidentalContext: String
     public let headstockType: String
+    public let nameKey: String?
     public let name: LocalizedText
     public let shortName: String
     public let strings: [TuningStringDef]
+    public let isCustom: Bool?
+    public let createdAtUnixS: Int64?
+    public let updatedAtUnixS: Int64?
+
+    public init(
+        id: String,
+        instrument: String,
+        family: String = "",
+        variant: String = "",
+        category: String = "",
+        dspProfile: String = "",
+        stringCount: Int,
+        pairedCourses: Bool = false,
+        accidentalContext: String,
+        headstockType: String,
+        nameKey: String? = nil,
+        name: LocalizedText,
+        shortName: String,
+        strings: [TuningStringDef],
+        isCustom: Bool? = nil,
+        createdAtUnixS: Int64? = nil,
+        updatedAtUnixS: Int64? = nil
+    ) {
+        self.id = id
+        self.instrument = instrument
+        self.family = family
+        self.variant = variant
+        self.category = category
+        self.dspProfile = dspProfile
+        self.stringCount = stringCount
+        self.pairedCourses = pairedCourses
+        self.accidentalContext = accidentalContext
+        self.headstockType = headstockType
+        self.nameKey = nameKey
+        self.name = name
+        self.shortName = shortName
+        self.strings = strings
+        self.isCustom = isCustom
+        self.createdAtUnixS = createdAtUnixS
+        self.updatedAtUnixS = updatedAtUnixS
+    }
 
     enum CodingKeys: String, CodingKey {
-        case id, instrument, name, strings
+        case id, instrument, family, variant, category, name, strings
+        case dspProfile = "dsp_profile"
         case stringCount = "string_count"
+        case pairedCourses = "paired_courses"
         case accidentalContext = "accidental_context"
         case headstockType = "headstock_type"
+        case nameKey = "name_key"
         case shortName = "short_name"
+        case isCustom = "is_custom"
+        case createdAtUnixS = "created_at_unix_s"
+        case updatedAtUnixS = "updated_at_unix_s"
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        instrument = try c.decode(String.self, forKey: .instrument)
+        family = try c.decodeIfPresent(String.self, forKey: .family) ?? ""
+        variant = try c.decodeIfPresent(String.self, forKey: .variant) ?? ""
+        category = try c.decodeIfPresent(String.self, forKey: .category) ?? ""
+        dspProfile = try c.decodeIfPresent(String.self, forKey: .dspProfile) ?? ""
+        stringCount = try c.decode(Int.self, forKey: .stringCount)
+        pairedCourses = try c.decodeIfPresent(Bool.self, forKey: .pairedCourses) ?? false
+        accidentalContext = try c.decode(String.self, forKey: .accidentalContext)
+        headstockType = try c.decode(String.self, forKey: .headstockType)
+        nameKey = try c.decodeIfPresent(String.self, forKey: .nameKey)
+        name = try c.decode(LocalizedText.self, forKey: .name)
+        shortName = try c.decode(String.self, forKey: .shortName)
+        strings = try c.decode([TuningStringDef].self, forKey: .strings)
+        isCustom = try c.decodeIfPresent(Bool.self, forKey: .isCustom)
+        createdAtUnixS = try c.decodeIfPresent(Int64.self, forKey: .createdAtUnixS)
+        updatedAtUnixS = try c.decodeIfPresent(Int64.self, forKey: .updatedAtUnixS)
+    }
+
+    public var isCustomPreset: Bool {
+        isCustom == true
+    }
+
+    public var resolvedFamily: String {
+        if !family.isEmpty { return family }
+        if isCustomPreset { return "custom" }
+        switch instrument {
+        case "violin", "viola", "cello", "double_bass": return "violin-family"
+        default: return instrument
+        }
+    }
+
+    public var resolvedCategory: String {
+        if !category.isEmpty { return category }
+        return isCustomPreset ? "custom" : "standard"
+    }
+
+    public var shouldSyncChordInstrument: Bool {
+        instrument == "ukulele" || (instrument == "guitar" && stringCount == 6 && !pairedCourses)
     }
 
     public var instrumentKind: TonusInstrumentKind {
-        switch instrument {
-        case "bass": .bass
-        case "ukulele": .ukulele
+        let key = dspProfile.isEmpty ? instrument : dspProfile
+        return switch key {
+        case "bass", "double_bass": .bass
+        case "ukulele", "violin", "banjo", "mandolin", "cavaquinho", "balalaika": .ukulele
         case "chromatic": .chromatic
         default: .guitar
         }
@@ -1003,18 +1187,28 @@ public struct TuningPresetModel: Codable, Identifiable, Sendable, Equatable {
 
 public struct TuningsSeedFile: Codable, Sendable {
     public let schemaVersion: Int
+    public let catalogVersion: Int?
+    public let families: [TuningFamilyDef]?
+    public let instruments: [InstrumentCatalogDef]?
     public let presets: [TuningPresetModel]
-    public static func loadBundled() -> [TuningPresetModel] {
+
+    public static func loadBundledCatalog() -> (families: [TuningFamilyDef], instruments: [InstrumentCatalogDef], presets: [TuningPresetModel]) {
         guard let url = Bundle.main.url(forResource: "tunings_seed", withExtension: "json"),
               let data = try? Data(contentsOf: url),
               let file = try? JSONDecoder().decode(TuningsSeedFile.self, from: data) else {
-            return []
+            return ([], [], [])
         }
-        return file.presets
+        return (file.families ?? [], file.instruments ?? [], file.presets)
     }
+
+    public static func loadBundled() -> [TuningPresetModel] {
+        loadBundledCatalog().presets
+    }
+
     enum CodingKeys: String, CodingKey {
         case schemaVersion = "schema_version"
-        case presets
+        case catalogVersion = "catalog_version"
+        case families, instruments, presets
     }
 }
 

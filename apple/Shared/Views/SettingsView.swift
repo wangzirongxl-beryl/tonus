@@ -102,7 +102,7 @@ public struct SettingsView: View {
                     }
                 }
                 .modifier(AdaptiveSegmentedPickerStyleModifier(useMenu: prefersMenuPickers))
-                .disabled(store.currentPreset?.instrumentKind != .guitar || (store.currentPreset?.stringCount ?? 6) != 6)
+                .disabled(store.currentPreset?.instrument != "guitar" || (store.currentPreset?.stringCount ?? 6) != 6 || (store.currentPreset?.pairedCourses ?? false))
 
                 Picker(store.t("settings", "stringMaterial", fallback: "String Type"), selection: Binding(
                     get: { store.stringMaterial },
