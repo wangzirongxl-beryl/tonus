@@ -188,6 +188,11 @@ impl BassDecimator {
     }
 
     #[inline]
+    pub fn set_hpf_hz(&mut self, cutoff_hz: f64) {
+        self.hp = Biquad::butterworth_hp2(self.effective_rate, cutoff_hz);
+    }
+
+    #[inline]
     pub fn push(&mut self, sample: f32) -> Option<f32> {
         let filtered = self.aa_lp.process_sample(sample);
         self.phase += 1;

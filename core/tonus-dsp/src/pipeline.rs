@@ -13,7 +13,8 @@ use crate::nsdf::NsdfDetector;
 use crate::sequencer::{PatternSequencer, TrainerConfig, TrainerFrame};
 use crate::spectral_v2::{
     polish_f0_goertzel_huber, AmbientNoiseModel, CandidateScore, HarmonicScorer, SuperFluxOnset,
-    TemporalTracker, BASS_FFT_N, BASS_SHORT_N, BASS_WIN_N, FULL_FFT_N, FULL_SHORT_N, FULL_WIN_N,
+    TemporalTracker, BASS_FFT_N, BASS_INIT_WIN_N, BASS_SHORT_N, BASS_WIN_N, FULL_FFT_N,
+    FULL_SHORT_N, FULL_WIN_N, MAX_CANDS,
 };
 use crate::synth::TonusSynth;
 use crate::tuner_state::{
@@ -349,7 +350,8 @@ pub struct TonusPipeline {
     onset_full: SuperFluxOnset,
     onset_bass: SuperFluxOnset,
     tracker: TemporalTracker,
-    scored_buf: [CandidateScore; 32],
+    scored_buf: [CandidateScore; MAX_CANDS],
+    bass_scored_buf: [CandidateScore; MAX_CANDS],
     smoother: PitchSmoother,
     metro: MetronomeClock,
     sequencer: PatternSequencer,
@@ -437,6 +439,8 @@ impl TonusPipeline {
         let alpha_fast = 1.0 - (-1.0 / (sr_f * 0.006)).exp();
         let alpha_slow = 1.0 - (-1.0 / (sr_f * 0.045)).exp();
         let init_floor = 0.0012;
+        let mut decimator = BassDecimator::new(sample_rate);
+        decimator.set_hpf_hz(if eff_min_freq_hz < 32.0 { 16.0 } else { 22.0 });
         Ok(Self {
             sample_rate,
             cfg,
@@ -449,7 +453,7 @@ impl TonusPipeline {
             dc_blocker: DcBlocker::new(sr_f),
             hp: Biquad::butterworth_hp2(sr_f, eff_high_pass_hz),
             lp: Biquad::butterworth_lp2(sr_f, profile.low_pass_hz),
-            decimator: BassDecimator::new(sample_rate),
+            decimator,
             full_ring: vec![0.0; FULL_RING_CAP],
             full_head: 0,
             full_filled: 0,
@@ -464,13 +468,14 @@ impl TonusPipeline {
             bass_filled: 0,
             bass_scratch: vec![0.0; BASS_WIN_N],
             nsdf_full: NsdfDetector::new(FULL_WIN_N),
-            nsdf_bass: NsdfDetector::new(BASS_WIN_N),
+            nsdf_bass: NsdfDetector::new(BASS_INIT_WIN_N),
             noise_full: AmbientNoiseModel::new(FULL_WIN_N),
             noise_bass: AmbientNoiseModel::new(BASS_WIN_N),
             onset_full: SuperFluxOnset::new(FULL_SHORT_N),
             onset_bass: SuperFluxOnset::new(BASS_SHORT_N),
             tracker: TemporalTracker::new(),
-            scored_buf: [CandidateScore::default(); 32],
+            scored_buf: [CandidateScore::default(); MAX_CANDS],
+            bass_scored_buf: [CandidateScore::default(); MAX_CANDS],
             smoother: PitchSmoother::new(),
             metro: MetronomeClock::new(sample_rate),
             sequencer: PatternSequencer::new(),
@@ -631,6 +636,7 @@ impl TonusPipeline {
             self.hp = Biquad::butterworth_hp2(self.sample_rate as f64, self.eff_high_pass_hz);
             self.lp = Biquad::butterworth_lp2(self.sample_rate as f64, self.profile.low_pass_hz);
             self.decimator.reset();
+            self.decimator.set_hpf_hz(if self.eff_min_freq_hz < 32.0 { 16.0 } else { 22.0 });
             self.sr96_decim_lp.reset();
             self.sr96_phase = 0;
             self.noise_full.reset();
@@ -1521,10 +1527,12 @@ impl TonusPipeline {
         let env_rms = slow_rms;
         self.prev_slow_rms = slow_rms;
 
-        // Select analysis band: bass (~12 kHz decimated, 2.93 Hz/bin) vs full (44.1/48 kHz or ÷2 decimated 96->48 kHz).
+        // Select analysis band: bass (~12 kHz decimated, 2.93 Hz/bin, 2048-sample initial -> 3072-sample full)
+        // vs full (44.1/48 kHz or ÷2 decimated 96->48 kHz).
         let use_bass = self.eff_use_bass_band;
+        let bass_win_len = if self.bass_filled >= BASS_WIN_N { BASS_WIN_N } else { BASS_INIT_WIN_N };
         let (eff_sr, fft_n, ready) = if use_bass {
-            (self.decimator.effective_rate(), BASS_FFT_N, self.bass_filled >= BASS_WIN_N)
+            (self.decimator.effective_rate(), BASS_FFT_N, self.bass_filled >= BASS_INIT_WIN_N)
         } else if self.sample_rate == 96_000 {
             (48_000.0, FULL_FFT_N, self.ring_48k_filled >= FULL_WIN_N)
         } else {
@@ -1545,7 +1553,11 @@ impl TonusPipeline {
             Self::copy_ring_tail(&self.full_ring, self.full_head, &mut self.full_scratch);
         }
 
-        let win: &[f32] = if use_bass { &self.bass_scratch } else { &self.full_scratch };
+        let win: &[f32] = if use_bass {
+            &self.bass_scratch[BASS_WIN_N - bass_win_len..]
+        } else {
+            &self.full_scratch
+        };
         let mut e_sum = 0.0_f64;
         for &v in win {
             let vd = v as f64;
@@ -1559,8 +1571,9 @@ impl TonusPipeline {
         let enable_auto_chime = self.cfg.instrument != 3;
         let f_lo_flux = if use_bass { self.eff_min_freq_hz.min(26.0) } else { self.eff_min_freq_hz.min(70.0) };
         let (old_idx, chime_active, flux, rms_short, onset_fired) = if use_bass {
-            let (hann, norm, psd_mut) = self.noise_bass.hann_norm_psd_mut();
-            self.nsdf_bass.compute_hann_psd(&self.bass_scratch, hann, norm, psd_mut);
+            let b_win = &self.bass_scratch[BASS_WIN_N - bass_win_len..];
+            let (hann, norm, psd_mut) = self.noise_bass.hann_norm_psd_mut_for(bass_win_len);
+            self.nsdf_bass.compute_hann_psd(b_win, hann, norm, psd_mut);
             let old = self.noise_bass.update_with_band(
                 win_rms,
                 win_rms_db,
@@ -1568,15 +1581,15 @@ impl TonusPipeline {
                 hop_dt_us,
                 df,
                 f_lo_flux,
-                2000.0,
+                1100.0,
             );
             self.noise_bass.update_chime_mask(df, synth_chime, false, hop_dt_us);
             let chime_on = self.noise_bass.chime_mask_active();
             let (flx, rs, fired) = self.onset_bass.step(
-                &self.bass_scratch,
+                b_win,
                 eff_sr,
                 f_lo_flux,
-                2600.0,
+                1100.0,
                 self.noise_bass.env_floor,
                 chime_on,
             );
@@ -1884,9 +1897,11 @@ impl TonusPipeline {
         };
         let b_prior = if self.b_ema_valid { self.b_ema } else { 0.0 };
         let mut nsdf_peaks = [(0.0_f64, 0.0_f64); 4];
-        let n_scored = if use_bass {
+        let mut bass_l3_computed = false;
+        let mut n_scored = if use_bass {
+            let b_win = &self.bass_scratch[BASS_WIN_N - bass_win_len..];
             let n_np = self.nsdf_bass.compute_nsdf_top_peaks(
-                &self.bass_scratch,
+                b_win,
                 eff_sr,
                 min_f,
                 max_cand_f,
@@ -1932,6 +1947,83 @@ impl TonusPipeline {
             )
         };
 
+        // Dual-band Layer 3 fusion for extended-range tunings (7/8-string guitar E1/F#1, baritone, chromatic):
+        // score [eff_min_hz, 120 Hz] on the sharper ~12 kHz decimated bass ring so phone-mic HPFs
+        // never lose low fundamentals while high strings retain full-band resolution.
+        if !use_bass && self.allow_bass_band_switch && self.bass_filled >= BASS_INIT_WIN_N && min_f < 120.0 {
+            bass_l3_computed = true;
+            Self::copy_ring_tail(&self.bass_ring, self.bass_head, &mut self.bass_scratch);
+            let b_win = &self.bass_scratch[BASS_WIN_N - bass_win_len..];
+            let b_sr = self.decimator.effective_rate();
+            let b_df = b_sr / (BASS_FFT_N as f64);
+            let (hann, norm, psd_mut) = self.noise_bass.hann_norm_psd_mut_for(bass_win_len);
+            self.nsdf_bass.compute_hann_psd(b_win, hann, norm, psd_mut);
+            let _ = self.noise_bass.update_with_band(
+                win_rms,
+                win_rms_db,
+                self.settle_hops,
+                hop_dt_us,
+                b_df,
+                min_f,
+                1100.0,
+            );
+            let mut b_peaks = [(0.0_f64, 0.0_f64); 4];
+            let b_np = self.nsdf_bass.compute_nsdf_top_peaks(
+                b_win,
+                b_sr,
+                min_f,
+                130.0,
+                0.55,
+                &mut b_peaks,
+            );
+            let b_cont = continuity_hz.filter(|&hz| hz < 130.0);
+            let b_hi = max_cand_f.min(120.0);
+            let n_bass = HarmonicScorer::generate_and_score(
+                &self.noise_bass.psd,
+                &self.noise_bass.noise_psd,
+                &self.noise_bass.res_psd,
+                b_df,
+                b_sr,
+                min_f,
+                b_hi,
+                chime_active,
+                b_prior,
+                &b_peaks[..b_np],
+                b_cont,
+                &mut self.bass_scored_buf,
+            );
+            for bi in 0..n_bass {
+                let bc = self.bass_scored_buf[bi];
+                let mut merged = false;
+                for fi in 0..n_scored {
+                    let fc = self.scored_buf[fi];
+                    if (fc.refined_f0 - bc.refined_f0).abs() / bc.refined_f0.max(1.0) < 0.022 {
+                        if bc.score > fc.score {
+                            self.scored_buf[fi] = bc;
+                        }
+                        merged = true;
+                        break;
+                    }
+                }
+                if !merged {
+                    if n_scored < MAX_CANDS {
+                        self.scored_buf[n_scored] = bc;
+                        n_scored += 1;
+                    } else {
+                        let mut worst_i = 0usize;
+                        for fi in 1..n_scored {
+                            if self.scored_buf[fi].score < self.scored_buf[worst_i].score {
+                                worst_i = fi;
+                            }
+                        }
+                        if bc.score > self.scored_buf[worst_i].score {
+                            self.scored_buf[worst_i] = bc;
+                        }
+                    }
+                }
+            }
+        }
+
         // Layer 4: Zero-alloc M=8 temporal tracker with octave-continuity prior (relaxed on onset)
         let winner = self.tracker.select(
             &self.scored_buf[..n_scored],
@@ -1976,26 +2068,39 @@ impl TonusPipeline {
         self.no_match_hops = 0;
 
         // Layer 5: 5-pt Goertzel parabolic polish + Huber/IRLS B_ema fit (B_init = 0.0)
-        // Extended-range low strings (< 105 Hz on 7/8-string guitar) refine on the decimated bass ring if ready.
+        // Extended-range low strings (< 120 Hz on 7/8-string guitar) refine on the decimated bass ring if ready.
         let use_bass_polish = use_bass
-            || (self.allow_bass_band_switch && win.refined_f0 < 105.0 && self.bass_filled >= BASS_WIN_N);
+            || (self.allow_bass_band_switch && win.refined_f0 < 120.0 && self.bass_filled >= BASS_INIT_WIN_N);
         // Wait until settled past the initial pluck-bend window before updating per-pluck B_ema.
-        // Bass rings already span 171-186 ms before the first hop, so 3 hops (~230 ms) is well past attack bend.
+        // Bass rings already span 171-256 ms before the first hop, so 2 hops is well past attack bend.
         let min_b_hops = if use_bass { 2 } else { 5 };
         let can_update_b = !self.b_frozen
+            && (self.has_lock || self.stability_accum_us > 0)
             && !self.pending_onset
             && self.settle_hops >= min_b_hops
             && env_ratio >= 0.40
             && win.n_supported >= 3;
         let polished = if use_bass_polish && !use_bass {
-            Self::copy_ring_tail(&self.bass_ring, self.bass_head, &mut self.bass_scratch);
             let b_sr = self.decimator.effective_rate();
             let b_df = b_sr / (BASS_FFT_N as f64);
-            let (hann, norm, psd_mut) = self.noise_bass.hann_norm_psd_mut();
-            self.nsdf_bass.compute_hann_psd(&self.bass_scratch, hann, norm, psd_mut);
-            let _ = self.noise_bass.update(win_rms, win_rms_db, self.settle_hops, hop_dt_us);
+            if !bass_l3_computed {
+                Self::copy_ring_tail(&self.bass_ring, self.bass_head, &mut self.bass_scratch);
+                let b_win = &self.bass_scratch[BASS_WIN_N - bass_win_len..];
+                let (hann, norm, psd_mut) = self.noise_bass.hann_norm_psd_mut_for(bass_win_len);
+                self.nsdf_bass.compute_hann_psd(b_win, hann, norm, psd_mut);
+                let _ = self.noise_bass.update_with_band(
+                    win_rms,
+                    win_rms_db,
+                    self.settle_hops,
+                    hop_dt_us,
+                    b_df,
+                    min_f,
+                    1100.0,
+                );
+            }
+            let b_win = &self.bass_scratch[BASS_WIN_N - bass_win_len..];
             polish_f0_goertzel_huber(
-                &self.bass_scratch,
+                b_win,
                 b_sr,
                 win.refined_f0,
                 &self.noise_bass.psd,
@@ -2008,8 +2113,9 @@ impl TonusPipeline {
                 can_update_b,
             )
         } else if use_bass {
+            let b_win = &self.bass_scratch[BASS_WIN_N - bass_win_len..];
             polish_f0_goertzel_huber(
-                &self.bass_scratch,
+                b_win,
                 eff_sr,
                 win.refined_f0,
                 &self.noise_bass.psd,

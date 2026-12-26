@@ -321,7 +321,8 @@ impl NsdfDetector {
     /// Compute zero-padded Hann-windowed one-sided power spectral density into `out_psd`
     /// reusing this detector's pre-allocated FFT buffers. Zero heap allocations.
     pub(crate) fn compute_hann_psd(&mut self, window: &[f32], hann: &[f64], norm: f64, out_psd: &mut [f64]) {
-        let n = self.n.min(window.len()).min(hann.len());
+        // Allow zero-padded windows larger than `self.n` (e.g. 3072-sample bass window in 4096-pt FFT).
+        let n = window.len().min(hann.len()).min(self.fft_n);
         for i in 0..n {
             self.re[i] = (window[i] as f64) * hann[i];
             self.im[i] = 0.0;

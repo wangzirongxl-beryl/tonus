@@ -16,7 +16,8 @@ use std::f64::consts::PI;
 pub const SPEC_BINS: usize = 1024;
 pub const FULL_WIN_N: usize = 4096;
 pub const FULL_FFT_N: usize = 8192;
-pub const BASS_WIN_N: usize = 2048;
+pub const BASS_INIT_WIN_N: usize = 2048;
+pub const BASS_WIN_N: usize = 3072;
 pub const BASS_FFT_N: usize = 4096;
 pub const FULL_SHORT_N: usize = 1024;
 pub const BASS_SHORT_N: usize = 512;
@@ -28,7 +29,7 @@ const ENV_MIN_SLOT_HOPS: u32 = 20; // ~0.4 s per slot -> 3.2 s rolling history
 const ENV_FLOOR_MIN: f64 = 0.0001; // -80 dBFS
 const ENV_FLOOR_MAX: f64 = 0.15;   // -16.5 dBFS sanity cap (replaces old 0.008 / -42 dBFS cap)
 const FLUX_HIST_LEN: usize = 25;
-const MAX_CANDS: usize = 32;
+pub const MAX_CANDS: usize = 40;
 pub const MAX_HYP: usize = 8;
 pub const CHIME_MASK_TAIL_US: u64 = 350_000;
 
@@ -151,6 +152,8 @@ pub struct AmbientNoiseModel {
     pub chime_mask_rem_us: u64,
     hann_win: Vec<f64>,
     hann_sum: f64,
+    hann_init: Vec<f64>,
+    hann_init_sum: f64,
 }
 
 impl AmbientNoiseModel {
@@ -163,6 +166,19 @@ impl AmbientNoiseModel {
             *w = v;
             hann_sum += v;
         }
+        let (hann_init, hann_init_sum) = if win_n == BASS_WIN_N {
+            let mut hi = vec![0.0_f64; BASS_INIT_WIN_N];
+            let mut hs = 0.0_f64;
+            let d = (BASS_INIT_WIN_N - 1) as f64;
+            for (i, w) in hi.iter_mut().enumerate() {
+                let v = 0.5 * (1.0 - (2.0 * PI * (i as f64) / d).cos());
+                *w = v;
+                hs += v;
+            }
+            (hi, hs)
+        } else {
+            (Vec::new(), 0.0)
+        };
         Self {
             psd: vec![0.0; SPEC_BINS],
             noise_psd: vec![1e-8; SPEC_BINS],
@@ -184,6 +200,8 @@ impl AmbientNoiseModel {
             chime_mask_rem_us: 0,
             hann_win,
             hann_sum,
+            hann_init,
+            hann_init_sum,
         }
     }
 
@@ -201,6 +219,17 @@ impl AmbientNoiseModel {
     pub fn hann_norm_psd_mut(&mut self) -> (&[f64], f64, &mut [f64]) {
         let norm = 4.0 / (self.hann_sum * self.hann_sum).max(1e-12);
         (&self.hann_win, norm, &mut self.psd)
+    }
+
+    #[inline]
+    pub fn hann_norm_psd_mut_for(&mut self, win_len: usize) -> (&[f64], f64, &mut [f64]) {
+        if win_len == BASS_INIT_WIN_N && !self.hann_init.is_empty() {
+            let norm = 4.0 / (self.hann_init_sum * self.hann_init_sum).max(1e-12);
+            (&self.hann_init, norm, &mut self.psd)
+        } else {
+            let norm = 4.0 / (self.hann_sum * self.hann_sum).max(1e-12);
+            (&self.hann_win, norm, &mut self.psd)
+        }
     }
 
     #[inline]
@@ -763,15 +792,44 @@ impl HarmonicScorer {
         b_prior: f64,
         lock_hz: Option<f64>,
     ) -> CandidateScore {
+        Self::score_candidate_with_bounds(
+            f0,
+            psd,
+            noise_psd,
+            res_psd,
+            df,
+            sr,
+            30.0,
+            chime_mask_active,
+            b_prior,
+            lock_hz,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn score_candidate_with_bounds(
+        f0: f64,
+        psd: &[f64],
+        noise_psd: &[f64],
+        res_psd: &[f64],
+        df: f64,
+        sr: f64,
+        min_freq_hz: f64,
+        chime_mask_active: bool,
+        b_prior: f64,
+        lock_hz: Option<f64>,
+    ) -> CandidateScore {
         let max_bin_hz = (psd.len().saturating_sub(5) as f64) * df;
         let hi_limit = (sr * 0.40).min(max_bin_hz);
+        let analysis_floor_hz = min_freq_hz.max(22.0);
         let b_use = b_prior.clamp(0.0, 0.0012);
 
-        // 1. Coarse alignment using weighted median of strong partials h=1..4
+        // 1. Coarse alignment using weighted median of strong partials h=1..8
+        // (essential when a 120-180 Hz phone HPF strips H1-H4 of A0/B0/E1).
         let mut f0_votes = [0.0_f64; 8];
         let mut f0_w = [0.0_f64; 8];
         let mut nv = 0usize;
-        for h in 1..=4usize {
+        for h in 1..=8usize {
             let hf = h as f64;
             let stretch = (1.0 + b_use * hf * hf).sqrt();
             let nom = f0 * hf * stretch;
@@ -786,7 +844,7 @@ impl HarmonicScorer {
             let snr_db = 10.0 * (p / fl).max(1e-12).log10();
             if snr_db >= 8.0 && nv < 8 {
                 f0_votes[nv] = phz / (hf * stretch);
-                f0_w[nv] = snr_db.min(30.0);
+                f0_w[nv] = snr_db.min(25.0);
                 nv += 1;
             }
         }
@@ -812,8 +870,8 @@ impl HarmonicScorer {
             }
         }
 
-        // 2. Score partials h=1..8 with relative-amplitude taper against dominant spectral peak p_dom
-        let dom_lo = ((30.0 / df).floor() as usize).clamp(2, psd.len().saturating_sub(3));
+        // 2. Score partials h=1..8 (or h=1..10 when f0 < 120 Hz) with relative-amplitude taper
+        let dom_lo = ((analysis_floor_hz / df).floor() as usize).clamp(2, psd.len().saturating_sub(3));
         let dom_hi = ((hi_limit / df).ceil() as usize).clamp(dom_lo, psd.len().saturating_sub(3));
         let mut p_dom = 0.0_f64;
         for (k, &pv) in psd.iter().enumerate().take(dom_hi + 1).skip(dom_lo) {
@@ -825,6 +883,31 @@ impl HarmonicScorer {
             }
         }
         let p_dom_safe = p_dom.max(1e-24);
+
+        // Estimate low-end phone-mic HPF knee strictly for sub-75 Hz fundamentals when the
+        // spectrum has zero strong content below 95 Hz (preserves exact E2 missing-H1 MDL penalties).
+        let f_knee = if f_use < 75.0 {
+            let k_hi = ((350.0 / df).ceil() as usize).clamp(dom_lo, psd.len().saturating_sub(3));
+            let mut found = 0.0_f64;
+            for k in dom_lo..=k_hi {
+                if psd[k] > psd[k - 1] && psd[k] >= psd[k + 1] {
+                    if chime_mask_active && is_chime_freq((k as f64) * df) {
+                        continue;
+                    }
+                    let fl = eff_floor_at(psd, noise_psd, res_psd, k);
+                    let snr_k = 10.0 * (psd[k] / fl).max(1e-12).log10();
+                    let rel_k = 10.0 * (psd[k] / p_dom_safe).max(1e-12).log10();
+                    if snr_k >= 10.0 && rel_k >= -26.0 {
+                        found = (k as f64) * df;
+                        break;
+                    }
+                }
+            }
+            found
+        } else {
+            0.0
+        };
+        let hpf_active = f_use < 75.0 && f_knee >= 95.0;
 
         let (is_locked_cand, is_sub_third_of_lock, is_sub_two_thirds_of_lock) =
             if let Some(lhz) = lock_hz {
@@ -854,11 +937,14 @@ impl HarmonicScorer {
         let mut p_h = [0.0_f64; 4]; // H1..H3 for Rattle hum_is_rejected guard & H1+H2 tracker guard
         let mut non_shared_low_power = 0.0_f64;
         let mut cand_max_p = 0.0_f64;
-        let mut ref_votes = [0.0_f64; 8];
-        let mut ref_w = [0.0_f64; 8];
+        let mut hpf_pen_saved = 0.0_f64;
+        let mut n_non_mult3 = 0usize;
+        let mut ref_votes = [0.0_f64; 10];
+        let mut ref_w = [0.0_f64; 10];
         let mut nref = 0usize;
+        let max_h = if f_use < 75.0 { 10usize } else { 8usize };
 
-        for h in 1..=8usize {
+        for h in 1..=max_h {
             let hf = h as f64;
             let stretch = (1.0 + b_use * hf * hf).sqrt();
             let nom = f_use * hf * stretch;
@@ -886,7 +972,11 @@ impl HarmonicScorer {
             }
             let fl = eff_floor_at(psd, noise_psd, res_psd, pb);
             let snr_db = 10.0 * (p / fl).max(1e-12).log10();
-            let p_side = 0.5 * (psd[pb - 2] + psd[pb + 2]) + 1e-13;
+            // Clear the Hann mainlobe at sub-75 Hz fundamentals so A0/B0/E1/F#1 never self-mask.
+            let side_off = if nom < 75.0 { 4usize } else { 2usize };
+            let sl = pb.saturating_sub(side_off);
+            let sr_b = (pb + side_off).min(psd.len().saturating_sub(1));
+            let p_side = 0.5 * (psd[sl] + psd[sr_b]) + 1e-13;
             let prom_db = 10.0 * (p / p_side).max(1e-12).log10();
             // Taper individual weak partials (< -26 dB re dominant peak) while preserving strong H2/H3/H4
             let rel_db = 10.0 * (p / p_dom_safe).max(1e-12).log10();
@@ -897,11 +987,22 @@ impl HarmonicScorer {
             };
             if is_loc && snr_db >= 7.0 && prom_db >= 3.5 && rel_w > 0.0 {
                 let c_snr = snr_db.min(30.0) * rel_w;
-                let wh = if h <= 3 { 1.0 } else if h <= 5 { 0.85 } else { 0.65 };
+                let wh = if h <= 3 {
+                    1.0
+                } else if h <= 5 {
+                    0.85
+                } else if h <= 8 {
+                    0.65
+                } else {
+                    0.50
+                };
                 score += wh * c_snr;
                 total_exc_db += c_snr;
                 if rel_w >= 0.25 {
                     n_supported += 1;
+                    if h % 3 != 0 {
+                        n_non_mult3 += 1;
+                    }
                     if (is_sub_third_of_lock || is_sub_two_thirds_of_lock)
                         && (h == 1 || h == 2 || h == 4 || h == 5)
                     {
@@ -922,26 +1023,43 @@ impl HarmonicScorer {
                     }
                     let f0_i = phz / (hf * stretch);
                     let cents_off = 1200.0 * (f0_i / f_use.max(1e-6)).log2();
-                    if cents_off.abs() < 25.0 && nref < 8 {
+                    if cents_off.abs() < 25.0 && nref < 10 {
                         ref_votes[nref] = f0_i;
                         ref_w[nref] = c_snr * if h <= 4 { 1.0 } else { 0.8 };
                         nref += 1;
                     }
                 }
             } else {
-                // MDL penalty for missing low partials (gentle on H1 for missing-fundamental E2/dipole E4)
-                match h {
-                    1 => score -= 5.0,
-                    2 => score -= 14.0,
-                    3 => score -= 18.0,
-                    5 => score -= 10.0,
-                    _ => {}
+                // MDL penalty for missing low partials (attenuated below detected phone-mic HPF knee)
+                let base_pen = match h {
+                    1 => 5.0,
+                    2 => 14.0,
+                    3 => 18.0,
+                    5 => 10.0,
+                    _ => 0.0,
+                };
+                if base_pen > 0.0 {
+                    let scale = if hpf_active && nom < f_knee {
+                        (nom / f_knee).powi(2).clamp(0.0, 1.0)
+                    } else {
+                        1.0
+                    };
+                    score -= base_pen * scale;
+                    hpf_pen_saved += base_pen * (1.0 - scale);
                 }
             }
         }
+        // Only grant phone-mic HPF missing-low-partial relief when a genuine dense comb survives
+        // (>= 4 partials including >= 2 non-multiples of 3), preventing f0/3 speech sub-harmonics
+        // (only H3, H6, H9 present) from masquerading as an HPF-filtered bass fundamental.
+        if hpf_active && (n_supported < 4 || n_non_mult3 < 2) {
+            score -= hpf_pen_saved;
+        }
 
-        // 3. Inter-harmonic midpoint penalty (kills 2*f0 like E3=164 Hz on missing-fundamental E2)
-        for m in 0..4usize {
+        // 3. Inter-harmonic midpoint penalty (kills 2*f0 like E3=164 Hz on missing-fundamental E2
+        // and A1=55 Hz on HPF-filtered A0=27.5 Hz via H5/H7/H9 midpoints).
+        let mid_count = if f_use < 75.0 { 6usize } else { 4usize };
+        for m in 0..mid_count {
             let hm = (m as f64) + 1.5;
             let stretch = (1.0 + b_use * hm * hm).sqrt();
             let mid_hz = f_use * hm * stretch;
@@ -957,7 +1075,10 @@ impl HarmonicScorer {
             }
             let fl_m = eff_floor_at(psd, noise_psd, res_psd, mb);
             let snr_m = 10.0 * (pm / fl_m).max(1e-12).log10();
-            let side_m = 0.5 * (psd[mb - 2] + psd[mb + 2]) + 1e-13;
+            let m_off = if mid_hz < 75.0 { 4usize } else { 2usize };
+            let ml = mb.saturating_sub(m_off);
+            let mr = (mb + m_off).min(psd.len().saturating_sub(1));
+            let side_m = 0.5 * (psd[ml] + psd[mr]) + 1e-13;
             let prom_m = 10.0 * (pm / side_m).max(1e-12).log10();
             if snr_m >= 8.0 && prom_m >= 5.0 {
                 let c_m = snr_m.min(30.0);
@@ -968,9 +1089,9 @@ impl HarmonicScorer {
 
         // 3b. Sub-fundamental penalty (kills 3*f0 like 588 Hz on G3=196 Hz or 742 Hz on B3=247 Hz)
         // Gate on ps >= -20 dB re f_use's strongest partial, and require strong 1/3 before 4/3 or 5/3
-        // whenever f_use/3 is within the >= 30 Hz analysis band (preserving unmuted E2->A2 arpeggios).
+        // whenever f_use/3 is within the >= analysis_floor_hz band (preserving unmuted E2->A2 arpeggios).
         let sub_power_floor = cand_max_p * 0.01;
-        let can_check_third = f_use * (1.0_f64 / 3.0) >= 30.0;
+        let can_check_third = f_use * (1.0_f64 / 3.0) >= analysis_floor_hz;
         let mut third_strong = !can_check_third;
         for (idx_f, frac) in [1.0_f64 / 3.0, 2.0_f64 / 3.0, 4.0_f64 / 3.0, 5.0_f64 / 3.0].into_iter().enumerate() {
             if is_locked_cand && idx_f >= 1 && !third_strong {
@@ -980,7 +1101,7 @@ impl HarmonicScorer {
                 continue;
             }
             let sub_hz = f_use * frac;
-            if sub_hz < 30.0 || sub_hz >= hi_limit {
+            if sub_hz < analysis_floor_hz || sub_hz >= hi_limit {
                 continue;
             }
             if chime_mask_active && is_chime_freq(sub_hz) {
@@ -995,7 +1116,10 @@ impl HarmonicScorer {
             }
             let fl_s = eff_floor_at(psd, noise_psd, res_psd, sb);
             let snr_s = 10.0 * (ps / fl_s).max(1e-12).log10();
-            let side_s = 0.5 * (psd[sb - 2] + psd[sb + 2]) + 1e-13;
+            let s_off = if sub_hz < 75.0 { 4usize } else { 2usize };
+            let sl = sb.saturating_sub(s_off);
+            let sr_b = (sb + s_off).min(psd.len().saturating_sub(1));
+            let side_s = 0.5 * (psd[sl] + psd[sr_b]) + 1e-13;
             let prom_s = 10.0 * (ps / side_s).max(1e-12).log10();
             if snr_s >= 10.0 && prom_s >= 5.0 {
                 if idx_f == 0 {
@@ -1017,6 +1141,11 @@ impl HarmonicScorer {
             score -= 40.0;
         }
         if n_odd_supported == 0 {
+            score -= 60.0;
+        }
+        // Symmetric rule for multiples of 3: a candidate supported solely by {H3, H6, H9}
+        // is strictly indistinguishable from 3*f0 (prevents bass-band f0/3 speech sub-harmonics).
+        if n_non_mult3 == 0 {
             score -= 60.0;
         }
         if n_supported <= 2 && n_supported_high >= 1 && n_odd_supported == 0 {
@@ -1181,21 +1310,43 @@ impl HarmonicScorer {
                 }
             }
         }
-        for &(phz, _snr) in &spks[..nsp] {
-            for div in 1..=3usize {
+        for (rank, &(phz, _snr)) in spks[..nsp].iter().enumerate() {
+            let max_div = if rank < 6 { 5usize } else { 3usize };
+            for div in 1..=max_div {
                 push_cand(phz / (div as f64));
+            }
+        }
+        // Adjacent-peak GCD spacing candidates recover sub-100 Hz fundamentals (A0/B0/E1)
+        // when a 120-180 Hz phone-mic HPF strips H1-H4 while preserving H5-H10.
+        let top_n = nsp.min(6);
+        let mut top_hz = [0.0_f64; 6];
+        for (i, &(phz, _)) in spks[..top_n].iter().enumerate() {
+            top_hz[i] = phz;
+        }
+        for i in 0..top_n {
+            for j in (i + 1)..top_n {
+                if top_hz[j] < top_hz[i] {
+                    top_hz.swap(i, j);
+                }
+            }
+        }
+        for i in 0..top_n.saturating_sub(1) {
+            let diff = top_hz[i + 1] - top_hz[i];
+            if diff >= min_freq_hz && diff <= 180.0 {
+                push_cand(diff);
             }
         }
 
         let mut ns = 0usize;
         for &cf in &cands[..nc] {
-            let cs = Self::score_candidate_with_lock(
+            let cs = Self::score_candidate_with_bounds(
                 cf,
                 psd,
                 noise_psd,
                 res_psd,
                 df,
                 sr,
+                min_freq_hz,
                 chime_mask_active,
                 b_prior,
                 continuity_hz,
@@ -1440,17 +1591,18 @@ pub fn polish_f0_goertzel_huber(
     let max_bin_hz = (psd.len().saturating_sub(5) as f64) * df;
     let hi_limit = (sr * 0.43).min(max_bin_hz);
 
-    let mut hs = [0.0_f64; 8];
-    let mut freqs = [0.0_f64; 8];
-    let mut snrs = [0.0_f64; 8];
-    let mut amps = [0.0_f64; 8];
+    let mut hs = [0.0_f64; 10];
+    let mut freqs = [0.0_f64; 10];
+    let mut snrs = [0.0_f64; 10];
+    let mut amps = [0.0_f64; 10];
     let mut count = 0usize;
     let mut h1_hz = 0.0_f64;
 
     let step_ratio = 2.0_f64.powf(5.0 / 1200.0); // 5-cent step across +-10 cents
     let step_log = step_ratio.ln();
+    let max_h = if f0_coarse < 75.0 { 10usize } else { 8usize };
 
-    for h in 1..=8usize {
+    for h in 1..=max_h {
         let hf = h as f64;
         let nom = f0_coarse * hf * (1.0 + b_hint * hf * hf).sqrt();
         if nom >= hi_limit || nom <= 10.0 {
@@ -1505,7 +1657,7 @@ pub fn polish_f0_goertzel_huber(
         if h == 1 {
             h1_hz = f_refined;
         }
-        if count < 8 {
+        if count < 10 {
             hs[count] = hf;
             freqs[count] = f_refined;
             snrs[count] = snr_db.min(30.0);
@@ -1533,8 +1685,8 @@ pub fn polish_f0_goertzel_huber(
     let w_of = |amp: f64, snr: f64| -> f64 {
         if cycles_in_win < 6.5 { amp * snr } else { snr }
     };
-    let mut ests = [0.0_f64; 8];
-    let mut ws = [0.0_f64; 8];
+    let mut ests = [0.0_f64; 10];
+    let mut ws = [0.0_f64; 10];
     for i in 0..count {
         let hf = hs[i];
         ests[i] = freqs[i] / (hf * (1.0 + b_hint * hf * hf).sqrt());
@@ -1566,7 +1718,7 @@ pub fn polish_f0_goertzel_huber(
     let mut valid_out = b_ema_valid;
 
     if can_update_b && count >= 3 {
-        let mut irls_w = [0.0_f64; 8];
+        let mut irls_w = [0.0_f64; 10];
         let mut f0_cur = f0_med;
         let mut b_cur = b_hint;
         let mut accepted = false;
