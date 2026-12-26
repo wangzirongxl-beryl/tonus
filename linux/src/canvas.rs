@@ -320,17 +320,41 @@ pub fn draw_note_dial(
         cr.set_source_rgb(tr, tg, tb);
     }
     cr.select_font_face("Sans", cairo::FontSlant::Normal, cairo::FontWeight::Bold);
-    cr.set_font_size(if note.len() > 1 { dial_r * 0.72 } else { dial_r * 0.88 });
+    cr.set_font_size(if note.len() >= 3 {
+        dial_r * 0.56
+    } else if note.len() > 1 {
+        dial_r * 0.72
+    } else {
+        dial_r * 0.88
+    });
     if let Ok(ext) = cr.text_extents(note) {
         cr.move_to(kx - ext.width() * 0.5 - ext.x_bearing(), ky - ext.height() * 0.5 - ext.y_bearing());
         let _ = cr.show_text(note);
     }
 }
 
-fn build_headstock_path(cr: &cairo::Context, hb: &HeadstockBounds, h: f64, is_inline: bool) {
+fn build_headstock_path(cr: &cairo::Context, hb: &HeadstockBounds, h: f64, is_inline: bool, is_balalaika: bool, is_scroll: bool) {
     let (cx, left, right, top, bottom) = (hb.cx, hb.left, hb.right, hb.top, hb.bottom);
     cr.new_path();
-    if is_inline {
+    if is_balalaika {
+        let nut_half = (hb.body_w * 0.36).max(1.0);
+        cr.move_to(cx - nut_half, h);
+        cr.line_to(cx - nut_half, bottom);
+        cr.line_to(left - 4.0, top + 20.0);
+        cr.curve_to(cx - hb.body_w * 0.16, top, cx + hb.body_w * 0.16, top, right + 4.0, top + 20.0);
+        cr.line_to(cx + nut_half, bottom);
+        cr.line_to(cx + nut_half, h);
+        cr.close_path();
+    } else if is_scroll {
+        let nut_half = (hb.body_w * 0.34).max(1.0);
+        cr.move_to(cx - nut_half, h);
+        cr.line_to(cx - nut_half, bottom);
+        cr.line_to(left + hb.body_w * 0.12, top + 44.0);
+        cr.curve_to(left + hb.body_w * 0.16, top + 2.0, right - hb.body_w * 0.16, top + 2.0, right - hb.body_w * 0.12, top + 44.0);
+        cr.line_to(cx + nut_half, bottom);
+        cr.line_to(cx + nut_half, h);
+        cr.close_path();
+    } else if is_inline {
         let nut_half = hb.body_w * 0.24;
         cr.move_to(cx - nut_half, h);
         cr.line_to(cx - nut_half, bottom - 20.0);
@@ -374,7 +398,10 @@ pub fn draw_headstock(cr: &cairo::Context, w: f64, h: f64, st: &AppState) {
     let (ar, ag, ab) = st.accent_rgb();
     let on_accent = st.on_accent_rgb();
     let is_light = st.theme == "paper";
-    let is_maple = preset.instrument == "bass";
+    let is_scroll = matches!(preset.instrument.as_str(), "violin" | "viola" | "cello" | "double_bass");
+    let is_balalaika = preset.headstock_type == "2x1";
+    let is_banjo5 = preset.headstock_type == "4x1" && strings.len() == 5;
+    let is_maple = preset.instrument == "bass" || is_scroll;
     let is_guitar = preset.instrument == "guitar";
     let (br, bg, bb) = if is_maple {
         StudioPalette::MAPLE_MID
@@ -394,7 +421,10 @@ pub fn draw_headstock(cr: &cairo::Context, w: f64, h: f64, st: &AppState) {
 
     let hb = headstock_bounds(w, h);
     let (cx, left, right, top, bottom) = (hb.cx, hb.left, hb.right, hb.top, hb.bottom);
-    let is_inline = st.headstock == "electric" || strings.len() == 5 || strings.iter().all(|s| s.side == "left");
+    let is_inline = matches!(preset.headstock_type.as_str(), "4inline" | "5inline" | "6inline")
+        || (st.headstock == "electric" && strings.len() <= 8 && !preset.paired_courses && !is_scroll && !is_balalaika && !is_banjo5)
+        || (strings.len() == 5 && !is_banjo5 && preset.headstock_type != "3x2")
+        || strings.iter().all(|s| s.side == "left");
 
     // Studio-lit radial spotlight backdrop
     let bg_grad = cairo::RadialGradient::new(cx, h * 0.44, (w.min(h) * 0.08).max(1.0), cx, h * 0.50, (w.max(h) * 0.72).max(1.0));
@@ -409,13 +439,13 @@ pub fn draw_headstock(cr: &cairo::Context, w: f64, h: f64, st: &AppState) {
     // Soft drop shadow beneath the headstock silhouette
     let _ = cr.save();
     cr.translate(2.5, 6.0);
-    build_headstock_path(cr, &hb, h, is_inline);
+    build_headstock_path(cr, &hb, h, is_inline, is_balalaika, is_scroll);
     cr.set_source_rgba(0.0, 0.0, 0.0, 0.42);
     let _ = cr.fill();
     let _ = cr.restore();
 
     // Rich woodgrain gradient fill
-    build_headstock_path(cr, &hb, h, is_inline);
+    build_headstock_path(cr, &hb, h, is_inline, is_balalaika, is_scroll);
     let wood_grad = cairo::LinearGradient::new(left, top, right, bottom);
     if is_maple {
         let (mt_r, mt_g, mt_b) = StudioPalette::MAPLE_TOP;
@@ -434,7 +464,7 @@ pub fn draw_headstock(cr: &cairo::Context, w: f64, h: f64, st: &AppState) {
 
     // Clipped woodgrain striations + studio specular lighting + inner bevel
     let _ = cr.save();
-    build_headstock_path(cr, &hb, h, is_inline);
+    build_headstock_path(cr, &hb, h, is_inline, is_balalaika, is_scroll);
     cr.clip();
 
     let grain_cols = 28;
@@ -464,19 +494,19 @@ pub fn draw_headstock(cr: &cairo::Context, w: f64, h: f64, st: &AppState) {
     let _ = cr.fill();
 
     // Inner bevel highlight along silhouette
-    build_headstock_path(cr, &hb, h, is_inline);
+    build_headstock_path(cr, &hb, h, is_inline, is_balalaika, is_scroll);
     cr.set_source_rgba(1.0, 1.0, 1.0, 0.18);
     cr.set_line_width(3.0);
     let _ = cr.stroke();
     let _ = cr.restore();
 
     // Crisp outer edge binding
-    build_headstock_path(cr, &hb, h, is_inline);
+    build_headstock_path(cr, &hb, h, is_inline, is_balalaika, is_scroll);
     cr.set_source_rgba(tr, tg, tb, if is_maple { 0.78 } else { 0.86 });
     cr.set_line_width(2.0);
     let _ = cr.stroke();
 
-    if st.headstock == "classical" && !is_inline {
+    if st.headstock == "classical" && !is_inline && !is_scroll && !is_balalaika {
         let sw = hb.body_w * 0.17;
         let sh = hb.body_h * 0.44;
         let sy = top + hb.body_h * 0.20;
@@ -536,7 +566,14 @@ pub fn draw_headstock(cr: &cairo::Context, w: f64, h: f64, st: &AppState) {
     cr.line_to(nut_x + nut_w - 2.0, nut_top + 1.0);
     let _ = cr.stroke();
 
-    let dial_r = (w * 0.068).clamp(12.0, 17.0);
+    let dial_r = if count >= 10 {
+        (w * 0.048).clamp(10.0, 13.5)
+    } else if count >= 7 {
+        (w * 0.056).clamp(11.0, 15.0)
+    } else {
+        (w * 0.068).clamp(12.0, 17.0)
+    };
+    let mut peg_coords: Vec<(f64, f64)> = Vec::with_capacity(count);
     for (i, sdef) in strings.iter().enumerate() {
         let frac = if count <= 1 {
             0.5
@@ -545,7 +582,11 @@ pub fn draw_headstock(cr: &cairo::Context, w: f64, h: f64, st: &AppState) {
             k as f64 / (count - 1) as f64
         };
         let x_nut = nut_start + frac * nut_span;
-        let (t, x_post, x_knob) = if is_inline {
+        let (t, x_post, x_knob) = if is_banjo5 && i == 0 {
+            let px = cx + (right - left) * if st.left_handed { 0.22 } else { -0.22 };
+            let kx = if st.left_handed { px + w * 0.16 } else { px - w * 0.16 };
+            (0.0, px, kx.clamp(dial_r + 6.0, w - dial_r - 6.0))
+        } else if is_inline {
             let li = left_idx.iter().position(|&k| k == i).unwrap_or(i);
             let tf = if count <= 1 { 0.5 } else { li as f64 / (count - 1) as f64 };
             let xbase = left + hb.body_w * (0.23 + tf * 0.08);
@@ -565,7 +606,12 @@ pub fn draw_headstock(cr: &cairo::Context, w: f64, h: f64, st: &AppState) {
             let kx = if st.left_handed { px - w * 0.16 } else { px + w * 0.16 };
             (tf, px, kx.clamp(dial_r + 6.0, w - dial_r - 6.0))
         };
-        let y_post = y_max - t * (y_max - y_min);
+        let y_post = if is_banjo5 && i == 0 {
+            y_max + 8.0
+        } else {
+            y_max - t * (y_max - y_min)
+        };
+        peg_coords.push((x_knob, y_post));
         let active = st.matched_idx == i as i32 && st.signal_state == 5;
         let is_locked = active && st.direction == 3;
         let selected = !st.auto_mode && st.matched_idx == i as i32;
@@ -636,10 +682,22 @@ pub fn draw_headstock(cr: &cairo::Context, w: f64, h: f64, st: &AppState) {
         draw_post_halo(cr, x_post, y_post, 11.8, ar, ag, ab, active, is_locked, selected);
 
         let mut note = st.spell(sdef.midi);
-        if is_guitar && sdef.string_number == 1 && note == "E" {
+        if preset.paired_courses || strings.len() >= 7 {
+            note = format!("{}{}", note, sdef.midi.div_euclid(12) - 1);
+        } else if is_guitar && sdef.string_number == 1 && note == "E" {
             note = "e".into();
         }
         draw_note_dial(cr, x_knob, y_post, dial_r, &note, ar, ag, ab, on_accent, is_light, active, is_locked, selected, tuned);
+    }
+
+    if preset.paired_courses && peg_coords.len() >= 6 {
+        cr.set_source_rgba(ar, ag, ab, 0.45);
+        cr.set_line_width(1.6);
+        for pair in peg_coords.chunks_exact(2) {
+            cr.move_to(pair[0].0, pair[0].1);
+            cr.line_to(pair[1].0, pair[1].1);
+            let _ = cr.stroke();
+        }
     }
 }
 

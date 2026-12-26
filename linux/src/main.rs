@@ -2,6 +2,7 @@ mod adaptive;
 mod canvas;
 mod headstock;
 mod state;
+mod tuning_picker;
 mod views;
 
 use std::cell::RefCell;
@@ -205,11 +206,16 @@ fn wire_mic_button(mic_btn: &gtk4::Button, state_rc: &Rc<RefCell<AppState>>) {
         s.dsp_temperament.store(if s.sweetened { 4 } else { 0 }, Ordering::Relaxed);
         s.dsp_stop.store(false, Ordering::Release);
         let (ring, mb, stop) = (Arc::clone(&s.pw_ring), Arc::clone(&s.frame_mailbox), Arc::clone(&s.dsp_stop));
-        let (a4, tol, temp) = (Arc::clone(&s.dsp_a4_milli_hz), Arc::clone(&s.dsp_tol_cc), Arc::clone(&s.dsp_temperament));
+        let (a4, tol, temp, psync) = (
+            Arc::clone(&s.dsp_a4_milli_hz),
+            Arc::clone(&s.dsp_tol_cc),
+            Arc::clone(&s.dsp_temperament),
+            Arc::clone(&s.dsp_preset_sync),
+        );
         s.dsp_thread = Some(std::thread::spawn(move || {
             let Ok(mut pipe) = TonusPipeline::new(48_000) else { return };
             let mut tmp = [0.0f32; 1024];
-            let (mut last_a4, mut last_tol, mut last_temp) = (0u32, 0u32, u8::MAX);
+            let (mut last_a4, mut last_tol, mut last_temp, mut last_pgen) = (0u32, 0u32, u8::MAX, 0u64);
             let mut last_notify = Instant::now();
             while !stop.load(Ordering::Acquire) {
                 let n = ring.drain_into(&mut tmp);
@@ -219,11 +225,36 @@ fn wire_mic_button(mic_btn: &gtk4::Button, state_rc: &Rc<RefCell<AppState>>) {
                         tol.load(Ordering::Relaxed),
                         temp.load(Ordering::Relaxed),
                     );
-                    if cur_a4 != last_a4 || cur_tol != last_tol || cur_temp != last_temp {
+                    let preset_snap = psync.lock().ok().and_then(|g| {
+                        if g.gen != last_pgen {
+                            Some((g.gen, g.instrument, g.manual_string_index, g.string_midis.clone()))
+                        } else {
+                            None
+                        }
+                    });
+                    if cur_a4 != last_a4 || cur_tol != last_tol || cur_temp != last_temp || preset_snap.is_some() {
                         let mut cfg = RuntimeConfig::default();
                         cfg.a4_milli_hz = cur_a4;
                         cfg.tolerance_centi_cents = cur_tol;
                         cfg.temperament = cur_temp;
+                        if let Some((pgen, inst, man_idx, midis)) = preset_snap {
+                            cfg.instrument = inst;
+                            cfg.manual_string_index = man_idx;
+                            let count = midis.len().min(cfg.string_midis.len());
+                            cfg.num_strings = count as u8;
+                            for (i, &m) in midis.iter().take(count).enumerate() {
+                                cfg.string_midis[i] = m;
+                            }
+                            last_pgen = pgen;
+                        } else if let Ok(g) = psync.lock() {
+                            cfg.instrument = g.instrument;
+                            cfg.manual_string_index = g.manual_string_index;
+                            let count = g.string_midis.len().min(cfg.string_midis.len());
+                            cfg.num_strings = count as u8;
+                            for (i, &m) in g.string_midis.iter().take(count).enumerate() {
+                                cfg.string_midis[i] = m;
+                            }
+                        }
                         pipe.set_config(cfg);
                         last_a4 = cur_a4;
                         last_tol = cur_tol;

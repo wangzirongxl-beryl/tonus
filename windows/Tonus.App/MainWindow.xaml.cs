@@ -406,13 +406,7 @@ public sealed partial class MainWindow : Window
                 ChimeBlankMs = 900,
                 NoiseGateRms = 0.0040f,
                 ManualStringIndex = _state.AutoMode ? -1 : _state.MatchedIndex,
-                Instrument = _state.CurrentPreset?.Instrument switch
-                {
-                    "bass" => (byte)TonusInstrument.Bass,
-                    "ukulele" => (byte)TonusInstrument.Ukulele,
-                    "chromatic" => (byte)TonusInstrument.Chromatic,
-                    _ => (byte)TonusInstrument.Guitar,
-                },
+                Instrument = TonusAppState.ResolveDspProfileByte(_state.CurrentPreset),
                 StringMaterial = (byte)TonusStringMaterial.Steel,
                 Temperament = CurrentTemperamentByte(),
                 AccidentalPref = (byte)TonusAccidentalPref.Auto,

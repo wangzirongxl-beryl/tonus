@@ -123,7 +123,7 @@ class TonusStore internal constructor(
     var fixtureBadge by mutableStateOf<String?>(null)
 
     val currentPreset: TuningPresetModel?
-        get() = presets.firstOrNull { it.id == selectedPresetId } ?: presets.firstOrNull()
+        get() = allCatalogPresets().firstOrNull { it.id == selectedPresetId } ?: presets.firstOrNull()
 
     val appName: String
         get() = i18nTables[lang]?.get("appName")?.jsonPrimitive?.content ?: "Tonus"
@@ -152,7 +152,7 @@ class TonusStore internal constructor(
         currentPreset?.strings?.map { it.midi }?.toIntArray() ?: IntArray(0)
 
     internal fun currentInstrumentCode(): Int =
-        TonusInstrumentKind.fromId(currentPreset?.instrument).code
+        TonusInstrumentKind.fromPreset(currentPreset).code
 
     internal fun clearTunerPitchState() {
         frame = TonusFrameSnapshot.EMPTY

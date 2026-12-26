@@ -7,20 +7,27 @@ import com.lixiaolai.tonus.core.RhythmsSeedDoc
 import com.lixiaolai.tonus.core.SeedChordModel
 import com.lixiaolai.tonus.core.TonusDirectionKind
 import com.lixiaolai.tonus.core.TonusFrameSnapshot
+import com.lixiaolai.tonus.core.TonusCatalog
 import com.lixiaolai.tonus.core.TonusHeadstockStyle
+import com.lixiaolai.tonus.core.TonusInstrumentKind
 import com.lixiaolai.tonus.core.TonusLang
 import com.lixiaolai.tonus.core.TonusSignalKind
 import com.lixiaolai.tonus.core.TonusThemeId
 import com.lixiaolai.tonus.core.TrainerSlotSpec
 import com.lixiaolai.tonus.core.TuningStringDef
+import com.lixiaolai.tonus.core.TuningsSeedDoc
+import com.lixiaolai.tonus.data.CustomTuningDraft
 import com.lixiaolai.tonus.data.TonusAudioBackend
 import com.lixiaolai.tonus.data.TonusStore
 import com.lixiaolai.tonus.data.TonusTransportOwner
+import com.lixiaolai.tonus.data.buildPresetChipGroups
 import com.lixiaolai.tonus.data.dispose
 import com.lixiaolai.tonus.data.pluckString
 import com.lixiaolai.tonus.data.processPollSnapshot
 import com.lixiaolai.tonus.data.reconcileHardwareState
 import com.lixiaolai.tonus.data.resetMetronome
+import com.lixiaolai.tonus.data.saveCustomTuning
+import com.lixiaolai.tonus.data.searchCatalogPresets
 import com.lixiaolai.tonus.data.strumChord
 import com.lixiaolai.tonus.data.tapTempo
 import com.lixiaolai.tonus.data.toggleMetronome
@@ -564,5 +571,54 @@ class TonusAppUnitTest {
             val dist = kotlin.math.hypot(168f * (x0 - x1) / 100f, 225f * (y0 - y1) / 100f)
             assertTrue("Expected safeHit=$safeHit < neighborDist[$i]=$dist", safeHit < dist)
         }
+    }
+
+    @Test
+    fun tuningCatalogGroupingCustomCrudAndDspProfileMatchSeed() {
+        val candidates = listOf(
+            File("../contracts/tunings_seed.json"),
+            File("../../contracts/tunings_seed.json"),
+            File("contracts/tunings_seed.json"),
+        )
+        val seedFile = candidates.first { it.exists() }
+        val json = Json { ignoreUnknownKeys = true }
+        val doc = json.decodeFromString<TuningsSeedDoc>(seedFile.readText(Charsets.UTF_8))
+        assertEquals(10, doc.families.size)
+        assertEquals(109, doc.presets.size)
+
+        val store = TonusStore(null, FakeTonusAudioBackend(), Dispatchers.Unconfined, persistEnabled = false)
+        store.presets = doc.presets
+
+        assertEquals(TonusInstrumentKind.BASS, TonusInstrumentKind.fromPreset(doc.presets.first { it.id == "double-bass-standard" }))
+        assertEquals(TonusInstrumentKind.UKULELE, TonusInstrumentKind.fromPreset(doc.presets.first { it.id == "violin-standard" }))
+        assertEquals(TonusInstrumentKind.GUITAR, TonusInstrumentKind.fromPreset(doc.presets.first { it.id == "cello-standard" }))
+        assertEquals(TonusInstrumentKind.CHROMATIC, TonusInstrumentKind.fromPreset(doc.presets.first { it.id == "chromatic" }))
+
+        val g12 = doc.presets.first { it.id == "guitar-12-standard" }
+        val groups = store.buildPresetChipGroups(g12)
+        assertEquals(6, groups.size)
+        assertTrue(groups.all { it.isPaired && it.items.size == 2 })
+        assertEquals("E3", groups[0].items[0].text)
+        assertEquals("E2", groups[0].items[1].text)
+
+        val created = store.saveCustomTuning(
+            CustomTuningDraft(
+                name = "Test 12-Str",
+                instrument = "guitar",
+                pairedCourses = true,
+                midis = listOf(52, 40, 57, 45, 62, 50, 67, 55, 59, 59, 64, 64),
+            )
+        ).getOrThrow()
+        assertEquals("6x6", created.headstockType)
+        assertEquals(created.id, store.selectedPresetId)
+        val roundTripped = TonusCatalog.parsePersistedCustomTuning(
+            TonusCatalog.serializeCustomTuning(created),
+            doc.presets.map { it.id }.toSet(),
+        )
+        assertEquals(created.id, roundTripped?.id)
+        assertEquals(12, roundTripped?.strings?.size)
+
+        assertTrue(store.searchCatalogPresets("Test 12-Str").any { it.id == created.id })
+        assertTrue(TonusCatalog.buildCustomTuning(null, " ", "guitar", false, listOf(40), doc.presets, emptyList()).isFailure)
     }
 }

@@ -1,4 +1,28 @@
 import {
+  CATEGORY_ORDER,
+  DEFAULT_FAMILIES,
+  MAX_CUSTOM_STRINGS,
+  TuningFamilyDef,
+  TuningPickerState,
+  TuningPreset as CatalogTuningPreset,
+  TuningStringDef as CatalogTuningStringDef,
+  buildCustomTuningFromDraft,
+  buildPresetChipGroups,
+  buildTuningPickerDialogHtml,
+  compactPresetBadge,
+  createBlankCustomDraft,
+  createDefaultPickerState,
+  duplicatePresetIntoDraft,
+  loadStoredCustomTunings,
+  localizedPresetName,
+  presetCategory,
+  presetFamily,
+  presetVariant,
+  resolveDspInstrumentCode,
+  saveStoredCustomTunings,
+  variantsForFamily,
+} from "./tuning_picker.js";
+import {
   CAGED_NAMES,
   ChordCatFilter,
   ChordDisplayMode,
@@ -75,9 +99,9 @@ type ThemeId = "emerald" | "amber" | "paper" | "cobalt";
 type HeadstockStyle = "acoustic" | "electric" | "classical" | "minimal";
 type TabId = "tuner" | "metronome" | "chords" | "rhythms" | "settings";
 
-interface LocalizedText { zh?: string; en?: string; ja?: string; es?: string; [code: string]: string | undefined; }
-interface StringDef { id: string; label: string; octave: number; midi: number; side: string; position: number; gauge: number; string_number?: number; }
-interface TuningPreset { id: string; instrument: string; headstock_type?: string; accidental_context: string; name: LocalizedText; short_name: string; strings: StringDef[]; }
+type LocalizedText = { zh?: string; en?: string; ja?: string; es?: string; [code: string]: string | undefined; };
+type StringDef = CatalogTuningStringDef;
+type TuningPreset = CatalogTuningPreset;
 interface ChordBarre { fret: number; from_string: number; to_string: number; }
 interface ChordDef { id: string; name: string; category: string; frets: number[]; base_fret: number; barre?: ChordBarre; tip: LocalizedText; }
 interface RhythmStep { label: string; type: string; accent?: boolean; }
@@ -179,7 +203,10 @@ const state = {
   trainerActiveStepId: "",
 };
 
+let families: TuningFamilyDef[] = DEFAULT_FAMILIES;
 let presets: TuningPreset[] = [];
+let customPresets: TuningPreset[] = [];
+const pickerState: TuningPickerState = createDefaultPickerState();
 let chords: ChordDef[] = [];
 let rhythms: RhythmPattern[] = [];
 let theory: WasmTheoryClient | null = null;
@@ -412,14 +439,18 @@ function t(section: string, key: string, fallback: string): string {
 }
 
 function spell(midi: number): string {
-  const preset = presets.find((p) => p.id === state.presetId);
+  const preset = currentPreset();
   const pc = ((midi % 12) + 12) % 12;
   const useFlats = state.accidental === "flats" || (state.accidental === "auto" && preset?.accidental_context === "flats");
   return useFlats ? FLATS[pc] : SHARPS[pc];
 }
 
+function allPresets(): TuningPreset[] {
+  return [...presets, ...customPresets];
+}
+
 function currentPreset(): TuningPreset | undefined {
-  return presets.find((p) => p.id === state.presetId) || presets[0];
+  return allPresets().find((p) => p.id === state.presetId) || presets[0];
 }
 
 function cssVar(name: string): string {
@@ -722,7 +753,9 @@ async function loadData(): Promise<void> {
       })
     )
   );
+  families = Array.isArray(tDoc.families) && tDoc.families.length > 0 ? tDoc.families : DEFAULT_FAMILIES;
   presets = tDoc.presets || [];
+  customPresets = loadStoredCustomTunings(presets);
   chords = cDoc.chords || [];
   rhythms = rDoc.patterns || [];
   const nextI18n: Partial<Record<LangCode, Record<string, any>>> = { en: enDoc || {} };
@@ -1077,7 +1110,7 @@ function pushWorkletConfig(): void {
     chimeBlankMs: state.chimeBlankMs,
     noiseGateRms: 0.0040,
     manualStringIndex: state.autoMode ? -1 : state.selectedStringIdx,
-    instrument: preset?.instrument === "bass" ? 1 : preset?.instrument === "ukulele" ? 2 : preset?.instrument === "chromatic" ? 3 : 0,
+    instrument: resolveDspInstrumentCode(preset),
     material: state.material === "nylon" ? 1 : 0,
     temperament: ["equal", "just", "pythagorean", "meantone", "sweetened"].indexOf(state.temperament),
     accidentalPref: state.accidental === "sharps" ? 1 : state.accidental === "flats" ? 2 : 0,
@@ -1223,8 +1256,9 @@ function describeArc(cx: number, cy: number, r: number, startAngle: number, endA
   return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${r} ${r} 0 ${largeArc} 0 ${end.x.toFixed(2)} ${end.y.toFixed(2)}`;
 }
 
-function displayNoteForString(s: StringDef, isGuitar: boolean): string {
+function displayNoteForString(s: StringDef, isGuitar: boolean, includeOctave = false): string {
   const sp = spell(s.midi);
+  if (includeOctave) return `${sp}${Math.floor(s.midi / 12) - 1}`;
   if (isGuitar && s.string_number === 1 && sp === "E") return "e";
   return sp;
 }
@@ -1246,7 +1280,7 @@ function notePegSvg(noteText: string, pegState: "idle" | "selected" | "tuned" | 
     : pegState === "tuned" ? "var(--tonus-accent-bright)"
     : "var(--tonus-peg-idle-text)";
   const sw = pegState === "locked" || pegState === "sounding" || pegState === "selected" ? "3" : "2";
-  const fontSize = noteText.length > 1 ? 21 : 27;
+  const fontSize = noteText.length >= 3 ? 17 : noteText.length > 1 ? 21 : 27;
   const specOpacity = pegState === "selected" ? "0.55" : "0.28";
   return `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28.5" fill="var(--tonus-peg-backing)" stroke="${outerStroke}" stroke-width="${sw}"/><circle cx="32" cy="32" r="24.5" fill="${fill}"/><path d="M16 20 A 19 19 0 0 1 48 20" fill="none" stroke="rgba(255,255,255,${specOpacity})" stroke-width="1.4" stroke-linecap="round"/><text x="32" y="33.5" text-anchor="middle" dominant-baseline="central" fill="${textColor}" font-size="${fontSize}" font-weight="700">${esc(noteText)}</text></svg>`;
 }
@@ -1636,20 +1670,33 @@ function renderMetroFrameDom(): void {
   });
 }
 
-function buildExtendedWoodSvg(isInline: boolean, isMaple: boolean, pegs: Array<{ idx: number; s: StringDef; point: PegPoint }>): string {
+function buildExtendedWoodSvg(
+  preset: TuningPreset,
+  isInline: boolean,
+  isMaple: boolean,
+  pegs: Array<{ idx: number; s: StringDef; point: PegPoint }>,
+): string {
   const w = 336;
   const h = 450;
   const cx = w * 0.5;
+  const hs = preset.headstock_type || "custom";
+  const isBalalaika = hs === "2x1";
+  const isScroll = ["violin", "viola", "cello", "double_bass"].includes(preset.instrument);
   const nutY = h * 0.84;
-  const nutHalfW = isInline ? w * 0.145 : w * 0.165;
-  const body = isInline
-    ? `M ${cx - nutHalfW} ${h} L ${cx - nutHalfW} ${nutY} Q ${w * 0.33} ${h * 0.78} ${w * 0.25} ${h * 0.72} L ${w * 0.44} ${h * 0.08} C ${w * 0.49} ${h * 0.02} ${w * 0.74} ${h * 0.04} ${w * 0.72} ${h * 0.14} C ${w * 0.62} ${h * 0.25} ${w * 0.73} ${h * 0.30} ${w * 0.71} ${h * 0.42} Q ${w * 0.67} ${h * 0.65} ${cx + nutHalfW} ${nutY} L ${cx + nutHalfW} ${h} Z`
-    : `M ${cx - nutHalfW} ${h} L ${cx - nutHalfW} ${nutY} Q ${w * 0.32} ${h * 0.76} ${w * 0.28} ${h * 0.68} L ${w * 0.25} ${h * 0.12} Q ${cx} ${h * 0.09} ${w * 0.75} ${h * 0.12} L ${w * 0.72} ${h * 0.68} Q ${w * 0.68} ${h * 0.76} ${cx + nutHalfW} ${nutY} L ${cx + nutHalfW} ${h} Z`;
+  const nutHalfW = isInline ? w * 0.145 : isBalalaika ? w * 0.13 : w * 0.165;
+  const body = isBalalaika
+    ? `M ${cx - nutHalfW} ${h} L ${cx - nutHalfW} ${nutY} L ${w * 0.22} ${h * 0.16} Q ${cx} ${h * 0.08} ${w * 0.78} ${h * 0.16} L ${cx + nutHalfW} ${nutY} L ${cx + nutHalfW} ${h} Z`
+    : isScroll
+      ? `M ${cx - nutHalfW} ${h} L ${cx - nutHalfW} ${nutY} Q ${w * 0.30} ${h * 0.74} ${w * 0.29} ${h * 0.58} L ${w * 0.31} ${h * 0.20} C ${w * 0.32} ${h * 0.06} ${w * 0.68} ${h * 0.06} ${w * 0.69} ${h * 0.20} L ${w * 0.71} ${h * 0.58} Q ${w * 0.70} ${h * 0.74} ${cx + nutHalfW} ${nutY} L ${cx + nutHalfW} ${h} Z`
+      : isInline
+        ? `M ${cx - nutHalfW} ${h} L ${cx - nutHalfW} ${nutY} Q ${w * 0.33} ${h * 0.78} ${w * 0.25} ${h * 0.72} L ${w * 0.44} ${h * 0.08} C ${w * 0.49} ${h * 0.02} ${w * 0.74} ${h * 0.04} ${w * 0.72} ${h * 0.14} C ${w * 0.62} ${h * 0.25} ${w * 0.73} ${h * 0.30} ${w * 0.71} ${h * 0.42} Q ${w * 0.67} ${h * 0.65} ${cx + nutHalfW} ${nutY} L ${cx + nutHalfW} ${h} Z`
+        : `M ${cx - nutHalfW} ${h} L ${cx - nutHalfW} ${nutY} Q ${w * 0.32} ${h * 0.76} ${w * 0.28} ${h * 0.68} L ${w * 0.25} ${h * 0.12} Q ${cx} ${h * 0.09} ${w * 0.75} ${h * 0.12} L ${w * 0.72} ${h * 0.68} Q ${w * 0.68} ${h * 0.76} ${cx + nutHalfW} ${nutY} L ${cx + nutHalfW} ${h} Z`;
   const g1 = isMaple ? "var(--tonus-wood-maple-1)" : "var(--tonus-wood-rose-1)";
   const g2 = isMaple ? "var(--tonus-wood-maple-2)" : "var(--tonus-wood-rose-2)";
   const g3 = isMaple ? "var(--tonus-wood-maple-3)" : "var(--tonus-wood-rose-3)";
   const trim = isMaple ? "var(--tonus-wood-trim-maple)" : "var(--tonus-wood-trim-cream)";
   const count = Math.max(1, pegs.length);
+  const postRadius = count >= 8 ? 9.5 : 12.5;
   const stringsSvg = [...pegs].sort((a, b) => a.idx - b.idx).map((peg, i) => {
     const rawX = w * peg.point.postX / 100;
     const px = state.leftHanded ? w - rawX : rawX;
@@ -1659,21 +1706,40 @@ function buildExtendedWoodSvg(isInline: boolean, isMaple: boolean, pegs: Array<{
     const xNutF = state.leftHanded ? w - xNut : xNut;
     const col = peg.s.gauge >= 3 ? "var(--tonus-string-bronze)" : "var(--tonus-string-steel)";
     const sw = Math.max(1.1, peg.s.gauge * 0.48);
-    return `<circle cx="${px}" cy="${py}" r="12.5" fill="url(#tonusChrome)"/><circle cx="${px}" cy="${py}" r="7" fill="var(--tonus-peg-backing)"/><circle cx="${px}" cy="${py}" r="5" fill="url(#tonusChrome)"/><path d="M ${xNutF} ${h} L ${xNutF} ${nutY} L ${px} ${py}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round"/>`;
+    return `<circle cx="${px}" cy="${py}" r="${postRadius}" fill="url(#tonusChrome)"/><circle cx="${px}" cy="${py}" r="${postRadius * 0.56}" fill="var(--tonus-peg-backing)"/><circle cx="${px}" cy="${py}" r="${postRadius * 0.38}" fill="url(#tonusChrome)"/><path d="M ${xNutF} ${h} L ${xNutF} ${nutY} L ${px} ${py}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round"/>`;
   }).join("");
-  return `<svg class="tonus-headstock-svg ${state.leftHanded ? "tonus-headstock-mirror" : ""}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><defs><linearGradient id="tonusWood" x1="0.2" y1="0" x2="0.8" y2="1"><stop offset="0%" stop-color="${g1}"/><stop offset="55%" stop-color="${g2}"/><stop offset="100%" stop-color="${g3}"/></linearGradient><linearGradient id="tonusChrome" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="var(--tonus-chrome-1)"/><stop offset="100%" stop-color="var(--tonus-chrome-2)"/></linearGradient></defs><path d="${body}" fill="url(#tonusWood)" stroke="${trim}" stroke-width="2.2"/><rect x="${cx - nutHalfW - 2}" y="${nutY - 5}" width="${(nutHalfW + 2) * 2}" height="10" rx="2" fill="var(--tonus-nut-bone)"/>${stringsSvg}</svg>`;
+
+  let bracketsSvg = "";
+  if (preset.paired_courses && pegs.length >= 6) {
+    for (let i = 0; i + 1 < pegs.length; i += 2) {
+      const a = pegs.find((p) => p.idx === i);
+      const b = pegs.find((p) => p.idx === i + 1);
+      if (a && b) {
+        const ax = w * (state.leftHanded ? 100 - a.point.knobX : a.point.knobX) / 100;
+        const ay = h * a.point.knobY / 100;
+        const bx = w * (state.leftHanded ? 100 - b.point.knobX : b.point.knobX) / 100;
+        const by = h * b.point.knobY / 100;
+        bracketsSvg += `<line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="var(--tonus-accent)" stroke-width="1.8" stroke-opacity="0.45"/>`;
+      }
+    }
+  }
+  const scrollVolute = isScroll
+    ? `<circle cx="${cx}" cy="${h * 0.13}" r="${w * 0.085}" fill="url(#tonusWood)" stroke="${trim}" stroke-width="1.8"/><circle cx="${cx}" cy="${h * 0.13}" r="${w * 0.036}" fill="none" stroke="${trim}" stroke-width="1.2"/>`
+    : "";
+  return `<svg class="tonus-headstock-svg ${state.leftHanded ? "tonus-headstock-mirror" : ""}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><defs><linearGradient id="tonusWood" x1="0.2" y1="0" x2="0.8" y2="1"><stop offset="0%" stop-color="${g1}"/><stop offset="55%" stop-color="${g2}"/><stop offset="100%" stop-color="${g3}"/></linearGradient><linearGradient id="tonusChrome" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="var(--tonus-chrome-1)"/><stop offset="100%" stop-color="var(--tonus-chrome-2)"/></linearGradient></defs><path d="${body}" fill="url(#tonusWood)" stroke="${trim}" stroke-width="2.2"/>${scrollVolute}<rect x="${cx - nutHalfW - 2}" y="${nutY - 5}" width="${(nutHalfW + 2) * 2}" height="10" rx="2" fill="var(--tonus-nut-bone)"/>${bracketsSvg}${stringsSvg}</svg>`;
 }
 
 function buildHeadstockStageHtml(preset: TuningPreset): string {
   const strings = preset.strings || [];
-  if (preset.headstock_type === "none" || strings.length === 0) {
+  const hs = preset.headstock_type || "3x3";
+  if (hs === "none" || strings.length === 0) {
     return `<div style="min-height:320px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;"><strong style="font-size:1.1rem;">${t("instruments", "chromatic", "Chromatic")}</strong><span class="tonus-muted">C – B</span><span class="tonus-mono tonus-muted">A4 = ${state.a4Hz} Hz</span></div>`;
   }
   const isGuitar = preset.instrument === "guitar";
-  const is4Inline = preset.headstock_type === "4inline" && strings.length === 4;
-  const is2x2 = preset.headstock_type === "2x2" && strings.length === 4;
-  const is6Choice = strings.length === 6 && (preset.headstock_type === "3x3" || preset.headstock_type === "6inline");
-  const photo = is4Inline ? HEADSTOCK_CONFIGS.bass : is2x2 ? HEADSTOCK_CONFIGS.ukulele : is6Choice ? HEADSTOCK_CONFIGS[state.headstock] : null;
+  const is4Inline = preset.instrument === "bass" && hs === "4inline" && strings.length === 4;
+  const is2x2Uke = preset.instrument === "ukulele" && hs === "2x2" && strings.length === 4;
+  const is6Choice = isGuitar && strings.length === 6 && !preset.paired_courses && (hs === "3x3" || hs === "6inline");
+  const photo = is4Inline ? HEADSTOCK_CONFIGS.bass : is2x2Uke ? HEADSTOCK_CONFIGS.ukulele : is6Choice ? HEADSTOCK_CONFIGS[state.headstock] : null;
   const hasPitch = state.signalState === 5 && state.frequencyHz > 0;
   const mirror = (pt: PegPoint): PegPoint => state.leftHanded ? { postX: 100 - pt.postX, postY: pt.postY, knobX: 100 - pt.knobX, knobY: pt.knobY } : pt;
 
@@ -1705,26 +1771,43 @@ function buildHeadstockStageHtml(preset: TuningPreset): string {
     rightStrs.forEach((x, i) => { if (photo.right[i]) pegs.push({ ...x, point: mirror(photo.right[i]) }); });
     mediaHtml = `<img src="${photo.src}" alt="${esc(loc(preset.name, preset.short_name))}" class="tonus-headstock-photo ${state.leftHanded ? "tonus-headstock-mirror" : ""}" draggable="false" />`;
   } else {
-    const isInline = strings.length === 5 || strings.every((s) => s.side === "left");
-    bg = isInline ? "var(--tonus-studio-bass)" : "var(--tonus-studio-minimal)";
-    if (isInline) {
+    const isInline = hs === "5inline" || hs === "6inline" || hs === "4inline" || (strings.length === 5 && hs !== "4x1" && hs !== "3x2") || strings.every((s) => s.side === "left");
+    const isMaple = preset.instrument === "bass" || preset.instrument === "double_bass" || ["violin", "viola", "cello"].includes(preset.instrument);
+    bg = isMaple ? "var(--tonus-studio-bass)" : "var(--tonus-studio-minimal)";
+    if (hs === "4x1" && strings.length === 5) {
+      // 5-string banjo: drone peg (idx 0) offset lower left on neck + 2 left + 2 right
+      const drone = indexed[0];
+      const ls = indexed.slice(1).filter((x) => x.s.side === "left").sort((a, b) => b.s.position - a.s.position);
+      const rs = indexed.slice(1).filter((x) => x.s.side !== "left").sort((a, b) => b.s.position - a.s.position);
+      ls.forEach((x, i) => { const py = 24 + (ls.length <= 1 ? 0.5 : i / (ls.length - 1)) * 28; pegs.push({ ...x, point: mirror({ postX: 38.5, postY: py, knobX: 19.5, knobY: py }) }); });
+      rs.forEach((x, i) => { const py = 24 + (rs.length <= 1 ? 0.5 : i / (rs.length - 1)) * 28; pegs.push({ ...x, point: mirror({ postX: 61.5, postY: py, knobX: 80.5, knobY: py }) }); });
+      if (drone) pegs.push({ ...drone, point: mirror({ postX: 38.5, postY: 71, knobX: 18.0, knobY: 71 }) });
+    } else if (hs === "2x1" && strings.length === 3) {
+      const ls = indexed.filter((x) => x.s.side === "left").sort((a, b) => b.s.position - a.s.position);
+      const rs = indexed.filter((x) => x.s.side !== "left").sort((a, b) => b.s.position - a.s.position);
+      ls.forEach((x, i) => { const py = 25 + i * 26; pegs.push({ ...x, point: mirror({ postX: 38.5, postY: py, knobX: 19.0, knobY: py }) }); });
+      rs.forEach((x) => pegs.push({ ...x, point: mirror({ postX: 61.5, postY: 38, knobX: 81.0, knobY: 38 }) }));
+    } else if (isInline) {
       const sorted = [...indexed].sort((a, b) => (a.s.string_number ?? a.idx) - (b.s.string_number ?? b.idx));
       const n = Math.max(1, sorted.length);
       pegs = sorted.map((x, i) => {
         const frac = n <= 1 ? 0.5 : i / (n - 1);
-        const postX = 55 - frac * 16.5;
-        const postY = 17.5 + frac * 50;
-        return { ...x, point: mirror({ postX, postY, knobX: postX - 21.5, knobY: postY }) };
+        const postX = 56 - frac * 18;
+        const postY = 14 + frac * 55;
+        return { ...x, point: mirror({ postX, postY, knobX: Math.max(11, postX - 22), knobY: postY }) };
       });
     } else {
       const ls = indexed.filter((x) => x.s.side === "left").sort((a, b) => b.s.position - a.s.position);
       const rs = indexed.filter((x) => x.s.side !== "left").sort((a, b) => b.s.position - a.s.position);
-      ls.forEach((x, i) => { const py = 20.5 + (ls.length <= 1 ? 0.5 : i / (ls.length - 1)) * 44.5; pegs.push({ ...x, point: mirror({ postX: 38.5, postY: py, knobX: 19.5, knobY: py }) }); });
-      rs.forEach((x, i) => { const py = 20.5 + (rs.length <= 1 ? 0.5 : i / (rs.length - 1)) * 44.5; pegs.push({ ...x, point: mirror({ postX: 61.5, postY: py, knobX: 80.5, knobY: py }) }); });
+      const topPad = strings.length >= 10 ? 12 : 20.5;
+      const span = strings.length >= 10 ? 58 : 44.5;
+      ls.forEach((x, i) => { const py = topPad + (ls.length <= 1 ? 0.5 : i / (ls.length - 1)) * span; pegs.push({ ...x, point: mirror({ postX: 38.5, postY: py, knobX: 18.5, knobY: py }) }); });
+      rs.forEach((x, i) => { const py = topPad + (rs.length <= 1 ? 0.5 : i / (rs.length - 1)) * span; pegs.push({ ...x, point: mirror({ postX: 61.5, postY: py, knobX: 81.5, knobY: py }) }); });
     }
-    mediaHtml = buildExtendedWoodSvg(isInline, preset.instrument === "bass", pegs);
+    mediaHtml = buildExtendedWoodSvg(preset, isInline, isMaple, pegs);
   }
 
+  const showOctaveInDial = Boolean(preset.paired_courses || strings.length >= 7);
   const halos = pegs.map(({ s, idx, point }) => {
     const isSel = state.selectedStringIdx === idx;
     const isMatch = state.matchedStringIdx === idx && hasPitch;
@@ -1734,7 +1817,7 @@ function buildHeadstockStageHtml(preset: TuningPreset): string {
     const glow = isMatch || inTune ? `0 0 18px ${ringColor}` : isSel ? "0 0 10px rgba(255,255,255,0.4)" : "none";
     const op = isMatch || isSel ? "0.95" : "0";
     const pulse = isMatch || isPulse ? `<span class="tonus-sound-ring" style="border-color:${ringColor === "transparent" ? "var(--tonus-accent-bright)" : ringColor};"></span>` : "";
-    return `<button type="button" class="tonus-post-halo" data-peg="${idx}" style="left:${point.postX}%;top:${point.postY}%;" aria-label="${esc(displayNoteForString(s, isGuitar))}">${pulse}<span class="tonus-post-ring" style="border-color:${ringColor};box-shadow:${glow};opacity:${op};"></span></button>`;
+    return `<button type="button" class="tonus-post-halo" data-peg="${idx}" style="left:${point.postX}%;top:${point.postY}%;" aria-label="${esc(displayNoteForString(s, isGuitar, true))}">${pulse}<span class="tonus-post-ring" style="border-color:${ringColor};box-shadow:${glow};opacity:${op};"></span></button>`;
   }).join("");
 
   const dials = pegs.map(({ s, idx, point }) => {
@@ -1744,8 +1827,9 @@ function buildHeadstockStageHtml(preset: TuningPreset): string {
     const inTune = isMatch && state.direction === 3;
     const stName: "idle" | "selected" | "tuned" | "sounding" | "locked" = inTune ? "locked" : isMatch ? "sounding" : isSel ? "selected" : isTuned ? "tuned" : "idle";
     const filt = stName === "locked" ? "drop-shadow(0 0 16px var(--tonus-accent-soft))" : stName === "sounding" ? "drop-shadow(0 0 14px rgba(245,158,11,0.5))" : "";
-    const smClass = photo?.smallDial || strings.length >= 7 ? "tonus-note-dial-sm" : "";
-    return `<button type="button" class="tonus-note-dial ${smClass}" data-peg="${idx}" style="left:${point.knobX}%;top:${point.knobY}%;${filt ? `filter:${filt};` : ""}" aria-label="${esc(displayNoteForString(s, isGuitar))}">${notePegSvg(displayNoteForString(s, isGuitar), stName)}</button>`;
+    const smClass = photo?.smallDial || strings.length >= 7 ? (strings.length >= 10 ? "tonus-note-dial-xs" : "tonus-note-dial-sm") : "";
+    const lbl = displayNoteForString(s, isGuitar, showOctaveInDial);
+    return `<button type="button" class="tonus-note-dial ${smClass}" data-peg="${idx}" style="left:${point.knobX}%;top:${point.knobY}%;${filt ? `filter:${filt};` : ""}" aria-label="${esc(displayNoteForString(s, isGuitar, true))}">${notePegSvg(lbl, stName)}</button>`;
   }).join("");
 
   return `<div class="tonus-headstock-stage" style="background:${bg};">${mediaHtml}<div class="tonus-headstock-vignette" aria-hidden="true"></div>${halos}${dials}</div>`;
@@ -1807,6 +1891,256 @@ function transposeSingleChord(symbol: string, semitones: number): string {
   return `${(useFlat ? FLATS : SHARPS)[next]}${m[3]}`;
 }
 
+function selectTuningPreset(presetId: string): void {
+  state.presetId = presetId;
+  state.selectedStringIdx = 0;
+  state.tunedStrings.clear();
+  pickerState.open = false;
+  pickerState.confirmDeleteId = null;
+  pushWorkletConfig();
+  render();
+}
+
+function openFamilyDetail(familyId: string): void {
+  if (familyId === "chromatic") {
+    const chr = presets.find((p) => p.instrument === "chromatic" || p.id === "chromatic");
+    if (chr) {
+      selectTuningPreset(chr.id);
+      return;
+    }
+  }
+  pickerState.level = "family";
+  pickerState.selectedFamilyId = familyId;
+  pickerState.confirmDeleteId = null;
+  const active = currentPreset();
+  const famPresets = presets.filter((p) => presetFamily(p) === familyId);
+  const variants = variantsForFamily(famPresets, familyId);
+  if (active && presetFamily(active) === familyId) {
+    const v = presetVariant(active);
+    pickerState.selectedVariant = variants.includes(v) ? v : (variants[0] || "");
+    const activeCat = presetCategory(active);
+    pickerState.expandedCategories = new Set<string>(activeCat === "standard" ? ["standard"] : ["standard", activeCat]);
+  } else {
+    pickerState.selectedVariant = variants[0] || "";
+    pickerState.expandedCategories = new Set<string>(["standard"]);
+  }
+  render();
+}
+
+function wireTuningPickerEvents(main: HTMLElement, _activePreset: TuningPreset | undefined): void {
+  if (!pickerState.open) return;
+  const closePicker = () => {
+    pickerState.open = false;
+    pickerState.confirmDeleteId = null;
+    render();
+  };
+  document.getElementById("picker-close-btn")?.addEventListener("click", closePicker);
+  document.getElementById("tonus-picker-backdrop")?.addEventListener("click", (ev) => {
+    if ((ev.target as HTMLElement)?.id === "tonus-picker-backdrop") closePicker();
+  });
+  document.getElementById("picker-back-btn")?.addEventListener("click", () => {
+    const wasEditor = pickerState.level === "custom_editor";
+    pickerState.level = wasEditor ? "family" : "families";
+    if (wasEditor) pickerState.selectedFamilyId = "custom";
+    pickerState.confirmDeleteId = null;
+    render();
+  });
+  const searchEl = document.getElementById("picker-search-input") as HTMLInputElement | null;
+  searchEl?.addEventListener("input", () => {
+    pickerState.searchQuery = searchEl.value;
+    const pos = searchEl.selectionStart ?? searchEl.value.length;
+    render();
+    const nextSearch = document.getElementById("picker-search-input") as HTMLInputElement | null;
+    if (nextSearch) {
+      nextSearch.focus();
+      try { nextSearch.setSelectionRange(pos, pos); } catch {}
+    }
+  });
+  document.getElementById("picker-clear-search")?.addEventListener("click", () => {
+    pickerState.searchQuery = "";
+    render();
+  });
+  main.querySelectorAll<HTMLButtonElement>("[data-picker-family]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const famId = btn.dataset.pickerFamily;
+      if (famId) openFamilyDetail(famId);
+    });
+  });
+  main.querySelectorAll<HTMLButtonElement>("[data-picker-variant]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const v = btn.dataset.pickerVariant;
+      if (v) {
+        pickerState.selectedVariant = v;
+        const active = currentPreset();
+        if (active && presetVariant(active) === v && presetCategory(active) !== "standard") {
+          pickerState.expandedCategories = new Set(["standard", presetCategory(active)]);
+        } else {
+          pickerState.expandedCategories = new Set(["standard"]);
+        }
+        render();
+      }
+    });
+  });
+  main.querySelectorAll<HTMLButtonElement>("[data-picker-cat-toggle]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const cat = btn.dataset.pickerCatToggle;
+      if (!cat) return;
+      if (pickerState.expandedCategories.has(cat)) pickerState.expandedCategories.delete(cat);
+      else pickerState.expandedCategories.add(cat);
+      render();
+    });
+  });
+  main.querySelectorAll<HTMLButtonElement>("[data-picker-select]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const pid = btn.dataset.pickerSelect;
+      if (pid) selectTuningPreset(pid);
+    });
+  });
+  main.querySelectorAll<HTMLButtonElement>("[data-picker-dup]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const pid = btn.dataset.pickerDup;
+      const src = allPresets().find((p) => p.id === pid);
+      if (!src) return;
+      pickerState.selectedFamilyId = "custom";
+      pickerState.level = "custom_editor";
+      pickerState.editor = duplicatePresetIntoDraft(src, t, loc);
+      pickerState.confirmDeleteId = null;
+      render();
+    });
+  });
+  main.querySelectorAll<HTMLButtonElement>("[data-picker-edit-custom]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const cid = btn.dataset.pickerEditCustom;
+      const found = customPresets.find((c) => c.id === cid);
+      if (!found) return;
+      pickerState.selectedFamilyId = "custom";
+      pickerState.level = "custom_editor";
+      pickerState.editor = {
+        id: found.id,
+        name: found.name.en || found.short_name,
+        instrument: found.instrument,
+        pairedCourses: Boolean(found.paired_courses),
+        strings: found.strings.map((s) => ({ midi: s.midi })),
+      };
+      pickerState.confirmDeleteId = null;
+      render();
+    });
+  });
+  document.getElementById("picker-new-custom")?.addEventListener("click", () => {
+    pickerState.selectedFamilyId = "custom";
+    pickerState.level = "custom_editor";
+    pickerState.editor = createBlankCustomDraft("guitar");
+    pickerState.confirmDeleteId = null;
+    render();
+  });
+  const ed = pickerState.editor;
+  if (pickerState.level === "custom_editor" && ed) {
+    const nameInput = document.getElementById("custom-name-input") as HTMLInputElement | null;
+    nameInput?.addEventListener("input", () => {
+      ed.name = nameInput.value;
+      ed.error = undefined;
+    });
+    const instSelect = document.getElementById("custom-inst-select") as HTMLSelectElement | null;
+    instSelect?.addEventListener("change", () => {
+      ed.instrument = instSelect.value;
+    });
+    document.getElementById("custom-str-dec")?.addEventListener("click", () => {
+      if (ed.strings.length > 1) {
+        ed.strings.pop();
+        if (ed.strings.length !== 6 && ed.strings.length !== 8 && ed.strings.length !== 12) {
+          ed.pairedCourses = false;
+        }
+        render();
+      }
+    });
+    document.getElementById("custom-str-inc")?.addEventListener("click", () => {
+      if (ed.strings.length < MAX_CUSTOM_STRINGS) {
+        const lastMidi = ed.strings[ed.strings.length - 1]?.midi ?? 64;
+        ed.strings.push({ midi: Math.min(108, lastMidi + 4) });
+        render();
+      }
+    });
+    const pairedToggle = document.getElementById("custom-paired-toggle") as HTMLInputElement | null;
+    pairedToggle?.addEventListener("change", () => {
+      ed.pairedCourses = pairedToggle.checked;
+      render();
+    });
+    main.querySelectorAll<HTMLButtonElement>("[data-custom-midi-dec]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.dataset.customMidiDec);
+        if (ed.strings[idx] && ed.strings[idx].midi > 12) {
+          ed.strings[idx].midi -= 1;
+          render();
+        }
+      });
+    });
+    main.querySelectorAll<HTMLButtonElement>("[data-custom-midi-inc]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.dataset.customMidiInc);
+        if (ed.strings[idx] && ed.strings[idx].midi < 108) {
+          ed.strings[idx].midi += 1;
+          render();
+        }
+      });
+    });
+    main.querySelectorAll<HTMLButtonElement>("[data-custom-play]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const midi = Number(btn.dataset.customPlay);
+        if (Number.isFinite(midi)) void playReferenceTone(midi);
+      });
+    });
+    document.getElementById("custom-save-tune")?.addEventListener("click", () => {
+      if (nameInput) ed.name = nameInput.value;
+      const res = buildCustomTuningFromDraft(ed, presets, customPresets);
+      if (!res.ok) {
+        ed.error = res.error;
+        render();
+        return;
+      }
+      const existingIdx = customPresets.findIndex((c) => c.id === res.tuning.id);
+      if (existingIdx >= 0) customPresets[existingIdx] = res.tuning;
+      else customPresets.push(res.tuning);
+      saveStoredCustomTunings(customPresets);
+      pickerState.editor = null;
+      selectTuningPreset(res.tuning.id);
+    });
+    document.getElementById("custom-duplicate-btn")?.addEventListener("click", () => {
+      if (nameInput) ed.name = nameInput.value;
+      ed.id = null;
+      ed.name = `${ed.name.trim() || "Custom"} (Copy)`.slice(0, 80);
+      pickerState.confirmDeleteId = null;
+      render();
+    });
+    document.getElementById("custom-delete-ask")?.addEventListener("click", () => {
+      pickerState.confirmDeleteId = ed.id;
+      render();
+    });
+    document.getElementById("custom-delete-confirm")?.addEventListener("click", () => {
+      if (!ed.id) return;
+      customPresets = customPresets.filter((c) => c.id !== ed.id);
+      saveStoredCustomTunings(customPresets);
+      if (state.presetId === ed.id) {
+        state.presetId = presets[0]?.id || "guitar-standard";
+        state.selectedStringIdx = 0;
+        state.tunedStrings.clear();
+        pushWorkletConfig();
+      }
+      pickerState.editor = null;
+      pickerState.confirmDeleteId = null;
+      pickerState.level = "family";
+      pickerState.selectedFamilyId = "custom";
+      render();
+    });
+    document.getElementById("custom-cancel-btn")?.addEventListener("click", () => {
+      pickerState.editor = null;
+      pickerState.confirmDeleteId = null;
+      pickerState.level = "family";
+      pickerState.selectedFamilyId = "custom";
+      render();
+    });
+  }
+}
+
 function render(): void {
   document.documentElement.dataset.theme = state.theme;
   document.documentElement.lang = state.lang;
@@ -1837,7 +2171,7 @@ function render(): void {
     const d = computeTunerDisplay();
     const preset = d.preset;
     const isGuitar = preset?.instrument === "guitar";
-    const is6Choice = Boolean(preset && preset.strings.length === 6 && (preset.headstock_type === "3x3" || preset.headstock_type === "6inline"));
+    const is6Choice = Boolean(preset && preset.strings.length === 6 && !preset.paired_courses && (preset.headstock_type === "3x3" || preset.headstock_type === "6inline"));
     const { hasPitch, isActive, hasLiveAudio, inTune, effectiveDir, MAX_ANGLE, needleAngle, targetStr, targetFreqHz, heroLabel, centsDisplay, freqDisplay, levelPct, status, pitchCol } = d;
     const tolAngle = Math.max(3, needleAngleDeg(state.toleranceCents, true, MAX_ANGLE));
     const arcCX = 180;
@@ -1867,11 +2201,28 @@ function render(): void {
       return `<span class="tonus-led-seg" style="background:${bg};"></span>`;
     }).join("");
 
+    const chipGroups = preset && preset.strings.length > 0
+      ? buildPresetChipGroups(preset, (midi, tuningIsFlat) => {
+          const pc = ((midi % 12) + 12) % 12;
+          const useFlats = state.accidental === "flats" || (state.accidental === "auto" && tuningIsFlat);
+          return (useFlats ? FLATS : SHARPS)[pc];
+        })
+      : [];
     const noteStrip = preset && preset.strings.length > 0
-      ? `<div class="tonus-note-strip">${preset.strings.map((s, idx) => {
-          const act = state.selectedStringIdx === idx;
+      ? `<div class="tonus-note-strip">${chipGroups.map((grp) => {
+          if (grp.isPaired) {
+            return `<div class="tonus-course-card">${grp.items.map((it) => {
+              const act = state.selectedStringIdx === it.idx;
+              const tun = state.tunedStrings.has(it.id);
+              return `<button type="button" class="tonus-note-chip tonus-note-chip-half ${act ? "tonus-note-chip-active" : tun ? "tonus-note-chip-tuned" : ""}" data-peg="${it.idx}">${esc(it.text)}</button>`;
+            }).join("")}</div>`;
+          }
+          const it = grp.items[0];
+          const s = preset.strings[it.idx];
+          const act = state.selectedStringIdx === it.idx;
           const tun = state.tunedStrings.has(s.id);
-          return `<button type="button" class="tonus-note-chip ${act ? "tonus-note-chip-active" : tun ? "tonus-note-chip-tuned" : ""}" data-peg="${idx}">${esc(displayNoteForString(s, isGuitar))}</button>`;
+          const lbl = preset.strings.length >= 7 ? it.text : displayNoteForString(s, isGuitar, false);
+          return `<button type="button" class="tonus-note-chip ${act ? "tonus-note-chip-active" : tun ? "tonus-note-chip-tuned" : ""}" data-peg="${it.idx}">${esc(lbl)}</button>`;
         }).join("")}</div>`
       : "";
 
@@ -1879,17 +2230,30 @@ function render(): void {
       ? `<div class="tonus-style-switcher" role="group" aria-label="Headstock style">${(["acoustic", "electric", "classical", "minimal"] as HeadstockStyle[]).map((hs) => `<button type="button" class="tonus-style-tab" data-hs-pick="${hs}" aria-pressed="${state.headstock === hs}">${esc(t("headstock", hs, hs))}</button>`).join("")}</div>`
       : "";
 
+    const triggerLabel = preset ? localizedPresetName(preset, t, loc) : "Standard";
+    const triggerBadge = preset ? compactPresetBadge(preset, t) : "";
+    const pickerHtml = buildTuningPickerDialogHtml({
+      picker: pickerState,
+      families,
+      builtins: presets,
+      customs: customPresets,
+      activePresetId: state.presetId,
+      accidentalPref: state.accidental,
+      t,
+      loc,
+      spellNote: (midi, tuningIsFlat) => {
+        const pc = ((midi % 12) + 12) % 12;
+        return (tuningIsFlat ? FLATS : SHARPS)[pc];
+      },
+    });
+
     main.innerHTML = `
       <div class="tonus-toolbar">
-        <select class="tonus-select" id="preset-select" aria-label="Tuning preset">
-          ${presets.map((p) => {
-            const pName = loc(p.name, p.short_name).replace(/\s*\(Low B0\)/, "");
-            const dup = pName.toLowerCase().includes(p.short_name.toLowerCase());
-            const bassSeq = pName.toLowerCase().includes("bass") ? /^bass\s+([a-g#b]+)$/i.exec(p.short_name) : null;
-            const optLbl = dup ? pName : bassSeq ? `${pName} (${bassSeq[1]})` : `${pName} (${p.short_name})`;
-            return `<option value="${p.id}" ${p.id === state.presetId ? "selected" : ""}>${esc(optLbl)}</option>`;
-          }).join("")}
-        </select>
+        <button type="button" class="tonus-picker-trigger" id="tuning-picker-trigger" aria-haspopup="dialog" aria-expanded="${pickerState.open}">
+          <span class="tonus-picker-trigger-name">${esc(triggerLabel)}</span>
+          ${triggerBadge ? `<span class="tonus-picker-trigger-badge">${esc(triggerBadge)}</span>` : ""}
+          <span class="tonus-picker-trigger-chev" aria-hidden="true">▾</span>
+        </button>
         <div class="tonus-chip-row">
           <button type="button" class="tonus-chip" data-mat="steel" aria-pressed="${state.material === "steel"}">${t("settings", "stringSteel", "Steel")}</button>
           <button type="button" class="tonus-chip" data-mat="nylon" aria-pressed="${state.material === "nylon"}">${t("settings", "stringNylon", "Nylon")}</button>
@@ -1965,7 +2329,7 @@ function render(): void {
         <section class="tonus-panel tonus-headstock-card">
           <div class="tonus-status-row">
             <div class="tonus-hs-header-text">
-              <div class="tonus-hs-title">${esc(preset ? loc(preset.name, preset.short_name) : t("headstock", state.headstock, state.headstock))}</div>
+              <div class="tonus-hs-title">${esc(preset ? localizedPresetName(preset, t, loc) : t("headstock", state.headstock, state.headstock))}</div>
               <div id="tonus-hs-sub" class="tonus-hs-sub">${esc(t("tuner", "tunedProgress", "Tuned"))} ${state.tunedStrings.size}/${preset?.strings.length || 0} · ${esc(t("tuner", "tapPegHint", "Tap peg to hear"))}</div>
             </div>
             <button type="button" class="tonus-chip" id="auto-mode-btn" aria-pressed="${state.autoMode}">${state.autoMode ? t("tuner", "autoMode", "Auto") : t("tuner", "manualMode", "Lock")}</button>
@@ -1974,15 +2338,17 @@ function render(): void {
           <div id="tonus-headstock-wrap">${preset ? buildHeadstockStageHtml(preset) : ""}</div>
           ${noteStrip}
         </section>
-      </div>`;
+      </div>
+      ${pickerHtml}`;
     renderGaugeOnly(false);
-    document.getElementById("preset-select")?.addEventListener("change", (ev) => {
-      state.presetId = (ev.target as HTMLSelectElement).value;
-      state.selectedStringIdx = 0;
-      state.tunedStrings.clear();
-      pushWorkletConfig();
+    document.getElementById("tuning-picker-trigger")?.addEventListener("click", () => {
+      pickerState.open = true;
+      pickerState.level = "families";
+      pickerState.searchQuery = "";
+      pickerState.confirmDeleteId = null;
       render();
     });
+    wireTuningPickerEvents(main, preset);
     main.querySelectorAll<HTMLButtonElement>("[data-mat]").forEach((b) => b.addEventListener("click", () => {
       state.material = b.dataset.mat as "steel" | "nylon";
       pushWorkletConfig();

@@ -42,13 +42,14 @@ pub fn resolve_photo_kind(preset: &TuningPreset, style: &str) -> Option<Headstoc
     if preset.headstock_type == "none" || preset.strings.is_empty() {
         return None;
     }
-    if preset.headstock_type == "4inline" && preset.strings.len() == 4 {
+    if preset.instrument == "bass" && preset.headstock_type == "4inline" && preset.strings.len() == 4 {
         return Some(HeadstockPhotoKind::Bass);
     }
-    if preset.headstock_type == "2x2" && preset.strings.len() == 4 {
+    if preset.instrument == "ukulele" && preset.headstock_type == "2x2" && preset.strings.len() == 4 {
         return Some(HeadstockPhotoKind::Ukulele);
     }
     let is_6_guitar = preset.instrument == "guitar"
+        && !preset.paired_courses
         && preset.strings.len() == 6
         && (preset.headstock_type == "3x3" || preset.headstock_type == "6inline");
     if !is_6_guitar {
@@ -264,7 +265,9 @@ pub fn draw_photo_overlay(cr: &cairo::Context, w: f64, h: f64, st: &AppState, ki
         draw_post_halo(cr, px, py, post_halo_r, ar, ag, ab, is_matched, is_locked, is_selected);
 
         let mut note = st.spell(peg.def.midi);
-        if preset.instrument == "guitar" && peg.def.string_number == 1 && note == "E" {
+        if preset.paired_courses || preset.strings.len() >= 7 {
+            note = format!("{}{}", note, peg.def.midi.div_euclid(12) - 1);
+        } else if preset.instrument == "guitar" && peg.def.string_number == 1 && note == "E" {
             note = "e".into();
         }
         draw_note_dial(cr, kx, ky, dial_r, &note, ar, ag, ab, on_accent, is_light, is_matched, is_locked, is_selected, is_tuned);

@@ -32,7 +32,7 @@ private fun TonusStore.readAsset(path: String): String =
 internal fun TonusStore.loadSeedsAndI18n() {
     runCatching {
         val tDoc = json.decodeFromString<TuningsSeedDoc>(readAsset("tunings_seed.json"))
-        presets = tDoc.presets
+        presets = loadCatalogSeed(tDoc)
     }
     runCatching {
         val cDoc = json.decodeFromString<ChordsSeedDoc>(readAsset("chords_seed.json"))
@@ -76,8 +76,7 @@ internal fun TonusStore.loadPersistedState() {
         hapticsEnabled = s.hapticsEnabled
         capoFret = s.capoFret.coerceIn(0, 7)
         bpm = s.bpm.coerceIn(20.0, 300.0)
-        trainerEnabled = s.trainerEnabled
-        tunedStrings = s.tunedStrings.toSet()
+        trainerEnabled = s.trainerEnabled; restoreCatalogCustomTunings(s.customTunings); tunedStrings = s.tunedStrings.toSet()
         if (kernel.isOpen) {
             kernel.dispatch("{\"op\":\"set_capo_fret\",\"capo_fret\":$capoFret}")
         }
@@ -110,6 +109,7 @@ fun TonusStore.saveState() {
             bpm = bpm,
             trainerEnabled = trainerEnabled,
             tunedStrings = tunedStrings.toList().sorted(),
+            customTunings = serializedCustomTunings(),
         )
         val payload = json.encodeToString(doc)
         scope.launch(ioDispatcher) {

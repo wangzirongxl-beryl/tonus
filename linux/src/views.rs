@@ -1086,11 +1086,34 @@ fn build_tuner(
     hs_card.add_css_class("card");
     hs_card.add_css_class("tonus-card-pad");
     let hs_hdr = gtk4::Box::new(gtk4::Orientation::Horizontal, GAP_SM);
-    let hs_title = gtk4::Label::new(Some(&st.t("headstock", &st.headstock, &st.headstock)));
-    hs_title.add_css_class("heading");
-    hs_title.set_ellipsize(gtk4::pango::EllipsizeMode::End);
-    hs_title.set_halign(gtk4::Align::Start);
-    hs_title.set_hexpand(true);
+    let picker_btn_box = gtk4::Box::new(gtk4::Orientation::Horizontal, GAP_XS);
+    let picker_name = st
+        .current_preset()
+        .map(|p| st.localized_preset_name(p))
+        .unwrap_or_else(|| "Standard".into());
+    let picker_badge = st
+        .current_preset()
+        .map(|p| st.compact_preset_badge(p))
+        .unwrap_or_default();
+    let picker_name_lbl = gtk4::Label::new(Some(&picker_name));
+    picker_name_lbl.set_ellipsize(gtk4::pango::EllipsizeMode::End);
+    picker_btn_box.append(&picker_name_lbl);
+    if !picker_badge.is_empty() {
+        let badge_lbl = gtk4::Label::new(Some(&picker_badge));
+        badge_lbl.add_css_class("caption");
+        badge_lbl.add_css_class("dim-label");
+        picker_btn_box.append(&badge_lbl);
+    }
+    picker_btn_box.append(&gtk4::Image::from_icon_name("pan-down-symbolic"));
+    let picker_btn = gtk4::Button::builder()
+        .child(&picker_btn_box)
+        .hexpand(true)
+        .halign(gtk4::Align::Start)
+        .build();
+    let (st_pk, rf_pk) = (Rc::clone(state_rc), Rc::clone(refresh_cb));
+    picker_btn.connect_clicked(move |btn| {
+        crate::tuning_picker::show_tuning_picker_dialog(btn.upcast_ref::<gtk4::Widget>(), &st_pk, &rf_pk);
+    });
     let mode_btn = gtk4::Button::with_label(&if st.auto_mode {
         st.t("tuner", "autoMode", "Auto")
     } else {
@@ -1098,30 +1121,35 @@ fn build_tuner(
     });
     let (st_m, rf_m) = (Rc::clone(state_rc), Rc::clone(refresh_cb));
     mode_btn.connect_clicked(move |_| {
-        let next_auto = !st_m.borrow().auto_mode;
-        st_m.borrow_mut().auto_mode = next_auto;
+        {
+            let mut s = st_m.borrow_mut();
+            s.auto_mode = !s.auto_mode;
+            s.sync_dsp_preset();
+        }
         if let Some(f) = rf_m.borrow().as_ref() { f(); }
     });
-    hs_hdr.append(&hs_title);
+    hs_hdr.append(&picker_btn);
     hs_hdr.append(&mode_btn);
     hs_card.append(&hs_hdr);
 
     let hs_area = gtk4::DrawingArea::new();
     hs_area.set_vexpand(true);
-    let preset_instrument = st.current_preset().map(|p| p.instrument.as_str()).unwrap_or("guitar");
+    let is_chromatic = st
+        .current_preset()
+        .map(|p| p.headstock_type == "none" || p.strings.is_empty())
+        .unwrap_or(false);
     let photo_kind = st.current_preset().and_then(|p| crate::headstock::resolve_photo_kind(p, &st.headstock));
-    let hs_title_key = match photo_kind {
-        Some(crate::headstock::HeadstockPhotoKind::Bass) => ("instruments", "bass", "Bass"),
-        Some(crate::headstock::HeadstockPhotoKind::Ukulele) => ("instruments", "ukulele", "Ukulele"),
-        _ if preset_instrument == "bass" => ("instruments", "bass", "Bass"),
-        _ if preset_instrument == "ukulele" => ("instruments", "ukulele", "Ukulele"),
-        _ => ("headstock", st.headstock.as_str(), st.headstock.as_str()),
-    };
-    hs_title.set_label(&st.t(hs_title_key.0, hs_title_key.1, hs_title_key.2));
 
     let photo_with_tex = photo_kind
         .and_then(|kind| crate::headstock::load_texture(kind, st.left_handed).map(|tex| (kind, tex)));
-    if let Some((kind, tex)) = photo_with_tex {
+    if is_chromatic {
+        let chr = adw::StatusPage::builder()
+            .title(st.t("instruments", "chromatic", "Chromatic"))
+            .description(format!("C – B · A4 = {} Hz", st.a4_hz))
+            .vexpand(true)
+            .build();
+        hs_card.append(&chr);
+    } else if let Some((kind, tex)) = photo_with_tex {
         let aspect = gtk4::AspectFrame::new(0.5, 0.5, 896.0 / 1200.0, false);
         aspect.set_vexpand(true);
         aspect.set_hexpand(true);
@@ -1165,6 +1193,7 @@ fn build_tuner(
                 s.cents = 0.0;
                 s.detected_midi = 0;
                 s.direction = 0;
+                s.sync_dsp_preset();
                 drop(s);
                 if let Some(f) = rf_peg.borrow().as_ref() { f(); }
             }
@@ -1188,7 +1217,13 @@ fn build_tuner(
                 let Some(preset) = s.current_preset() else { return; };
                 let strings = &preset.strings;
                 if strings.is_empty() { return; }
-                let is_inline = s.headstock == "electric" || strings.len() == 5 || strings.iter().all(|st| st.side == "left");
+                let is_banjo5 = preset.headstock_type == "4x1" && strings.len() == 5;
+                let is_scroll = matches!(preset.instrument.as_str(), "violin" | "viola" | "cello" | "double_bass");
+                let is_balalaika = preset.headstock_type == "2x1";
+                let is_inline = matches!(preset.headstock_type.as_str(), "4inline" | "5inline" | "6inline")
+                    || (s.headstock == "electric" && strings.len() <= 8 && !preset.paired_courses && !is_scroll && !is_balalaika && !is_banjo5)
+                    || (strings.len() == 5 && !is_banjo5 && preset.headstock_type != "3x2")
+                    || strings.iter().all(|st| st.side == "left");
                 let hb = headstock_bounds(w, h);
                 let mut left_idx: Vec<usize> = (0..strings.len()).filter(|&i| is_inline || strings[i].side == "left").collect();
                 if is_inline { left_idx.sort(); } else { left_idx.sort_by_key(|&i| strings[i].position); }
@@ -1196,7 +1231,9 @@ fn build_tuner(
                 right_idx.sort_by_key(|&i| strings[i].position);
                 let mut best = (0usize, f64::MAX);
                 for i in 0..strings.len() {
-                    let (t, px) = if is_inline {
+                    let (t, px) = if is_banjo5 && i == 0 {
+                        (0.0, hb.cx + hb.body_w * if s.left_handed { 0.22 } else { -0.22 })
+                    } else if is_inline {
                         let li = left_idx.iter().position(|&k| k == i).unwrap_or(i);
                         let tf = if strings.len() <= 1 { 0.5 } else { li as f64 / (strings.len() - 1) as f64 };
                         let xb = hb.left + hb.body_w * (0.23 + tf * 0.08);
@@ -1210,7 +1247,7 @@ fn build_tuner(
                         let tf = if right_idx.len() <= 1 { 0.5 } else { ri as f64 / (right_idx.len() - 1) as f64 };
                         (tf, hb.cx + hb.body_w * if s.left_handed { -0.22 } else { 0.22 })
                     };
-                    let py = hb.y_max - t * (hb.y_max - hb.y_min);
+                    let py = if is_banjo5 && i == 0 { hb.y_max + 8.0 } else { hb.y_max - t * (hb.y_max - hb.y_min) };
                     let dist = (x - px).hypot(y - py);
                     if dist < best.1 { best = (i, dist); }
                 }
@@ -1225,11 +1262,49 @@ fn build_tuner(
                 s.cents = 0.0;
                 s.detected_midi = 0;
                 s.direction = 0;
+                s.sync_dsp_preset();
             }
             if let Some(f) = rf_peg.borrow().as_ref() { f(); }
         });
         hs_area.add_controller(click);
         hs_card.append(&hs_area);
+    }
+
+    if let Some(preset) = st.current_preset() {
+        if preset.paired_courses && preset.strings.len() >= 6 && preset.strings.len() % 2 == 0 {
+            let strip = gtk4::FlowBox::new();
+            strip.set_selection_mode(gtk4::SelectionMode::None);
+            strip.set_row_spacing(4);
+            strip.set_column_spacing(6);
+            strip.set_halign(gtk4::Align::Center);
+            for (course_idx, pair) in preset.strings.chunks_exact(2).enumerate() {
+                let card = gtk4::Box::new(gtk4::Orientation::Horizontal, 2);
+                card.add_css_class("linked");
+                for sub in 0..2 {
+                    let sdef = &pair[sub];
+                    let peg_idx = course_idx * 2 + sub;
+                    let lbl = format!("{}{}", st.spell(sdef.midi), sdef.midi.div_euclid(12) - 1);
+                    let btn = gtk4::Button::with_label(&lbl);
+                    if !st.auto_mode && st.matched_idx == peg_idx as i32 {
+                        btn.add_css_class("suggested-action");
+                    }
+                    let (st_c, rf_c) = (Rc::clone(state_rc), Rc::clone(refresh_cb));
+                    btn.connect_clicked(move |_| {
+                        {
+                            let mut s = st_c.borrow_mut();
+                            s.auto_mode = false;
+                            s.matched_idx = peg_idx as i32;
+                            s.signal_state = 0;
+                            s.sync_dsp_preset();
+                        }
+                        if let Some(f) = rf_c.borrow().as_ref() { f(); }
+                    });
+                    card.append(&btn);
+                }
+                strip.insert(&card, -1);
+            }
+            hs_card.append(&strip);
+        }
     }
 
     let footer = gtk4::Box::new(gtk4::Orientation::Horizontal, GAP_SM);

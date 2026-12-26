@@ -1,5 +1,6 @@
 package com.lixiaolai.tonus.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -9,11 +10,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -24,6 +28,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -47,6 +52,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -58,6 +64,8 @@ import com.lixiaolai.tonus.core.TonusSignalKind
 import com.lixiaolai.tonus.core.TuningPresetModel
 import com.lixiaolai.tonus.core.TuningStringDef
 import com.lixiaolai.tonus.data.TonusStore
+import com.lixiaolai.tonus.data.buildPresetChipGroups
+import com.lixiaolai.tonus.data.localizedInstrumentName
 import com.lixiaolai.tonus.data.pluckString
 import com.lixiaolai.tonus.data.syncEngine
 import com.lixiaolai.tonus.ui.theme.LocalTonusExtraColors
@@ -114,9 +122,10 @@ private enum class HeadstockPhotoKind(
 
 private fun resolvePhotoKind(preset: TuningPresetModel?, style: TonusHeadstockStyle): HeadstockPhotoKind? {
     if (preset == null || preset.headstockType == "none" || preset.strings.isEmpty()) return null
-    if (preset.headstockType == "4inline" && preset.strings.size == 4) return HeadstockPhotoKind.BASS
-    if (preset.headstockType == "2x2" && preset.strings.size == 4) return HeadstockPhotoKind.UKULELE
+    if (preset.instrument == "bass" && preset.headstockType == "4inline" && preset.strings.size == 4) return HeadstockPhotoKind.BASS
+    if (preset.instrument == "ukulele" && preset.headstockType == "2x2" && preset.strings.size == 4) return HeadstockPhotoKind.UKULELE
     val is6StringGuitar = preset.instrument == "guitar" &&
+        !preset.pairedCourses &&
         preset.strings.size == 6 &&
         (preset.headstockType == "3x3" || preset.headstockType == "6inline")
     if (!is6StringGuitar) return null
@@ -157,6 +166,9 @@ private fun mapPhotoPegs(preset: TuningPresetModel, kind: HeadstockPhotoKind, le
 
 private fun pegDisplayNote(store: TonusStore, preset: TuningPresetModel?, def: TuningStringDef): String {
     val note = store.spelledNoteName(def.midi)
+    if (preset != null && (preset.pairedCourses || preset.strings.size >= 7)) {
+        return "$note${Math.floorDiv(def.midi, 12) - 1}"
+    }
     return if (preset?.instrument == "guitar" && def.stringNumber == 1 && note == "E") "e" else note
 }
 
@@ -204,9 +216,9 @@ fun HeadstockCard(store: TonusStore, modifier: Modifier = Modifier) {
             verticalArrangement = Arrangement.spacedBy(TonusTokens.spaceMD),
         ) {
             val headerTitle = when {
-                preset?.instrument == "bass" || photoKind == HeadstockPhotoKind.BASS -> store.t("instruments", "bass", "Bass")
-                preset?.instrument == "ukulele" || photoKind == HeadstockPhotoKind.UKULELE -> store.t("instruments", "ukulele", "Ukulele")
-                else -> store.t("headstock", style.id, style.id.replaceFirstChar { it.uppercase() })
+                preset == null -> store.t("headstock", style.id, style.id.replaceFirstChar { it.uppercase() })
+                preset.instrument == "guitar" && photoKind != null -> store.t("headstock", style.id, style.id.replaceFirstChar { it.uppercase() })
+                else -> store.localizedInstrumentName(preset.instrument)
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -339,8 +351,12 @@ fun HeadstockCard(store: TonusStore, modifier: Modifier = Modifier) {
                 }
             } else {
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                    ExtendedProceduralHeadstock(store = store, strings = strings)
+                    ExtendedProceduralHeadstock(store = store, preset = preset, strings = strings)
                 }
+            }
+
+            if (preset != null && preset.pairedCourses && strings.isNotEmpty()) {
+                PairedCoursesBottomStrip(store = store, preset = preset)
             }
 
             Row(
@@ -371,16 +387,81 @@ fun HeadstockCard(store: TonusStore, modifier: Modifier = Modifier) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ExtendedProceduralHeadstock(store: TonusStore, strings: List<TuningStringDef>) {
+private fun PairedCoursesBottomStrip(store: TonusStore, preset: TuningPresetModel) {
+    val cs = MaterialTheme.colorScheme
+    val extra = LocalTonusExtraColors.current
+    val groups = store.buildPresetChipGroups(preset)
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(TonusTokens.spaceSM, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(TonusTokens.spaceXS),
+        ) {
+            groups.forEach { grp ->
+                Surface(
+                    shape = RoundedCornerShape(TonusTokens.radiusSM),
+                    color = cs.surfaceContainer,
+                    border = BorderStroke(TonusTokens.cardBorder, cs.outlineVariant),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        grp.items.forEachIndexed { subIdx, it ->
+                            val isSel = !store.autoMode && store.selectedStringIndex == it.index
+                            val isTuned = store.tunedStrings.contains(it.id)
+                            Box(
+                                modifier = Modifier
+                                    .heightIn(min = 38.dp)
+                                    .clickable(role = Role.Button) {
+                                        val def = preset.strings.getOrNull(it.index) ?: return@clickable
+                                        store.pluckString(def, it.index)
+                                    }
+                                    .background(if (isSel) cs.secondaryContainer else Color.Transparent)
+                                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = it.text,
+                                    style = MaterialTheme.typography.labelMedium.copy(fontFamily = FontFamily.Monospace),
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (isSel) extra.accentBright else if (isTuned) cs.primary else cs.onSurface,
+                                )
+                            }
+                            if (subIdx == 0 && grp.items.size > 1) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(width = 1.dp, height = 20.dp)
+                                        .background(cs.outlineVariant),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExtendedProceduralHeadstock(
+    store: TonusStore,
+    preset: TuningPresetModel,
+    strings: List<TuningStringDef>,
+) {
     val extra = LocalTonusExtraColors.current
     val cs = MaterialTheme.colorScheme
-    val isInline = strings.size == 5 || strings.all { it.side == "left" }
+    val hs = preset.headstockType
+    val isInline = hs == "4inline" || hs == "5inline" || hs == "6inline" ||
+        (strings.size == 5 && hs != "4x1" && hs != "3x2") ||
+        strings.all { it.side == "left" }
+    val isScroll = preset.instrument in setOf("violin", "viola", "cello", "double_bass")
+    val isBalalaika = hs == "2x1"
     val indexed = strings.mapIndexed { idx, def -> idx to def }
     val leftStrings = if (isInline) indexed.sortedByDescending { it.first } else indexed.filter { it.second.side == "left" }.sortedByDescending { it.second.position }
     val rightStrings = if (isInline) emptyList() else indexed.filter { it.second.side != "left" }.sortedByDescending { it.second.position }
     val leftPegs = if (store.leftHanded) rightStrings else leftStrings
     val rightPegs = if (store.leftHanded) leftStrings else rightStrings
+    val compactPeg = strings.size >= 8
 
     // Keep physical peg columns aligned with Canvas string posts even in RTL UI locales.
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -389,8 +470,8 @@ private fun ExtendedProceduralHeadstock(store: TonusStore, strings: List<TuningS
             horizontalArrangement = Arrangement.spacedBy(TonusTokens.spaceSM, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(TonusTokens.spaceSM)) {
-                leftPegs.forEach { (idx, def) -> PegButton(store, idx, def) }
+            Column(verticalArrangement = Arrangement.spacedBy(if (compactPeg) TonusTokens.spaceXS else TonusTokens.spaceSM)) {
+                leftPegs.forEach { (idx, def) -> PegButton(store, idx, def, compactPeg) }
             }
             val bodyColor = extra.headstockBody
             val trimColor = extra.headstockTrim
@@ -400,13 +481,28 @@ private fun ExtendedProceduralHeadstock(store: TonusStore, strings: List<TuningS
             val nutColor = cs.onSurface.copy(alpha = 0.85f)
             val leftAsc = if (isInline) leftStrings.sortedBy { it.first } else leftStrings.sortedBy { it.second.position }
             val rightAsc = rightStrings.sortedBy { it.second.position }
-            Canvas(modifier = Modifier.weight(1f).height(TonusTokens.headstockMinHeight)) {
+            Canvas(modifier = Modifier.weight(1f).height(if (strings.size >= 10) 290.dp else TonusTokens.headstockMinHeight)) {
                 val w = size.width; val h = size.height; val cx = w * 0.5f; val pad = 8.dp.toPx()
-                val bodyPath = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(pad, pad, w - pad, h - pad, CornerRadius(14.dp.toPx()))) }
+                val bodyPath = Path().apply {
+                    if (isBalalaika) {
+                        moveTo(cx - w * 0.20f, h - pad)
+                        lineTo(pad + 6f, pad + 18f)
+                        lineTo(w - pad - 6f, pad + 18f)
+                        lineTo(cx + w * 0.20f, h - pad)
+                        close()
+                    } else if (isScroll) {
+                        addRoundRect(androidx.compose.ui.geometry.RoundRect(cx - w * 0.26f, pad + 10f, cx + w * 0.26f, h - pad, CornerRadius(24.dp.toPx())))
+                    } else {
+                        addRoundRect(androidx.compose.ui.geometry.RoundRect(pad, pad, w - pad, h - pad, CornerRadius(14.dp.toPx())))
+                    }
+                }
                 drawPath(bodyPath, color = bodyColor)
                 drawPath(bodyPath, color = trimColor, style = Stroke(width = TonusTokens.strokeMed.toPx()))
+                if (isScroll) {
+                    drawCircle(trimColor, 14.dp.toPx(), Offset(cx, pad + 22.dp.toPx()), style = Stroke(width = TonusTokens.strokeMed.toPx()))
+                }
                 val nutTop = h - 24.dp.toPx(); val nutStart = 22.dp.toPx(); val nutSpan = (w - 44.dp.toPx()).coerceAtLeast(1f)
-                val yMin = pad + 44.dp.toPx(); val yMax = nutTop - 32.dp.toPx(); val count = strings.size.coerceAtLeast(1)
+                val yMin = pad + 38.dp.toPx(); val yMax = nutTop - 28.dp.toPx(); val count = strings.size.coerceAtLeast(1)
                 strings.forEachIndexed { i, sdef ->
                     val frac = if (count == 1) 0.5f else (if (store.leftHanded) count - 1 - i else i).toFloat() / (count - 1)
                     val xNut = nutStart + frac * nutSpan
@@ -426,13 +522,13 @@ private fun ExtendedProceduralHeadstock(store: TonusStore, strings: List<TuningS
                     val isActive = store.frame.matchedStringIndex == i && store.frame.signalState == TonusSignalKind.PITCH
                     val col = if (isActive) accentBright else if (store.tunedStrings.contains(sdef.id)) accentColor else dimStringColor
                     drawLine(col, Offset(xNut, nutTop), Offset(xPost, yPost), (sdef.gauge * 0.45f).coerceAtLeast(1.1f).dp.toPx(), StrokeCap.Round)
-                    drawCircle(if (isActive) accentBright else trimColor, 6.dp.toPx(), Offset(xPost, yPost))
+                    drawCircle(if (isActive) accentBright else trimColor, if (compactPeg) 4.5.dp.toPx() else 6.dp.toPx(), Offset(xPost, yPost))
                 }
                 drawRoundRect(nutColor, Offset(14.dp.toPx(), nutTop), Size(w - 28.dp.toPx(), TonusTokens.nutHeight.toPx()), CornerRadius(4.dp.toPx()))
             }
             if (rightPegs.isNotEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(TonusTokens.spaceSM)) {
-                    rightPegs.forEach { (idx, def) -> PegButton(store, idx, def) }
+                Column(verticalArrangement = Arrangement.spacedBy(if (compactPeg) TonusTokens.spaceXS else TonusTokens.spaceSM)) {
+                    rightPegs.forEach { (idx, def) -> PegButton(store, idx, def, compactPeg) }
                 }
             }
         }
@@ -440,7 +536,7 @@ private fun ExtendedProceduralHeadstock(store: TonusStore, strings: List<TuningS
 }
 
 @Composable
-private fun PegButton(store: TonusStore, index: Int, def: TuningStringDef) {
+private fun PegButton(store: TonusStore, index: Int, def: TuningStringDef, compact: Boolean = false) {
     val extra = LocalTonusExtraColors.current
     val cs = MaterialTheme.colorScheme
     val isSelected = store.selectedStringIndex == index && !store.autoMode
@@ -448,9 +544,11 @@ private fun PegButton(store: TonusStore, index: Int, def: TuningStringDef) {
     val isTuned = store.tunedStrings.contains(def.id)
     val ring = if (isMatched) extra.accentBright else if (isTuned) cs.primary else if (isSelected) extra.accentBright else cs.outlineVariant
     val fill = if (isMatched || isTuned) cs.primary.copy(alpha = 0.22f) else cs.surfaceContainer
+    val dialSize = if (compact) 36.dp else TonusTokens.pegButtonSize
+    val noteText = pegDisplayNote(store, store.currentPreset, def)
     Box(
         modifier = Modifier
-            .size(TonusTokens.pegButtonSize)
+            .size(dialSize)
             .clip(CircleShape)
             .background(fill)
             .border(if (isMatched || isSelected) TonusTokens.strokeMed else TonusTokens.cardBorder, ring, CircleShape)
@@ -458,6 +556,11 @@ private fun PegButton(store: TonusStore, index: Int, def: TuningStringDef) {
             .semantics { contentDescription = "${def.label}${def.octave}" },
         contentAlignment = Alignment.Center,
     ) {
-        Text(pegDisplayNote(store, store.currentPreset, def), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = cs.onSurface)
+        Text(
+            text = noteText,
+            style = if (noteText.length >= 3) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold,
+            color = cs.onSurface,
+        )
     }
 }
