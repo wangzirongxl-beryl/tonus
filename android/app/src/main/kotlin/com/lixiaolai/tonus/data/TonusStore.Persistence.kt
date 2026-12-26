@@ -133,8 +133,8 @@ fun TonusStore.saveState() {
 private val saveFileLock = Any()
 
 internal fun TonusStore.routeIsSpeaker(): Boolean {
-    // GET_DEVICES_OUTPUTS lists connected devices, not the active media route; stay fail-closed speaker=true.
-    return true
+    val am = context?.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return true
+    return am.getDevices(AudioManager.GET_DEVICES_OUTPUTS).none { it.type == AudioDeviceInfo.TYPE_WIRED_HEADSET || it.type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES || it.type == AudioDeviceInfo.TYPE_USB_HEADSET }
 }
 
 fun TonusStore.syncEngine(includeStandaloneMetro: Boolean = true) {

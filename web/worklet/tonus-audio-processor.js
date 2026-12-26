@@ -24,7 +24,8 @@ class TonusProcessor extends AudioWorkletProcessor {
         this.outPtr = this.wasm.tonus_wasm_alloc(this.frameCap * 4);
         this.hasSnapV2 = typeof this.wasm.tonus_wasm_process_block_v2 === "function";
         this.snapLen = this.hasSnapV2 ? 14 : 13;
-        this.snapPtr = this.wasm.tonus_wasm_alloc(this.snapLen * 8);
+        // Always allocate 14 f64 (112 B) so even a cached pre-fix v1 WASM cannot overrun.
+        this.snapPtr = this.wasm.tonus_wasm_alloc(14 * 8);
         this.trainerPtr = this.wasm.tonus_wasm_alloc(32);
         this.port.postMessage({ type: "ready", abi: this.wasm.tonus_wasm_abi_version(), sr });
       }).catch((err) => {

@@ -185,3 +185,48 @@ fn speaker_volume_jump_and_fifth_harmonic_remain_suppressed() {
     assert_eq!(false_locks, 0, "speaker gain jump 0.1->0.8 caused {false_locks} false pitch blocks");
     assert_eq!(chimes, 0, "speaker gain jump 0.1->0.8 caused {chimes} self-chimes");
 }
+
+#[test]
+fn bundled_steel_bank_constant_bleed_suppresses_fifth_harmonic_and_e4_overrides_e2() {
+    let bank_path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/audio/steel_guitar.tnbank");
+    let bytes = std::fs::read(bank_path).expect("bundled steel_guitar.tnbank missing");
+    let bank = std::sync::Arc::new(tonus_dsp::synth_bank::SampleBank::decode_tnbank(&bytes, Some(0)).unwrap());
+
+    // 1. Constant 0.1 coupling with bundled steel bank (40 ms delay) must not self-lock on 5x harmonic (550 Hz).
+    let sr = 48_000u32;
+    let step = 128usize;
+    let delay_frames = (sr as f64 * 0.040).round() as usize;
+    let mut delay_buf = vec![0.0_f32; delay_frames + step * 2];
+    let (mut w_idx, mut r_idx) = (0usize, delay_buf.len() - delay_frames);
+    let mut synth_out = vec![0.0_f32; step];
+    let mut mic_in = vec![0.0_f32; step];
+    let mut pipe = TonusPipeline::new(sr).unwrap();
+    pipe.set_sample_bank(bank);
+    pipe.set_config(RuntimeConfig::default());
+
+    let mut false_locks = 0usize;
+    for b in 0..1600usize {
+        if b == 100 || b == 850 {
+            pipe.trigger_pluck_midi(45, 0, 0.9);
+        }
+        for s in mic_in.iter_mut() {
+            *s = (delay_buf[r_idx] * 0.1_f32).clamp(-1.0, 1.0);
+            r_idx = (r_idx + 1) % delay_buf.len();
+        }
+        let f = pipe.process_block(&mic_in, Some(&mut synth_out));
+        for &y in &synth_out {
+            delay_buf[w_idx] = y;
+            w_idx = (w_idx + 1) % delay_buf.len();
+        }
+        if f.signal_state == SIGNAL_PITCH {
+            false_locks += 1;
+        }
+    }
+    assert_eq!(false_locks, 0, "bundled steel_guitar.tnbank 0.1 bleed false-locked {false_locks} blocks");
+
+    // 2. Genuine E4 live pluck (+10 dB over -18 dB E2 reference bleed) must still lock cleanly.
+    let (false_pre, _, ov_ms, rmse) = run_bleed_sim("pluck", 40, -18.0, 8.0, true, Some(64));
+    assert_eq!(false_pre, 0, "E2 bleed false-locked {false_pre} hops before E4 override");
+    assert!(ov_ms.expect("E4 override over E2 failed to lock") <= 180.0);
+    assert!(rmse.expect("E4 override over E2 lacked steady samples") <= 1.5);
+}

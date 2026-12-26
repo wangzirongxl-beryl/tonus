@@ -868,6 +868,8 @@ public final class TonusAudioEngine: @unchecked Sendable {
                     || lower.contains("headset")
                     || lower.contains("earbud")
                     || lower.contains("earphone")
+                    || lower.contains("beats")
+                    || lower.contains("buds")
                     || lower.contains("wh-1000")
                     || lower.contains("wf-1000")
                     || lower.contains("quietcomfort")

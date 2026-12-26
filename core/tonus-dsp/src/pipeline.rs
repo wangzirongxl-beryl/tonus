@@ -1535,7 +1535,8 @@ impl TonusPipeline {
         if f0_hz <= 0.0 {
             return false;
         }
-        const MULTS: [f64; 7] = [0.5, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0];
+        // Exclude 4x so genuine E4 (329.6 Hz) strings override ringing E2 (82.4 Hz) reference bleed.
+        const MULTS: [f64; 6] = [0.5, 1.0, 2.0, 3.0, 5.0, 6.0];
         for i in 0..self.ref_tones_cache_len {
             let rf = self.ref_tones_cache[i].0;
             if rf <= 0.0 {
