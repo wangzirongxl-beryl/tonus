@@ -1,5 +1,6 @@
 //! Seam 2: Tuner pitch lock, completion state, trail ring, target freq, and noise gate migration.
 
+use crate::tuning_catalog::next_unison_partner_index;
 use crate::types::{
     FrameSnapshot, KernelEffect, MenuBarPitchSummary, PitchTrailSample, TuningPresetDef,
     TuningStringDef, MAX_TRAIL_SAMPLES, NOISE_GATE_DEFAULT_RMS, NOISE_GATE_LEGACY_DEFAULT_RMS,
@@ -68,6 +69,9 @@ pub struct TunerLockState {
     pub lock_burst_key: u64,
     pub peg_pulse_string_id: Option<String>,
     pub peg_pulse_key: u64,
+    pub active_unison_target_index: Option<usize>,
+    pub prev_live_pitch: bool,
+    pub prev_raw_matched_idx: i32,
 }
 
 impl Default for TunerLockState {
@@ -94,6 +98,9 @@ impl Default for TunerLockState {
             lock_burst_key: 0,
             peg_pulse_string_id: None,
             peg_pulse_key: 0,
+            active_unison_target_index: None,
+            prev_live_pitch: false,
+            prev_raw_matched_idx: -1,
         }
     }
 }
@@ -105,11 +112,15 @@ impl TunerLockState {
         self.last_locked_midi = None;
         self.trail.clear();
         self.prev_in_tune = false;
+        self.active_unison_target_index = None;
+        self.prev_live_pitch = false;
+        self.prev_raw_matched_idx = -1;
     }
 
     pub fn clear_completion(&mut self) {
         self.tuned_strings.clear();
         self.all_tuned_chime_played = false;
+        self.active_unison_target_index = None;
     }
 
     pub fn is_all_tuned(&self, preset: Option<&TuningPresetDef>) -> bool {
@@ -195,7 +206,8 @@ impl TunerLockState {
                         .map(|s| s.midi + tuner_capo_fret as i32)
                         .collect();
                     midis.sort_unstable();
-                    midis.truncate(6);
+                    midis.dedup();
+                    midis.truncate(12);
                     if !midis.is_empty() {
                         effects.push(KernelEffect::PlayAllTunedChime {
                             midis,
@@ -209,7 +221,7 @@ impl TunerLockState {
 
     pub fn observe_polled_frame(
         &mut self,
-        snap: FrameSnapshot,
+        mut snap: FrameSnapshot,
         now_s: f64,
         preset: Option<&TuningPresetDef>,
         tuner_capo_fret: u8,
@@ -217,8 +229,43 @@ impl TunerLockState {
         fixture_locked: bool,
         effects: &mut Vec<KernelEffect>,
     ) {
-        self.set_frame(snap.clone(), preset, tuner_capo_fret);
         let live_pitch = !snap.mic_blank_active && snap.signal_state == SIGNAL_PITCH && snap.frequency_hz > 0.0;
+        if live_pitch {
+            if self.auto_mode {
+                if let Some(p) = preset {
+                    if snap.matched_string_index >= 0 && (snap.matched_string_index as usize) < p.strings.len() {
+                        let raw_idx = snap.matched_string_index as usize;
+                        let fresh_onset = !self.prev_live_pitch || snap.matched_string_index != self.prev_raw_matched_idx;
+                        let resolved_idx = if fresh_onset {
+                            let target = next_unison_partner_index(p, raw_idx, &self.tuned_strings).unwrap_or(raw_idx);
+                            self.active_unison_target_index = Some(target);
+                            target
+                        } else {
+                            self.active_unison_target_index
+                                .filter(|&idx| idx < p.strings.len())
+                                .unwrap_or(raw_idx)
+                        };
+                        self.prev_raw_matched_idx = snap.matched_string_index;
+                        if resolved_idx != raw_idx {
+                            snap.matched_string_index = resolved_idx as i32;
+                            self.selected_string_index = resolved_idx;
+                        }
+                    } else {
+                        self.active_unison_target_index = None;
+                        self.prev_raw_matched_idx = snap.matched_string_index;
+                    }
+                }
+            } else {
+                self.active_unison_target_index = None;
+                self.prev_raw_matched_idx = snap.matched_string_index;
+            }
+        } else {
+            self.active_unison_target_index = None;
+            self.prev_raw_matched_idx = -1;
+        }
+        self.prev_live_pitch = live_pitch;
+
+        self.set_frame(snap.clone(), preset, tuner_capo_fret);
         let confirmed_in_tune = live_pitch && snap.in_tune;
         if confirmed_in_tune && !self.prev_in_tune {
             self.lock_burst_key += 1;

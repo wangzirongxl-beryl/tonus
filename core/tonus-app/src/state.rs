@@ -5,15 +5,20 @@ use crate::fixtures::apply_fixture;
 use crate::trainer_chords::{parse_chord_key, TrainerChordsState};
 use crate::transport_metro::{find_metro_preset, TransportMetroState};
 use crate::tuner_lock::{accidental_pref_code, migrate_noise_gate_rms, target_frequency_hz, TunerLockState};
+use crate::tuning_catalog::{
+    build_custom_tuning_from_command, duplicate_preset_to_custom, load_custom_tunings,
+    search_presets, serialize_custom_tuning, TUNING_CATALOG_VERSION,
+};
 use crate::types::{
     CapoEstimateSnapshot, ChordDisplayMode, ChordInstrumentKind, ChordLibraryCategory,
-    DispatchResponse, FrameSnapshot, KernelEffect, KernelSnapshot, MenuBarPitchSummary,
-    PersistedEnvelope, RuntimeParamsOut, TonusTab, TrainerFrameSnapshot, TrainerProgressState,
-    TrainerStudioMode, TransportOwner, TuningPresetDef, TuningsSeedFile, DEFAULT_PRESET_ID,
-    NOISE_GATE_SCHEMA_MAX_RMS, NOISE_GATE_SCHEMA_MIN_RMS, SPINA_KERNEL_ABI_VERSION,
+    DispatchResponse, FrameSnapshot, InstrumentDef, KernelEffect, KernelSnapshot,
+    MenuBarPitchSummary, PersistedEnvelope, RuntimeParamsOut, TonusTab, TrainerFrameSnapshot,
+    TrainerProgressState, TrainerStudioMode, TransportOwner, TuningFamilyDef, TuningPresetDef,
+    TuningsSeedFile, DEFAULT_PRESET_ID, NOISE_GATE_SCHEMA_MAX_RMS, NOISE_GATE_SCHEMA_MIN_RMS,
+    SPINA_KERNEL_ABI_VERSION,
 };
 use serde_json::{json, Map, Value};
-use std::collections::VecDeque;
+use std::collections::{BTreeSet, VecDeque};
 use tonus_store::schema::{migrate_json_str, normalize_language_code, CURRENT_SCHEMA_VERSION};
 use tonus_theory::pattern_library::PATTERN_LIBRARY;
 use tonus_theory::spelling::spell_note;
@@ -23,7 +28,13 @@ const TUNINGS_SEED_JSON: &str = include_str!("../../../contracts/tunings_seed.js
 #[derive(Clone, Debug)]
 pub struct AppState {
     pub rev: u64,
+    pub catalog_version: u32,
+    pub families: Vec<TuningFamilyDef>,
+    pub instruments: Vec<InstrumentDef>,
     pub presets: Vec<TuningPresetDef>,
+    pub custom_tunings: Vec<TuningPresetDef>,
+    pub custom_tuning_warnings: Vec<String>,
+    pub custom_seq: usize,
     pub selected_tab: TonusTab,
     pub lang: String,
     pub theme: String,
@@ -60,13 +71,30 @@ impl Default for AppState {
 
 impl AppState {
     pub fn new() -> Self {
-        let presets = serde_json::from_str::<TuningsSeedFile>(TUNINGS_SEED_JSON)
-            .map(|f| f.presets)
-            .unwrap_or_default();
+        let seed = serde_json::from_str::<TuningsSeedFile>(TUNINGS_SEED_JSON).ok();
+        let (catalog_version, families, instruments, presets) = match seed {
+            Some(f) => (
+                if f.catalog_version == 0 {
+                    TUNING_CATALOG_VERSION
+                } else {
+                    f.catalog_version
+                },
+                f.families,
+                f.instruments,
+                f.presets,
+            ),
+            None => (TUNING_CATALOG_VERSION, Vec::new(), Vec::new(), Vec::new()),
+        };
         let selected_preset_id = Self::resolve_preset_id(Some(DEFAULT_PRESET_ID), &presets);
         Self {
             rev: 1,
+            catalog_version,
+            families,
+            instruments,
             presets,
+            custom_tunings: Vec::new(),
+            custom_tuning_warnings: Vec::new(),
+            custom_seq: 1,
             selected_tab: TonusTab::Tuner,
             lang: "en".to_string(),
             theme: "emerald".to_string(),
@@ -97,8 +125,16 @@ impl AppState {
     }
 
     pub fn resolve_preset_id(candidate: Option<&str>, presets: &[TuningPresetDef]) -> String {
+        Self::resolve_preset_id_any(candidate, presets, &[])
+    }
+
+    pub fn resolve_preset_id_any(
+        candidate: Option<&str>,
+        presets: &[TuningPresetDef],
+        custom_tunings: &[TuningPresetDef],
+    ) -> String {
         if let Some(c) = candidate {
-            if presets.iter().any(|p| p.id == c) {
+            if presets.iter().any(|p| p.id == c) || custom_tunings.iter().any(|p| p.id == c) {
                 return c.to_string();
             }
         }
@@ -107,16 +143,81 @@ impl AppState {
         }
         presets
             .first()
+            .or_else(|| custom_tunings.first())
             .map(|p| p.id.clone())
             .unwrap_or_else(|| DEFAULT_PRESET_ID.to_string())
     }
 
-    pub fn current_preset(&self) -> Option<&TuningPresetDef> {
+    pub fn find_preset_any(&self, id: &str) -> Option<&TuningPresetDef> {
         self.presets
             .iter()
-            .find(|p| p.id == self.selected_preset_id)
+            .chain(self.custom_tunings.iter())
+            .find(|p| p.id == id)
+    }
+
+    pub fn builtin_preset_ids(&self) -> BTreeSet<String> {
+        self.presets.iter().map(|p| p.id.clone()).collect()
+    }
+
+    pub fn current_preset(&self) -> Option<&TuningPresetDef> {
+        self.find_preset_any(&self.selected_preset_id)
             .or_else(|| self.presets.iter().find(|p| p.id == DEFAULT_PRESET_ID))
             .or_else(|| self.presets.first())
+    }
+
+    fn should_sync_chord_instrument(preset: &TuningPresetDef) -> bool {
+        preset.instrument == "ukulele"
+            || (preset.instrument == "guitar" && preset.string_count == 6 && !preset.paired_courses)
+    }
+
+    fn apply_preset_selection(&mut self, next_preset: &TuningPresetDef) -> bool {
+        let prev_inst = self.current_preset().map(|pr| pr.instrument.clone());
+        self.selected_preset_id = next_preset.id.clone();
+        self.tuner.selected_string_index = 0;
+        self.tuner.auto_mode = true;
+        let mut effs = Vec::new();
+        self.capo.reset_for_preset_switch(&mut effs);
+        self.effects.extend(effs);
+        self.tuner.clear_pitch_state();
+        self.tuner.clear_completion();
+        let mut inst_changed = false;
+        if Self::should_sync_chord_instrument(next_preset) {
+            match next_preset.instrument.as_str() {
+                "ukulele" => {
+                    let first_m = next_preset.strings.first().map(|s| s.midi).unwrap_or(67);
+                    let target = if next_preset.id == "ukulele-low-g" || first_m < 60 {
+                        ChordInstrumentKind::UkuleleLowG
+                    } else {
+                        ChordInstrumentKind::UkuleleHighG
+                    };
+                    self.string_material = "nylon".to_string();
+                    if self.trainer.chord_instrument != target {
+                        self.trainer.chord_instrument = target;
+                        inst_changed = true;
+                    }
+                }
+                "guitar" => {
+                    if prev_inst.as_deref() != Some("guitar") {
+                        self.string_material = "steel".to_string();
+                    }
+                    if self.trainer.chord_instrument != ChordInstrumentKind::GuitarStandard {
+                        self.trainer.chord_instrument = ChordInstrumentKind::GuitarStandard;
+                        inst_changed = true;
+                    }
+                }
+                _ => {}
+            }
+        }
+        if inst_changed {
+            self.trainer.chord_voicing_index = 0;
+            self.trainer.selected_capo_voicing_id = None;
+        }
+        self.emit_sync_engine();
+        self.emit(KernelEffect::RecomputeChords);
+        if inst_changed && self.trainer.trainer_playing {
+            self.emit(KernelEffect::PushTrainerConfig);
+        }
+        inst_changed
     }
 
     fn emit(&mut self, eff: KernelEffect) {
@@ -180,7 +281,7 @@ impl AppState {
                 let known_root = [
                     "schema_version", "language", "theme", "headstock_style", "string_material",
                     "left_handed", "preset_id", "input_device_label", "tuner", "metronome",
-                    "tuned_strings", "starred_chords", "trainer_progress",
+                    "tuned_strings", "starred_chords", "custom_tunings", "trainer_progress",
                 ];
                 self.extra_persisted_root = obj
                     .iter()
@@ -226,7 +327,16 @@ impl AppState {
             "steel".to_string()
         };
         self.left_handed = migrated.left_handed;
-        self.selected_preset_id = Self::resolve_preset_id(Some(&migrated.preset_id), &self.presets);
+        let builtin_ids = self.builtin_preset_ids();
+        let custom_report = load_custom_tunings(&migrated.custom_tunings, &builtin_ids);
+        self.custom_tunings = custom_report.valid;
+        self.custom_tuning_warnings = custom_report.warnings;
+        self.custom_seq = self.custom_tunings.len() + 1;
+        self.selected_preset_id = Self::resolve_preset_id_any(
+            Some(&migrated.preset_id),
+            &self.presets,
+            &self.custom_tunings,
+        );
         self.selected_input_id = migrated.input_device_label.unwrap_or_default();
         self.tuner.a4_hz = migrated.tuner.a4_hz;
         self.tuner.temperament = migrated.tuner.temperament;
@@ -332,21 +442,23 @@ impl AppState {
                 total_practice_s: tp.total_practice_s as i64,
             };
         }
-        // Sync chord instrument with active preset on load.
+        // Sync chord instrument with active preset on load (6-string non-paired guitar & ukulele only).
         if let Some(p) = self.current_preset() {
-            match p.instrument.as_str() {
-                "ukulele" => {
-                    let first_midi = p.strings.first().map(|s| s.midi).unwrap_or(67);
-                    self.trainer.chord_instrument = if p.id == "ukulele-low-g" || first_midi < 60 {
-                        ChordInstrumentKind::UkuleleLowG
-                    } else {
-                        ChordInstrumentKind::UkuleleHighG
-                    };
+            if Self::should_sync_chord_instrument(p) {
+                match p.instrument.as_str() {
+                    "ukulele" => {
+                        let first_midi = p.strings.first().map(|s| s.midi).unwrap_or(67);
+                        self.trainer.chord_instrument = if p.id == "ukulele-low-g" || first_midi < 60 {
+                            ChordInstrumentKind::UkuleleLowG
+                        } else {
+                            ChordInstrumentKind::UkuleleHighG
+                        };
+                    }
+                    "guitar" => {
+                        self.trainer.chord_instrument = ChordInstrumentKind::GuitarStandard;
+                    }
+                    _ => {}
                 }
-                "guitar" => {
-                    self.trainer.chord_instrument = ChordInstrumentKind::GuitarStandard;
-                }
-                _ => {}
             }
         }
         Ok(())
@@ -416,6 +528,7 @@ impl AppState {
             tuned_strings: self.tuner.tuned_strings.iter().map(|k| (k.clone(), true)).collect(),
             starred_chords: (!self.trainer.starred_chords.is_empty())
                 .then(|| self.trainer.starred_chords.clone()),
+            custom_tunings: self.custom_tunings.iter().map(serialize_custom_tuning).collect(),
             trainer_progress: Some(self.trainer.trainer_progress.clone()),
             extra: self.extra_persisted_root.clone(),
         };
@@ -539,6 +652,8 @@ impl AppState {
             active_tuning_summary_text: self.capo.active_tuning_summary_text(preset, acc_code),
             is_all_tuned,
             tuner_hint_dismissed: self.tuner_hint_dismissed,
+            custom_tunings: self.custom_tunings.clone(),
+            tuning_catalog_version: self.catalog_version,
             persisted_load_error: self.persisted_load_error.clone(),
             extra: Map::new(),
         }
@@ -744,54 +859,124 @@ impl AppState {
                 let Some(pid) = get_str("preset_id") else {
                     return self.err("missing preset_id");
                 };
-                let Some(next_preset) = self.presets.iter().find(|pr| pr.id == pid).cloned() else {
+                let Some(next_preset) = self.find_preset_any(pid).cloned() else {
                     return self.err("unknown preset_id");
                 };
-                let prev_inst = self.current_preset().map(|pr| pr.instrument.clone());
-                self.selected_preset_id = next_preset.id.clone();
-                self.tuner.selected_string_index = 0;
-                self.tuner.auto_mode = true;
-                let mut effs = Vec::new();
-                self.capo.reset_for_preset_switch(&mut effs);
-                self.effects.extend(effs);
-                self.tuner.clear_pitch_state();
-                self.tuner.clear_completion();
-                let mut inst_changed = false;
-                match next_preset.instrument.as_str() {
-                    "ukulele" => {
-                        let first_m = next_preset.strings.first().map(|s| s.midi).unwrap_or(67);
-                        let target = if next_preset.id == "ukulele-low-g" || first_m < 60 {
-                            ChordInstrumentKind::UkuleleLowG
-                        } else {
-                            ChordInstrumentKind::UkuleleHighG
-                        };
-                        self.string_material = "nylon".to_string();
-                        if self.trainer.chord_instrument != target {
-                            self.trainer.chord_instrument = target;
-                            inst_changed = true;
-                        }
-                    }
-                    "guitar" => {
-                        if prev_inst.as_deref() != Some("guitar") {
-                            self.string_material = "steel".to_string();
-                        }
-                        if self.trainer.chord_instrument != ChordInstrumentKind::GuitarStandard {
-                            self.trainer.chord_instrument = ChordInstrumentKind::GuitarStandard;
-                            inst_changed = true;
-                        }
-                    }
-                    _ => {}
-                }
-                if inst_changed {
-                    self.trainer.chord_voicing_index = 0;
-                    self.trainer.selected_capo_voicing_id = None;
-                }
-                self.emit_sync_engine();
-                self.emit(KernelEffect::RecomputeChords);
-                if inst_changed && self.trainer.trainer_playing {
-                    self.emit(KernelEffect::PushTrainerConfig);
-                }
+                let inst_changed = self.apply_preset_selection(&next_preset);
                 self.ok(Some(json!({ "preset_id": self.selected_preset_id, "instrument_changed": inst_changed })))
+            }
+            "save_custom_tuning" => {
+                let src_map = p
+                    .get("tuning")
+                    .and_then(Value::as_object)
+                    .unwrap_or(p);
+                let builtin_ids = self.builtin_preset_ids();
+                let (saved, is_update) = match build_custom_tuning_from_command(
+                    src_map,
+                    &builtin_ids,
+                    &self.custom_tunings,
+                    self.custom_seq,
+                ) {
+                    Ok(res) => res,
+                    Err(msg) => return self.err(msg),
+                };
+                if let Some(pos) = self.custom_tunings.iter().position(|c| c.id == saved.id) {
+                    self.custom_tunings[pos] = saved.clone();
+                } else {
+                    self.custom_seq = self.custom_seq.saturating_add(1);
+                    self.custom_tunings.push(saved.clone());
+                }
+                let select_now = get_bool("select")
+                    .or_else(|| src_map.get("select").and_then(Value::as_bool))
+                    .unwrap_or(false);
+                if select_now || self.selected_preset_id == saved.id {
+                    self.apply_preset_selection(&saved);
+                } else {
+                    self.emit_save();
+                }
+                self.ok(Some(json!({
+                    "tuning": saved,
+                    "updated": is_update,
+                    "selected": self.selected_preset_id == saved.id,
+                    "custom_count": self.custom_tunings.len(),
+                })))
+            }
+            "delete_custom_tuning" => {
+                let Some(cid) = get_str("id").or_else(|| get_str("preset_id")) else {
+                    return self.err("missing id");
+                };
+                let Some(pos) = self.custom_tunings.iter().position(|c| c.id == cid) else {
+                    return self.err("unknown custom tuning id");
+                };
+                self.custom_tunings.remove(pos);
+                let was_active = self.selected_preset_id == cid;
+                if was_active {
+                    if let Some(fallback) = self.presets.iter().find(|pr| pr.id == DEFAULT_PRESET_ID).cloned() {
+                        self.apply_preset_selection(&fallback);
+                    } else {
+                        self.selected_preset_id = DEFAULT_PRESET_ID.to_string();
+                        self.tuner.clear_pitch_state();
+                        self.tuner.clear_completion();
+                        self.emit_sync_engine();
+                    }
+                } else {
+                    self.emit_save();
+                }
+                self.ok(Some(json!({
+                    "deleted": true,
+                    "was_active": was_active,
+                    "preset_id": self.selected_preset_id,
+                    "custom_count": self.custom_tunings.len(),
+                })))
+            }
+            "duplicate_preset_to_custom" => {
+                let Some(src_id) = get_str("preset_id").or_else(|| get_str("id")) else {
+                    return self.err("missing preset_id");
+                };
+                let Some(source) = self.find_preset_any(src_id).cloned() else {
+                    return self.err("unknown preset_id");
+                };
+                let custom_name = get_str("name");
+                let now_unix_s = get_i64("now_unix_s").filter(|&t| t >= 0);
+                let builtin_ids = self.builtin_preset_ids();
+                let created = match duplicate_preset_to_custom(
+                    &source,
+                    &builtin_ids,
+                    &self.custom_tunings,
+                    custom_name,
+                    self.custom_seq,
+                    now_unix_s,
+                ) {
+                    Ok(c) => c,
+                    Err(msg) => return self.err(msg),
+                };
+                self.custom_seq = self.custom_seq.saturating_add(1);
+                self.custom_tunings.push(created.clone());
+                let select_now = get_bool("select").unwrap_or(false);
+                if select_now {
+                    self.apply_preset_selection(&created);
+                } else {
+                    self.emit_save();
+                }
+                self.ok(Some(json!({
+                    "tuning": created,
+                    "selected": self.selected_preset_id == created.id,
+                    "custom_count": self.custom_tunings.len(),
+                })))
+            }
+            "query_tuning_catalog" => {
+                let query = get_str("query").unwrap_or("");
+                let family = get_str("family");
+                let variant = get_str("variant");
+                let matched = search_presets(&self.presets, &self.custom_tunings, query, family, variant);
+                self.ok(Some(json!({
+                    "catalog_version": self.catalog_version,
+                    "families": self.families,
+                    "instruments": self.instruments,
+                    "presets": matched,
+                    "custom_tunings": self.custom_tunings,
+                    "warnings": self.custom_tuning_warnings,
+                })))
             }
             "observe_frame" => {
                 let Some(frame_val) = p.get("frame") else {
@@ -808,8 +993,7 @@ impl AppState {
                 self.metro.metro_is_gap_bar = (snap.metro_event_flags & 0x10) != 0;
                 self.metro.apply_polled_bpm(snap.metro_bpm_milli, self.trainer.trainer_playing);
 
-                let preset = self.presets.iter().find(|pr| pr.id == self.selected_preset_id).cloned()
-                    .or_else(|| self.presets.iter().find(|pr| pr.id == DEFAULT_PRESET_ID).cloned());
+                let preset = self.current_preset().cloned();
                 let mut effs = Vec::new();
                 self.tuner.observe_polled_frame(
                     snap,
@@ -1158,7 +1342,7 @@ impl AppState {
                     self.emit(KernelEffect::RecomputeChords);
                 }
                 if let Some(pid) = get_str("preset") {
-                    if self.presets.iter().any(|pr| pr.id == pid) {
+                    if self.find_preset_any(pid).is_some() {
                         self.selected_preset_id = pid.to_string();
                         self.emit(KernelEffect::RecomputeChords);
                     }
@@ -1176,7 +1360,7 @@ impl AppState {
                 if let Some(v) = get_str("lang") { self.lang = normalize_language_code(Some(v)); }
                 if let Some(v) = get_str("theme") { self.theme = v.to_string(); }
                 if let Some(v) = get_str("selected_preset_id") {
-                    if self.presets.iter().any(|pr| pr.id == v) { self.selected_preset_id = v.to_string(); }
+                    if self.find_preset_any(v).is_some() { self.selected_preset_id = v.to_string(); }
                 }
                 if let Some(v) = get_bool("auto_mode") { self.tuner.auto_mode = v; }
                 if let Some(v) = get_f64("noise_gate_rms") {

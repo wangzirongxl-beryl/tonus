@@ -287,3 +287,303 @@ fn cabi_error_and_fail_closed_boundary_paths() {
 
     spina_kernel_close(h);
 }
+
+#[test]
+fn tuning_catalog_109_presets_search_and_custom_crud_roundtrip() {
+    let mut h: *mut SpinaKernelHandle = ptr::null_mut();
+    let mut open_buf = SpinaBuf::EMPTY;
+    let cfg = serde_json::to_vec(&json!({})).unwrap();
+    assert_eq!(spina_kernel_open(cfg.as_ptr(), cfg.len(), &mut h, &mut open_buf), 0);
+    spina_buf_free(open_buf);
+
+    let snap = call_snapshot(h);
+    assert_eq!(snap["tuning_catalog_version"], 2);
+    assert_eq!(snap["custom_tunings"].as_array().unwrap().len(), 0);
+
+    // 1. Query full catalog: 10 families, 12 instruments, 109 presets.
+    let (rc, q_all) = call_dispatch(h, json!({ "cmd": "query_tuning_catalog" }));
+    assert_eq!(rc, 0);
+    assert_eq!(q_all["value"]["catalog_version"], 2);
+    assert_eq!(q_all["value"]["families"].as_array().unwrap().len(), 10);
+    assert_eq!(q_all["value"]["instruments"].as_array().unwrap().len(), 12);
+    assert_eq!(q_all["value"]["presets"].as_array().unwrap().len(), 109);
+
+    // Family + variant + query search.
+    let (rc, q_g12) = call_dispatch(h, json!({ "cmd": "query_tuning_catalog", "family": "guitar", "variant": "12-string" }));
+    assert_eq!(rc, 0);
+    assert_eq!(q_g12["value"]["presets"].as_array().unwrap().len(), 6);
+
+    let (rc, q_note) = call_dispatch(h, json!({ "cmd": "query_tuning_catalog", "query": "DADGAD" }));
+    assert_eq!(rc, 0);
+    assert!(q_note["value"]["presets"].as_array().unwrap().iter().any(|p| p["id"] == "guitar-dadgad"));
+    assert!(q_note["value"]["presets"].as_array().unwrap().iter().any(|p| p["id"] == "guitar-12-dadgad"));
+
+    // 2. Chord instrument guard: non-6-str / paired / violin presets do NOT change chord_instrument.
+    let (rc, _) = call_dispatch(h, json!({ "cmd": "select_preset", "preset_id": "ukulele-standard" }));
+    assert_eq!(rc, 0);
+    assert_eq!(call_snapshot(h)["chord_instrument"], "ukulele_high_g");
+    for pid in ["guitar-7-standard", "guitar-8-standard", "guitar-12-standard", "violin-standard", "banjo-5-open-g"] {
+        let (rc, res) = call_dispatch(h, json!({ "cmd": "select_preset", "preset_id": pid }));
+        assert_eq!(rc, 0, "select_preset failed for {pid}");
+        assert_eq!(res["value"]["instrument_changed"], false, "{pid} must not touch chord_instrument");
+        assert_eq!(call_snapshot(h)["chord_instrument"], "ukulele_high_g");
+    }
+    let (rc, res) = call_dispatch(h, json!({ "cmd": "select_preset", "preset_id": "guitar-standard" }));
+    assert_eq!(rc, 0);
+    assert_eq!(res["value"]["instrument_changed"], true);
+    assert_eq!(call_snapshot(h)["chord_instrument"], "guitar_standard");
+    let _ = call_effects(h);
+
+    // 3. Create custom tuning from midis[] and select immediately.
+    let (rc, created) = call_dispatch(h, json!({
+        "cmd": "save_custom_tuning",
+        "name": "My Open Fifths",
+        "instrument": "guitar",
+        "midis": [36, 43, 50, 57, 64, 71],
+        "select": true,
+        "now_unix_s": 1_700_000_000
+    }));
+    assert_eq!(rc, 0);
+    let cid = created["value"]["tuning"]["id"].as_str().unwrap().to_string();
+    assert!(cid.starts_with("custom-"));
+    assert_eq!(created["value"]["selected"], true);
+    assert_eq!(call_snapshot(h)["selected_preset_id"], cid);
+    assert_eq!(call_snapshot(h)["custom_tunings"].as_array().unwrap().len(), 1);
+
+    // Built-in ID collision must fail closed.
+    let (rc, col) = call_dispatch(h, json!({
+        "cmd": "save_custom_tuning",
+        "id": "guitar-standard",
+        "name": "Illegal Override",
+        "instrument": "guitar",
+        "midis": [40, 45, 50, 55, 59, 64]
+    }));
+    assert_eq!(rc, 4);
+    assert_eq!(col["ok"], false);
+
+    // Observe frame works while custom tuning is active.
+    let (rc, _) = call_dispatch(h, json!({
+        "cmd": "observe_frame",
+        "now_s": 1.0,
+        "frame": {
+            "frame_index": 1, "frequency_hz": 65.41, "target_frequency_hz": 65.41,
+            "cents": 0.0, "confidence": 0.98, "rms": 0.15, "db": -16.0,
+            "detected_midi": 36, "matched_string_index": 0, "signal_state": 5,
+            "direction": 3, "in_tune": true, "chime_triggered": false,
+            "mic_blank_active": false, "decay_frozen": false,
+            "metro_beat_index": 0, "metro_sub_index": 0, "metro_bar_count": 0,
+            "metro_bpm_milli": 100000, "metro_event_flags": 0, "metro_phase_q16": 0
+        }
+    }));
+    assert_eq!(rc, 0);
+    assert!(call_snapshot(h)["tuned_strings"].as_array().unwrap().iter().any(|s| s == "s1-C2"));
+
+    // Duplicate built-in 12-string preset to custom.
+    let (rc, dup) = call_dispatch(h, json!({
+        "cmd": "duplicate_preset_to_custom",
+        "preset_id": "guitar-12-standard",
+        "name": "Stage 12-Str",
+        "select": false
+    }));
+    assert_eq!(rc, 0);
+    let dup_id = dup["value"]["tuning"]["id"].as_str().unwrap().to_string();
+    assert_eq!(dup["value"]["tuning"]["string_count"], 12);
+    assert_eq!(dup["value"]["tuning"]["paired_courses"], true);
+
+    // Export and reload into a fresh kernel handle -> exact round-trip preservation.
+    let (rc, exp) = call_dispatch(h, json!({ "cmd": "export_persisted_json" }));
+    assert_eq!(rc, 0);
+    let exported_json = exp["value"]["json"].as_str().unwrap().to_string();
+    let exported_val: serde_json::Value = serde_json::from_str(&exported_json).unwrap();
+    assert_eq!(exported_val["schema_version"], 1);
+    assert_eq!(exported_val["custom_tunings"].as_array().unwrap().len(), 2);
+
+    let mut h2: *mut SpinaKernelHandle = ptr::null_mut();
+    let mut ob2 = SpinaBuf::EMPTY;
+    let cfg2 = serde_json::to_vec(&json!({ "persisted_json": exported_json })).unwrap();
+    assert_eq!(spina_kernel_open(cfg2.as_ptr(), cfg2.len(), &mut h2, &mut ob2), 0);
+    spina_buf_free(ob2);
+    let s2 = call_snapshot(h2);
+    assert_eq!(s2["selected_preset_id"], cid);
+    assert_eq!(s2["custom_tunings"].as_array().unwrap().len(), 2);
+    assert!(s2["custom_tunings"].as_array().unwrap().iter().any(|c| c["id"] == dup_id));
+    spina_kernel_close(h2);
+
+    // Delete active custom tuning -> falls back cleanly to guitar-standard.
+    let (rc, del) = call_dispatch(h, json!({ "cmd": "delete_custom_tuning", "id": cid }));
+    assert_eq!(rc, 0);
+    assert_eq!(del["value"]["was_active"], true);
+    assert_eq!(del["value"]["preset_id"], "guitar-standard");
+    assert_eq!(call_snapshot(h)["selected_preset_id"], "guitar-standard");
+    assert_eq!(call_snapshot(h)["custom_tunings"].as_array().unwrap().len(), 1);
+
+    // Enforce max-64 custom tuning cap.
+    for i in 1..64 {
+        let (rc, _) = call_dispatch(h, json!({
+            "cmd": "save_custom_tuning",
+            "name": format!("Cap Test {i}"),
+            "instrument": "guitar",
+            "midis": [40, 45, 50, 55, 59, 64]
+        }));
+        assert_eq!(rc, 0, "expected custom #{i} to succeed");
+    }
+    let (rc, over) = call_dispatch(h, json!({
+        "cmd": "save_custom_tuning",
+        "name": "Cap Overflow",
+        "instrument": "guitar",
+        "midis": [40, 45, 50, 55, 59, 64]
+    }));
+    assert_eq!(rc, 4);
+    assert!(over["error"].as_str().unwrap().contains("64"));
+
+    spina_kernel_close(h);
+}
+
+#[test]
+fn malformed_custom_tuning_quarantined_and_v1_0_state_loads_cleanly() {
+    // 1. v1.0.0 state without custom_tunings opens cleanly.
+    let v10 = json!({
+        "schema_version": 1,
+        "language": "en",
+        "theme": "emerald",
+        "headstock_style": "acoustic",
+        "string_material": "steel",
+        "preset_id": "guitar-drop-d",
+        "tuner": {
+            "a4_hz": 440.0, "temperament": "equal", "accidental_pref": "auto",
+            "tolerance_cents": 4.0, "noise_gate_rms": 0.0040, "sound_enabled": true,
+            "chime_blank_ms": 900, "haptics_enabled": true, "auto_mode": true
+        },
+        "metronome": {
+            "bpm": 100.0, "time_sig_num": 4, "time_sig_den": 4, "compound_6_8": false,
+            "bpm_reference": "quarter", "subdivision": 1, "swing_bps": 5000, "voice": "wood",
+            "accents": [2, 1, 1, 1], "trainer_enabled": false, "trainer_target_bpm": 140.0,
+            "trainer_step_bpm": 2.0, "trainer_bars_per_step": 4
+        }
+    });
+    let mut h: *mut SpinaKernelHandle = ptr::null_mut();
+    let mut ob = SpinaBuf::EMPTY;
+    let cfg = serde_json::to_vec(&json!({ "persisted_json": v10.to_string() })).unwrap();
+    assert_eq!(spina_kernel_open(cfg.as_ptr(), cfg.len(), &mut h, &mut ob), 0);
+    spina_buf_free(ob);
+    assert_eq!(call_snapshot(h)["selected_preset_id"], "guitar-drop-d");
+    assert_eq!(call_snapshot(h)["custom_tunings"].as_array().unwrap().len(), 0);
+    spina_kernel_close(h);
+
+    // 2. Mixed valid + malformed entries in custom_tunings[]: bad entries quarantined, valid kept.
+    let mut mixed = v10.clone();
+    mixed["custom_tunings"] = json!([
+        { "id": "custom-bad-empty", "name": "Bad Empty", "instrument": "guitar", "strings": [] },
+        { "id": "custom-bad-midi", "name": "Bad Midi", "instrument": "guitar", "strings": [
+            { "id": "s1", "label": "E", "octave": 4, "midi": 200, "side": "left", "position": 0, "gauge": 1, "string_number": 1 }
+        ]},
+        { "id": "custom-good", "name": "Good Tuning", "instrument": "violin", "strings": [
+            { "id": "G3", "label": "G", "octave": 3, "midi": 55, "side": "left", "position": 0, "gauge": 4, "string_number": 4 },
+            { "id": "D4", "label": "D", "octave": 4, "midi": 62, "side": "left", "position": 1, "gauge": 3, "string_number": 3 },
+            { "id": "A4", "label": "A", "octave": 4, "midi": 69, "side": "right", "position": 1, "gauge": 2, "string_number": 2 },
+            { "id": "E5", "label": "E", "octave": 5, "midi": 76, "side": "right", "position": 0, "gauge": 1, "string_number": 1 }
+        ]}
+    ]);
+    mixed["preset_id"] = json!("custom-good");
+    let cfg_m = serde_json::to_vec(&json!({ "persisted_json": mixed.to_string() })).unwrap();
+    assert_eq!(spina_kernel_open(cfg_m.as_ptr(), cfg_m.len(), &mut h, &mut ob), 0);
+    spina_buf_free(ob);
+    let snap = call_snapshot(h);
+    assert!(snap.get("persisted_load_error").is_none());
+    assert_eq!(snap["custom_tunings"].as_array().unwrap().len(), 1);
+    assert_eq!(snap["custom_tunings"][0]["id"], "custom-good");
+    assert_eq!(snap["selected_preset_id"], "custom-good");
+    spina_kernel_close(h);
+}
+
+#[test]
+fn twelve_string_unison_advance_and_full_12_voice_all_tuned_chime() {
+    let mut h: *mut SpinaKernelHandle = ptr::null_mut();
+    let mut ob = SpinaBuf::EMPTY;
+    let cfg = serde_json::to_vec(&json!({})).unwrap();
+    assert_eq!(spina_kernel_open(cfg.as_ptr(), cfg.len(), &mut h, &mut ob), 0);
+    spina_buf_free(ob);
+
+    let (rc, _) = call_dispatch(h, json!({ "cmd": "select_preset", "preset_id": "guitar-12-standard" }));
+    assert_eq!(rc, 0);
+    let _ = call_effects(h);
+
+    let send_frame = |h: *mut SpinaKernelHandle, idx: i32, sig: u8, hz: f32, midi: i32, in_tune: bool| {
+        let _ = call_dispatch(h, json!({
+            "cmd": "observe_frame",
+            "now_s": 2.0,
+            "frame": {
+                "frame_index": 10, "frequency_hz": hz, "target_frequency_hz": hz,
+                "cents": 0.0, "confidence": 0.98, "rms": if sig == 5 { 0.15 } else { 0.001 },
+                "db": if sig == 5 { -16.0 } else { -60.0 }, "detected_midi": midi,
+                "matched_string_index": idx, "signal_state": sig,
+                "direction": if in_tune { 3 } else { 0 }, "in_tune": in_tune,
+                "chime_triggered": false, "mic_blank_active": false, "decay_frozen": false,
+                "metro_beat_index": 0, "metro_sub_index": 0, "metro_bar_count": 0,
+                "metro_bpm_milli": 100000, "metro_event_flags": 0, "metro_phase_q16": 0
+            }
+        }));
+    };
+
+    // Tune first 8 octave strings (0..8) + first B3 (idx=8) + first E4 (idx=10).
+    let freqs: &[(i32, f32, i32)] = &[
+        (0, 164.81, 52), (1, 82.41, 40), (2, 220.0, 57), (3, 110.0, 45),
+        (4, 293.66, 62), (5, 146.83, 50), (6, 392.0, 67), (7, 196.0, 55),
+    ];
+    for &(idx, hz, midi) in freqs {
+        send_frame(h, idx, 5, hz, midi, true);
+        send_frame(h, -1, 1, 0.0, 0, false);
+    }
+
+    // Pluck B3 twice with raw matched_string_index=8 each time:
+    // first marks B3-c2a, second fresh onset auto-advances to B3-c2b!
+    send_frame(h, 8, 5, 246.94, 59, true);
+    assert!(call_snapshot(h)["tuned_strings"].as_array().unwrap().iter().any(|s| s == "B3-c2a"));
+    assert!(!call_snapshot(h)["tuned_strings"].as_array().unwrap().iter().any(|s| s == "B3-c2b"));
+    send_frame(h, -1, 1, 0.0, 0, false);
+    send_frame(h, 8, 5, 246.94, 59, true);
+    let snap = call_snapshot(h);
+    assert_eq!(snap["frame"]["matched_string_index"], 9);
+    assert_eq!(snap["selected_string_index"], 9);
+    assert!(snap["tuned_strings"].as_array().unwrap().iter().any(|s| s == "B3-c2b"));
+    send_frame(h, -1, 1, 0.0, 0, false);
+
+    // Same for E4 unison pair (idx=10 -> auto-advance to idx=11).
+    send_frame(h, 10, 5, 329.63, 64, true);
+    send_frame(h, -1, 1, 0.0, 0, false);
+    send_frame(h, 10, 5, 329.63, 64, true);
+    let snap = call_snapshot(h);
+    assert_eq!(snap["is_all_tuned"], true);
+    let effs = call_effects(h);
+    let chime = effs["effects"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|e| e["kind"] == "play_all_tuned_chime")
+        .expect("expected play_all_tuned_chime for 12-string guitar");
+    // 12-string standard has 10 unique pitches ascending [40,45,50,52,55,57,59,62,64,67] — NOT truncated to 6!
+    assert_eq!(
+        chime["midis"],
+        json!([40, 45, 50, 52, 55, 57, 59, 62, 64, 67])
+    );
+
+    // Also verify 8-string guitar emits all 8 ascending pitches.
+    let _ = call_dispatch(h, json!({ "cmd": "select_preset", "preset_id": "guitar-8-standard" }));
+    let _ = call_effects(h);
+    let g8_midis = [30, 35, 40, 45, 50, 55, 59, 64];
+    for (i, &m) in g8_midis.iter().enumerate() {
+        let hz = 440.0 * 2.0_f32.powf((m - 69) as f32 / 12.0);
+        send_frame(h, i as i32, 5, hz, m, true);
+        send_frame(h, -1, 1, 0.0, 0, false);
+    }
+    let effs8 = call_effects(h);
+    let chime8 = effs8["effects"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|e| e["kind"] == "play_all_tuned_chime")
+        .expect("expected play_all_tuned_chime for 8-string guitar");
+    assert_eq!(chime8["midis"], json!([30, 35, 40, 45, 50, 55, 59, 64]));
+
+    spina_kernel_close(h);
+}

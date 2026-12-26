@@ -175,25 +175,44 @@ pub fn acoustic_profile(instrument: u8, string_material: u8) -> AcousticProfile 
     }
 }
 
-/// Resolve dynamic low-end band bounds from the active tuning's lowest string.
-/// Standard 6-string guitar (`min_midi >= 40`, lowest E2 = 82.4 Hz) uses gentle 28 Hz HPF
-/// (preserving Drop D and low fundamentals with < 0.05 dB loss at E2) and searches >= 68 Hz,
-/// while room hum (50/100/150 & 60/120/180 Hz) is absorbed adaptively by `AmbientNoiseModel`.
-fn effective_low_bounds(profile: AcousticProfile, cfg: &RuntimeConfig) -> (f64, f64, bool) {
+/// Resolve dynamic band bounds `(eff_min_hz, eff_max_hz, eff_hp_hz, use_bass_band, allow_bass_switch)`
+/// from the active tuning's MIDI span. Standard 6-string guitar, 4/5/6-string bass, and standard/Low-G
+/// ukulele retain exact bit-identical S1/S2 bounds; extended-range, drop, baritone, and high-register
+/// instruments (e.g. A0 bass, 8-string Drop E, baritone ukulele D3, violin/mandolin E5) expand smoothly.
+fn effective_band_bounds(profile: AcousticProfile, cfg: &RuntimeConfig) -> (f64, f64, f64, bool, bool) {
     let n = (cfg.num_strings as usize).min(MAX_STRINGS);
-    if cfg.instrument == 0 && n > 0 {
-        let min_midi = cfg.string_midis[..n].iter().copied().min().unwrap_or(40);
-        if min_midi >= 40 {
-            return (profile.min_freq_hz.max(68.0), 28.0, false);
-        }
-        return (profile.min_freq_hz, 28.0, profile.min_freq_hz < 70.0);
+    // Chromatic mode covers A0 (27.50 Hz) through sharp/capoed E5+.
+    if cfg.instrument == 3 || n == 0 {
+        return (23.5, 1400.0, 20.0, false, true);
     }
-    let hp_hz = match cfg.instrument {
-        1 => 22.0,
-        2 => 120.0,
-        _ => 28.0,
+    let min_midi = cfg.string_midis[..n].iter().copied().min().unwrap_or(40);
+    let max_midi = cfg.string_midis[..n].iter().copied().max().unwrap_or(64);
+    let lo_hz = midi_to_hz(min_midi, cfg.a4_milli_hz, cfg.temperament);
+    let hi_hz = midi_to_hz(max_midi, cfg.a4_milli_hz, cfg.temperament);
+
+    // Regression lock: bit-identical bounds for standard guitar and bass corpus presets.
+    if cfg.instrument == 0 && min_midi >= 40 && max_midi <= 64 {
+        return (profile.min_freq_hz.max(68.0), profile.max_freq_hz, 28.0, false, false);
+    }
+    if cfg.instrument == 1 && min_midi >= 23 && max_midi <= 43 {
+        return (profile.min_freq_hz, profile.max_freq_hz, 22.0, true, false);
+    }
+    // Preserve 120 Hz HPF on standard High-G / Low-G ukulele.
+    if cfg.instrument == 2 && min_midi >= 55 && max_midi <= 72 {
+        return (profile.min_freq_hz, profile.max_freq_hz, 120.0, false, false);
+    }
+
+    let base_min_cap = if cfg.instrument == 0 && min_midi >= 40 {
+        profile.min_freq_hz.max(68.0)
+    } else {
+        profile.min_freq_hz
     };
-    (profile.min_freq_hz, hp_hz, profile.min_freq_hz < 70.0)
+    let eff_min_hz = (lo_hz * 0.65).clamp(23.5, base_min_cap);
+    let eff_max_hz = (hi_hz * 1.45).max(profile.max_freq_hz).min(1600.0);
+    let eff_hp_hz = (eff_min_hz * 0.75).clamp(18.0, 110.0);
+    let use_bass_band = max_midi <= 50;
+    let allow_bass_switch = eff_min_hz < 70.0 && !use_bass_band;
+    (eff_min_hz, eff_max_hz, eff_hp_hz, use_bass_band, allow_bass_switch)
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -302,7 +321,9 @@ pub struct TonusPipeline {
     cfg: RuntimeConfig,
     profile: AcousticProfile,
     eff_min_freq_hz: f64,
+    eff_max_freq_hz: f64,
     eff_high_pass_hz: f64,
+    eff_use_bass_band: bool,
     allow_bass_band_switch: bool,
     dc_blocker: DcBlocker,
     hp: Biquad,
@@ -409,7 +430,8 @@ impl TonusPipeline {
         }
         let cfg = RuntimeConfig::default();
         let profile = acoustic_profile(cfg.instrument, cfg.string_material);
-        let (eff_min_freq_hz, eff_high_pass_hz, allow_bass_band_switch) = effective_low_bounds(profile, &cfg);
+        let (eff_min_freq_hz, eff_max_freq_hz, eff_high_pass_hz, eff_use_bass_band, allow_bass_band_switch) =
+            effective_band_bounds(profile, &cfg);
         let sr_f = sample_rate as f64;
         let alpha_fast = 1.0 - (-1.0 / (sr_f * 0.006)).exp();
         let alpha_slow = 1.0 - (-1.0 / (sr_f * 0.045)).exp();
@@ -419,7 +441,9 @@ impl TonusPipeline {
             cfg,
             profile,
             eff_min_freq_hz,
+            eff_max_freq_hz,
             eff_high_pass_hz,
+            eff_use_bass_band,
             allow_bass_band_switch,
             dc_blocker: DcBlocker::new(sr_f),
             hp: Biquad::butterworth_hp2(sr_f, eff_high_pass_hz),
@@ -573,10 +597,13 @@ impl TonusPipeline {
     pub fn set_config(&mut self, cfg: RuntimeConfig) {
         let profile_changed = cfg.instrument != self.cfg.instrument || cfg.string_material != self.cfg.string_material;
         let new_profile = acoustic_profile(cfg.instrument, cfg.string_material);
-        let (new_min_freq, new_hp_hz, new_allow_bass) = effective_low_bounds(new_profile, &cfg);
+        let (new_min_freq, new_max_freq, new_hp_hz, new_use_bass, new_allow_bass) =
+            effective_band_bounds(new_profile, &cfg);
         let hpf_changed = (new_hp_hz - self.eff_high_pass_hz).abs() > 0.5;
+        let band_changed = new_use_bass != self.eff_use_bass_band;
         let capo_tuning_changed = profile_changed
             || hpf_changed
+            || band_changed
             || cfg.a4_milli_hz != self.cfg.a4_milli_hz
             || cfg.temperament != self.cfg.temperament
             || cfg.num_strings != self.cfg.num_strings
@@ -585,7 +612,9 @@ impl TonusPipeline {
             || cfg.tolerance_centi_cents != self.cfg.tolerance_centi_cents;
         self.cfg = cfg;
         self.eff_min_freq_hz = new_min_freq;
+        self.eff_max_freq_hz = new_max_freq;
         self.eff_high_pass_hz = new_hp_hz;
+        self.eff_use_bass_band = new_use_bass;
         self.allow_bass_band_switch = new_allow_bass;
         if tuning_changed {
             self.chimed_mask = 0;
@@ -595,7 +624,7 @@ impl TonusPipeline {
         if capo_tuning_changed {
             self.capo_detector.reset();
         }
-        if profile_changed || hpf_changed {
+        if profile_changed || hpf_changed || band_changed {
             self.profile = new_profile;
             self.hp = Biquad::butterworth_hp2(self.sample_rate as f64, self.eff_high_pass_hz);
             self.lp = Biquad::butterworth_lp2(self.sample_rate as f64, self.profile.low_pass_hz);
@@ -922,15 +951,23 @@ impl TonusPipeline {
         }
 
         // Auto match closest string within asymmetric tuning bands
+        // Tie-breaking helper for unison pairs (e.g. 12-str B3/B3, E4/E4, mandolin, balalaika):
+        // prefers an un-chimed unison partner on fresh acquisition/onset while holding steady
+        // on the currently locked peg during sustain so the needle never flickers after chiming.
         let mut best_idx = 0usize;
         let mut best_abs = f64::INFINITY;
         let mut best_cents = 0.0_f64;
         let mut best_target = 0.0_f64;
+        let last_idx = self.last_matched_idx;
+        let has_lock = self.has_lock;
         for i in 0..n {
             let target = midi_to_hz(self.cfg.string_midis[i], a4_milli_hz, temp);
             let cents = 1200.0 * (freq_hz / target).log2();
             let abs_c = cents.abs();
-            if abs_c < best_abs {
+            let better = abs_c + 1e-9 < best_abs
+                || ((abs_c - best_abs).abs() <= 1e-9
+                    && self.should_replace_unison_tie(best_idx, i, last_idx, has_lock, fresh_onset_lock));
+            if better {
                 best_abs = abs_c;
                 best_idx = i;
                 best_cents = cents;
@@ -1001,6 +1038,28 @@ impl TonusPipeline {
         }
     }
 
+    #[inline]
+    fn should_replace_unison_tie(
+        &self,
+        best_idx: usize,
+        candidate_idx: usize,
+        last_idx: i32,
+        has_lock: bool,
+        fresh_onset: bool,
+    ) -> bool {
+        let hold_best = !fresh_onset && has_lock && best_idx as i32 == last_idx;
+        let hold_cand = !fresh_onset && has_lock && candidate_idx as i32 == last_idx;
+        if hold_best {
+            return false;
+        }
+        if hold_cand {
+            return true;
+        }
+        let best_chimed = self.is_string_chimed(best_idx as i32);
+        let cand_chimed = self.is_string_chimed(candidate_idx as i32);
+        best_chimed && !cand_chimed
+    }
+
     /// Atomic string matcher used by `run_hop`. NEVER pairs a newly detected frequency
     /// with an old target string during switch confirmation; manual lock keeps the user's
     /// target and returns `WrongString` when a clearly different string is plucked.
@@ -1045,15 +1104,23 @@ impl TonusPipeline {
             return AtomicStringMatch::Matched { idx: idx as i32, target_hz: target, cents };
         }
 
+        // Tie-breaking helper for unison pairs (e.g. 12-str B3/B3, E4/E4, mandolin, balalaika):
+        // prefers an un-chimed unison partner on fresh acquisition/onset while holding steady
+        // on the currently locked peg during sustain so the needle never flickers after chiming.
         let mut best_idx = 0usize;
         let mut best_abs = f64::INFINITY;
         let mut best_cents = 0.0_f64;
         let mut best_target = 0.0_f64;
+        let last_idx = self.last_matched_idx;
+        let has_lock = self.has_lock;
         for i in 0..n {
             let target = midi_to_hz(self.cfg.string_midis[i], a4_milli_hz, temp);
             let cents = 1200.0 * (freq_hz / target).log2();
             let abs_c = cents.abs();
-            if abs_c < best_abs {
+            let better = abs_c + 1e-9 < best_abs
+                || ((abs_c - best_abs).abs() <= 1e-9
+                    && self.should_replace_unison_tie(best_idx, i, last_idx, has_lock, switch_confirmed));
+            if better {
                 best_abs = abs_c;
                 best_idx = i;
                 best_cents = cents;
@@ -1451,7 +1518,7 @@ impl TonusPipeline {
         self.prev_slow_rms = slow_rms;
 
         // Select analysis band: bass (~12 kHz decimated, 2.93 Hz/bin) vs full (44.1/48 kHz or ÷2 decimated 96->48 kHz).
-        let use_bass = self.profile.use_bass_band;
+        let use_bass = self.eff_use_bass_band;
         let (eff_sr, fft_n, ready) = if use_bass {
             (self.decimator.effective_rate(), BASS_FFT_N, self.bass_filled >= BASS_WIN_N)
         } else if self.sample_rate == 96_000 {
@@ -1486,7 +1553,7 @@ impl TonusPipeline {
         // Layer 1: Adaptive ambient noise/hum PSD + C6/C7 self-chime mask
         let synth_chime = self.synth.chime_active() || is_blanked;
         let enable_auto_chime = self.cfg.instrument != 3;
-        let f_lo_flux = if use_bass { 26.0 } else { self.eff_min_freq_hz.min(70.0) };
+        let f_lo_flux = if use_bass { self.eff_min_freq_hz.min(26.0) } else { self.eff_min_freq_hz.min(70.0) };
         let (old_idx, chime_active, flux, rms_short, onset_fired) = if use_bass {
             let (hann, norm, psd_mut) = self.noise_bass.hann_norm_psd_mut();
             self.nsdf_bass.compute_hann_psd(&self.bass_scratch, hann, norm, psd_mut);
@@ -1734,12 +1801,12 @@ impl TonusPipeline {
                 if max_midi <= 64 && self.cfg.manual_string_index >= 0 && !self.capo_detector.detect_mode() {
                     420.0
                 } else {
-                    self.profile.max_freq_hz.min(780.0)
+                    self.eff_max_freq_hz
                 }
             }
-            1 => self.profile.max_freq_hz,
-            2 => self.profile.max_freq_hz,
-            _ => self.profile.max_freq_hz,
+            1 => self.eff_max_freq_hz,
+            2 => self.eff_max_freq_hz,
+            _ => self.eff_max_freq_hz,
         };
         let continuity_hz = if self.has_lock && !self.pending_onset {
             Some(self.last_freq_hz as f64)
@@ -2772,5 +2839,196 @@ mod tests {
         }
         let lat = recovered_ms.expect("quiet D3 must recover after loud G3 is muted");
         assert!(lat <= 350.0, "expected mute recovery <= 350ms, got {lat:.1}ms");
+    }
+
+    #[test]
+    fn effective_band_bounds_locks_standards_and_covers_extended_ranges() {
+        let make_cfg = |inst: u8, mat: u8, midis: &[i32]| {
+            let mut arr = [0i32; MAX_STRINGS];
+            arr[..midis.len()].copy_from_slice(midis);
+            RuntimeConfig {
+                instrument: inst,
+                string_material: mat,
+                num_strings: midis.len() as u8,
+                string_midis: arr,
+                ..RuntimeConfig::default()
+            }
+        };
+
+        // Regression lock: standard 6-string guitar steel & 5-string bass remain bit-identical.
+        let std_g = make_cfg(0, 0, &[40, 45, 50, 55, 59, 64]);
+        let g_prof = acoustic_profile(0, 0);
+        assert_eq!(effective_band_bounds(g_prof, &std_g), (68.0, 780.0, 28.0, false, false));
+
+        let std_b5 = make_cfg(1, 0, &[23, 28, 33, 38, 43]);
+        let b_prof = acoustic_profile(1, 0);
+        assert_eq!(effective_band_bounds(b_prof, &std_b5), (26.0, 320.0, 22.0, true, false));
+
+        let std_u = make_cfg(2, 1, &[67, 60, 64, 69]);
+        let u_prof = acoustic_profile(2, 1);
+        assert_eq!(effective_band_bounds(u_prof, &std_u), (140.0, 980.0, 120.0, false, false));
+
+        // 8-string Drop E (E1 = 41.20 Hz) must not clip at 42 Hz.
+        let g8_e = make_cfg(0, 0, &[28, 35, 40, 45, 50, 55, 59, 64]);
+        let (min_hz, max_hz, hp_hz, use_bass, allow_sw) = effective_band_bounds(g_prof, &g8_e);
+        assert!(min_hz < 30.0 && hp_hz < 25.0 && !use_bass && allow_sw, "g8 drop E bounds: {:?}", (min_hz, max_hz, hp_hz, use_bass, allow_sw));
+
+        // Bass 5-string Drop A (A0 = 27.50 Hz, -100c = 25.96 Hz).
+        let b5_a = make_cfg(1, 0, &[21, 28, 33, 38, 43]);
+        let (min_hz, _, hp_hz, use_bass, _) = effective_band_bounds(b_prof, &b5_a);
+        assert!(min_hz <= 24.0 && hp_hz <= 19.0 && use_bass, "bass drop A bounds: {min_hz}, {hp_hz}");
+
+        // Baritone ukulele D3 (146.83 Hz, -90c = 139.4 Hz) covered under both guitar and ukulele profiles.
+        let uke_bar_g = make_cfg(0, 1, &[50, 55, 59, 64]);
+        let (min_g, _, hp_g, _, _) = effective_band_bounds(acoustic_profile(0, 1), &uke_bar_g);
+        assert!(min_g <= 100.0 && hp_g <= 80.0);
+        let uke_bar_u = make_cfg(2, 1, &[50, 55, 59, 64]);
+        let (min_u, _, hp_u, _, _) = effective_band_bounds(u_prof, &uke_bar_u);
+        assert!(min_u <= 100.0 && hp_u <= 80.0);
+
+        // Violin/Mandolin E5 (659.26 Hz) and capoed A5 (880.0 Hz) keep ample upper headroom.
+        let violin = make_cfg(2, 0, &[55, 62, 69, 76]);
+        let (_, max_v, _, _, _) = effective_band_bounds(acoustic_profile(2, 0), &violin);
+        assert!(max_v >= 950.0);
+        let violin_capo5 = make_cfg(2, 0, &[60, 67, 74, 81]);
+        let (_, max_vc, _, _, _) = effective_band_bounds(acoustic_profile(2, 0), &violin_capo5);
+        assert!(max_vc >= 1200.0);
+
+        // Chromatic covers A0 through E5+.
+        let chrom = make_cfg(3, 0, &[]);
+        assert_eq!(effective_band_bounds(acoustic_profile(3, 0), &chrom), (23.5, 1400.0, 20.0, false, true));
+    }
+
+    #[test]
+    fn unison_pair_tie_break_advances_after_chime_without_sustain_flicker() {
+        let sr = 48_000u32;
+        let mut p = TonusPipeline::new(sr).unwrap();
+        let mut cfg = RuntimeConfig::default();
+        cfg.sound_enabled = false;
+        let g12 = [52, 40, 57, 45, 62, 50, 67, 55, 59, 59, 64, 64];
+        cfg.num_strings = 12;
+        cfg.string_midis = g12;
+        p.set_config(cfg);
+
+        let b3 = midi_to_hz(59, 440_000, 0);
+        // Fresh acquisition picks first B3 peg (idx=8).
+        match p.resolve_atomic_match(b3, 440_000, 20_000, true) {
+            AtomicStringMatch::Matched { idx, .. } => assert_eq!(idx, 8),
+            _ => panic!("expected B3 match"),
+        }
+        p.has_lock = true;
+        p.last_matched_idx = 8;
+        p.set_string_chimed(8, true);
+
+        // While still sustaining peg 8 (switch_confirmed=false), stay locked on 8 (zero flicker).
+        match p.resolve_atomic_match(b3, 440_000, 20_000, false) {
+            AtomicStringMatch::Matched { idx, .. } => assert_eq!(idx, 8),
+            _ => panic!("expected sustain hold on peg 8"),
+        }
+
+        // On fresh onset (switch_confirmed=true), advance automatically to untuned partner idx=9!
+        match p.resolve_atomic_match(b3, 440_000, 20_000, true) {
+            AtomicStringMatch::Matched { idx, .. } => assert_eq!(idx, 9),
+            _ => panic!("expected auto-advance to peg 9"),
+        }
+
+        // After peg 9 also chimes, both are tuned -> stable match on peg 8.
+        p.has_lock = false;
+        p.set_string_chimed(9, true);
+        match p.resolve_atomic_match(b3, 440_000, 20_000, true) {
+            AtomicStringMatch::Matched { idx, .. } => assert_eq!(idx, 8),
+            _ => panic!("expected deterministic match when both tuned"),
+        }
+
+        // Also check 3-string Balalaika Prima unison pair (idx 0/1 = E4, idx 2 = A4).
+        cfg.instrument = 2;
+        cfg.num_strings = 3;
+        cfg.string_midis = [0; MAX_STRINGS];
+        cfg.string_midis[..3].copy_from_slice(&[64, 64, 69]);
+        p.set_config(cfg);
+        let e4 = midi_to_hz(64, 440_000, 0);
+        match p.resolve_atomic_match(e4, 440_000, 20_000, true) {
+            AtomicStringMatch::Matched { idx, .. } => assert_eq!(idx, 0),
+            _ => panic!("expected balalaika E4 peg 0"),
+        }
+        p.set_string_chimed(0, true);
+        p.has_lock = false;
+        match p.resolve_atomic_match(e4, 440_000, 20_000, true) {
+            AtomicStringMatch::Matched { idx, .. } => assert_eq!(idx, 1),
+            _ => panic!("expected balalaika E4 peg 1"),
+        }
+    }
+
+    #[test]
+    fn guitar_12_octave_pair_isolates_e2_and_e3() {
+        let sr = 48_000u32;
+        let mut p = TonusPipeline::new(sr).unwrap();
+        let mut cfg = RuntimeConfig::default();
+        cfg.sound_enabled = false;
+        cfg.num_strings = 12;
+        cfg.string_midis = [52, 40, 57, 45, 62, 50, 67, 55, 59, 59, 64, 64];
+        p.set_config(cfg);
+
+        // E2 with strong H2 (= E3) must still lock E2-c6l (idx=1), never E3-c6h (idx=0).
+        let e2 = midi_to_hz(40, 440_000, 0);
+        let wav_e2 = synth_tone(sr, 0.0, 1.0, e2, 0.28);
+        let mut locked_e2 = false;
+        for chunk in wav_e2.chunks_exact(512) {
+            let f = p.process_block(chunk, None);
+            if f.signal_state == SIGNAL_PITCH {
+                assert_eq!(f.matched_string_index, 1, "E2 mis-locked onto idx={} ({} Hz)", f.matched_string_index, f.frequency_hz);
+                locked_e2 = true;
+            }
+        }
+        assert!(locked_e2, "expected E2-c6l lock");
+
+        // Fresh pipeline: E3 must lock E3-c6h (idx=0), never E2-c6l (idx=1).
+        let mut p2 = TonusPipeline::new(sr).unwrap();
+        p2.set_config(cfg);
+        let e3 = midi_to_hz(52, 440_000, 0);
+        let wav_e3 = synth_tone(sr, 0.0, 1.0, e3, 0.28);
+        let mut locked_e3 = false;
+        for chunk in wav_e3.chunks_exact(512) {
+            let f = p2.process_block(chunk, None);
+            if f.signal_state == SIGNAL_PITCH {
+                assert_eq!(f.matched_string_index, 0, "E3 mis-locked onto idx={} ({} Hz)", f.matched_string_index, f.frequency_hz);
+                locked_e3 = true;
+            }
+        }
+        assert!(locked_e3, "expected E3-c6h lock");
+    }
+
+    #[test]
+    fn extended_range_tones_track_a0_e1_d3_and_e5() {
+        let cases: &[(u8, u8, &[i32], i32, i32, &str)] = &[
+            (1, 0, &[21, 28, 33, 38, 43], 21, 0, "bass-5-drop-a A0"),
+            (0, 0, &[28, 35, 40, 45, 50, 55, 59, 64], 28, 0, "guitar-8-drop-e E1"),
+            (0, 1, &[50, 55, 59, 64], 50, 0, "ukulele-baritone D3"),
+            (2, 0, &[55, 62, 69, 76], 76, 3, "violin-standard E5"),
+        ];
+        let sr = 48_000u32;
+        for &(inst, mat, midis, target_midi, target_idx, label) in cases {
+            let mut p = TonusPipeline::new(sr).unwrap();
+            let mut cfg = RuntimeConfig::default();
+            cfg.sound_enabled = false;
+            cfg.instrument = inst;
+            cfg.string_material = mat;
+            cfg.num_strings = midis.len() as u8;
+            cfg.string_midis = [0; MAX_STRINGS];
+            cfg.string_midis[..midis.len()].copy_from_slice(midis);
+            p.set_config(cfg);
+
+            let f0 = midi_to_hz(target_midi, 440_000, 0);
+            let wav = synth_tone(sr, 0.0, 1.4, f0, 0.28);
+            let mut locked = false;
+            for chunk in wav.chunks_exact(512) {
+                let f = p.process_block(chunk, None);
+                if f.signal_state == SIGNAL_PITCH && f.matched_string_index == target_idx {
+                    assert!(f.cents.abs() < 8.0, "{label}: cents error {:.2}", f.cents);
+                    locked = true;
+                }
+            }
+            assert!(locked, "{label}: failed to lock {f0:.2} Hz");
+        }
     }
 }

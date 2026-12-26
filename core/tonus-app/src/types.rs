@@ -38,6 +38,26 @@ pub struct LocalizedText {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+pub struct TuningFamilyDef {
+    pub id: String,
+    pub name_key: String,
+    pub icon: String,
+    pub sort_order: u32,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+pub struct InstrumentDef {
+    pub id: String,
+    #[serde(default)]
+    pub family: String,
+    #[serde(default)]
+    pub dsp_profile: String,
+    pub key: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bowed: Option<bool>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub struct TuningStringDef {
     pub id: String,
     pub label: String,
@@ -47,18 +67,40 @@ pub struct TuningStringDef {
     pub position: i32,
     pub gauge: i32,
     pub string_number: i32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub course_id: Option<u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub course_role: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub struct TuningPresetDef {
     pub id: String,
     pub instrument: String,
+    #[serde(default)]
+    pub family: String,
+    #[serde(default)]
+    pub variant: String,
+    #[serde(default)]
+    pub category: String,
+    #[serde(default)]
+    pub dsp_profile: String,
     pub string_count: usize,
+    #[serde(default)]
+    pub paired_courses: bool,
     pub accidental_context: String,
     pub headstock_type: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name_key: Option<String>,
     pub name: LocalizedText,
     pub short_name: String,
     pub strings: Vec<TuningStringDef>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub is_custom: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub created_at_unix_s: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub updated_at_unix_s: Option<i64>,
 }
 
 impl TuningPresetDef {
@@ -67,10 +109,15 @@ impl TuningPresetDef {
     }
 
     pub fn instrument_code(&self) -> u8 {
-        match self.instrument.as_str() {
-            "guitar" => 0,
-            "bass" => 1,
-            "ukulele" => 2,
+        let key = if self.dsp_profile.is_empty() {
+            self.instrument.as_str()
+        } else {
+            self.dsp_profile.as_str()
+        };
+        match key {
+            "guitar" | "viola" | "cello" => 0,
+            "bass" | "double_bass" => 1,
+            "ukulele" | "violin" | "banjo" | "mandolin" | "cavaquinho" | "balalaika" => 2,
             "chromatic" => 3,
             _ => 0,
         }
@@ -80,6 +127,12 @@ impl TuningPresetDef {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct TuningsSeedFile {
     pub schema_version: u64,
+    #[serde(default)]
+    pub catalog_version: u32,
+    #[serde(default)]
+    pub families: Vec<TuningFamilyDef>,
+    #[serde(default)]
+    pub instruments: Vec<InstrumentDef>,
     pub presets: Vec<TuningPresetDef>,
 }
 
@@ -452,6 +505,8 @@ pub struct PersistedEnvelope {
     pub tuned_strings: BTreeMap<String, bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub starred_chords: Option<Vec<String>>,
+    #[serde(default)]
+    pub custom_tunings: Vec<Value>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub trainer_progress: Option<TrainerProgressState>,
     #[serde(flatten)]
@@ -604,6 +659,10 @@ pub struct KernelSnapshot {
     pub active_tuning_summary_text: String,
     pub is_all_tuned: bool,
     pub tuner_hint_dismissed: bool,
+    #[serde(default)]
+    pub custom_tunings: Vec<TuningPresetDef>,
+    #[serde(default)]
+    pub tuning_catalog_version: u32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub persisted_load_error: Option<String>,
     #[serde(flatten)]

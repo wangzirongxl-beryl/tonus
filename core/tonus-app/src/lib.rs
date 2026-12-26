@@ -10,6 +10,7 @@ pub mod state;
 pub mod trainer_chords;
 pub mod transport_metro;
 pub mod tuner_lock;
+pub mod tuning_catalog;
 pub mod types;
 
 pub use ffi::{
