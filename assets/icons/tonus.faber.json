@@ -1,0 +1,69 @@
+{
+  "appearanceBackgrounds" : [
+
+  ],
+  "background" : {
+    "solid" : {
+      "_0" : {
+        "alpha" : 1,
+        "blue" : 0.41199997067451477,
+        "green" : 0.5879999995231628,
+        "red" : 0.019999999552965164
+      }
+    }
+  },
+  "bundleIdentifier" : "review.faber.app",
+  "canvasSize" : 1024,
+  "foregroundLayers" : [
+    {
+      "assetPath" : "tonus_pick_fg.png",
+      "contactShadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.5872771052003817
+      },
+      "glass" : true,
+      "id" : "3D5905E5-EE9D-4F7C-9D6A-6D19303C7DBA",
+      "name" : "Tonus Pick",
+      "offsetX" : 0,
+      "offsetY" : 0,
+      "opacity" : 1,
+      "rotationDegrees" : 0,
+      "scale" : 0.727562917461832,
+      "specular" : true,
+      "translucency" : {
+        "enabled" : false,
+        "value" : 0.5
+      }
+    }
+  ],
+  "name" : "Tonus",
+  "platformBackgroundStyles" : [
+    "windows",
+    "freeform-transparent",
+    "linux",
+    "freeform-transparent"
+  ],
+  "schemaVersion" : 1,
+  "targets" : [
+    "apple",
+    "android",
+    "windows",
+    "linux",
+    "harmony",
+    "web"
+  ],
+  "trayIcon" : {
+    "alphaThreshold" : 0.15,
+    "opticalCentering" : true,
+    "opticalFit" : "trimmed-ink",
+    "opticalWeightCompensation" : true,
+    "renderingMode" : "template-monochrome",
+    "scale" : 0.8,
+    "source" : {
+      "autoFromForeground" : {
+
+      }
+    },
+    "templateStyle" : "detail-cutout"
+  }
+}

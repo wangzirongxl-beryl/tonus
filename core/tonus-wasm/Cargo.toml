@@ -1,0 +1,16 @@
+[package]
+name = "tonus-wasm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+tonus-dsp = { path = "../tonus-dsp" }
+tonus-theory = { path = "../tonus-theory" }
+tonus-store = { path = "../tonus-store" }
+
+[lints.rust]
+unsafe_code = "allow"

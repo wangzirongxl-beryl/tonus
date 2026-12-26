@@ -1,0 +1,4977 @@
+{
+  "schema_version": 1,
+  "generator": "contracts/corpus/generate_corpus.py",
+  "rng_seed": 20261221,
+  "sample_format": "pcm_s16le_mono",
+  "spike_parity_reference": {
+    "source_ref": "archive/spike-pwa:src/audio/pitchDetection.ts",
+    "pitchy_version": "4.1.0",
+    "status": "PENDING_PITCHY_RUNTIME",
+    "note": "node_modules is absent in clean-room checkout; Phase 1 dsp_eval runs spike parity when pitchy 4.1.0 is provisioned in eval env."
+  },
+  "fixture_count": 122,
+  "fixtures": [
+    {
+      "id": "steel_f_sharp1_44100",
+      "category": "steel",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 44100,
+      "duration_s": 1.25,
+      "expected_freq_hz": 46.2493,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "p95_cents_budget": 1.0,
+      "lock_latency_ms_budget": 120,
+      "path": "steel/steel_f_sharp1_44100.wav",
+      "num_samples": 55125,
+      "sha256": "9dd135b02688434b6463a54c429c2d29c49550883d9ccd87e6939d2d5101849a",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.55,
+            2.2
+          ],
+          [
+            2,
+            1.0,
+            1.8
+          ],
+          [
+            3,
+            0.75,
+            1.4
+          ],
+          [
+            4,
+            0.5,
+            1.1
+          ],
+          [
+            5,
+            0.3,
+            0.85
+          ]
+        ],
+        "inharmonicity_b": 0.00012,
+        "attack_s": 0.006,
+        "pluck_sharp_cents": 9.0,
+        "noise_level": 0.002
+      }
+    },
+    {
+      "id": "steel_b1_44100",
+      "category": "steel",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 44100,
+      "duration_s": 1.25,
+      "expected_freq_hz": 61.7354,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "p95_cents_budget": 1.0,
+      "lock_latency_ms_budget": 120,
+      "path": "steel/steel_b1_44100.wav",
+      "num_samples": 55125,
+      "sha256": "ac6f639f749827886e100221d1a1b6c284e7fc60e63f6d90d2825a549325a2cc",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.55,
+            2.2
+          ],
+          [
+            2,
+            1.0,
+            1.8
+          ],
+          [
+            3,
+            0.75,
+            1.4
+          ],
+          [
+            4,
+            0.5,
+            1.1
+          ],
+          [
+            5,
+            0.3,
+            0.85
+          ]
+        ],
+        "inharmonicity_b": 0.00012,
+        "attack_s": 0.006,
+        "pluck_sharp_cents": 9.0,
+        "noise_level": 0.002
+      }
+    },
+    {
+      "id": "steel_e2_44100",
+      "category": "steel",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 44100,
+      "duration_s": 1.25,
+      "expected_freq_hz": 82.4069,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "p95_cents_budget": 1.0,
+      "lock_latency_ms_budget": 120,
+      "path": "steel/steel_e2_44100.wav",
+      "num_samples": 55125,
+      "sha256": "a9676e2d01394a1f0cda66de195451b3a7a9588d48e481bab38e32b2682e9d97",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.55,
+            2.2
+          ],
+          [
+            2,
+            1.0,
+            1.8
+          ],
+          [
+            3,
+            0.75,
+            1.4
+          ],
+          [
+            4,
+            0.5,
+            1.1
+          ],
+          [
+            5,
+            0.3,
+            0.85
+          ]
+        ],
+        "inharmonicity_b": 0.00012,
+        "attack_s": 0.006,
+        "pluck_sharp_cents": 9.0,
+        "noise_level": 0.002
+      }
+    },
+    {
+      "id": "steel_a2_44100",
+      "category": "steel",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 44100,
+      "duration_s": 1.25,
+      "expected_freq_hz": 110.0,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "p95_cents_budget": 1.0,
+      "lock_latency_ms_budget": 120,
+      "path": "steel/steel_a2_44100.wav",
+      "num_samples": 55125,
+      "sha256": "4f19560b8c94c4ad38a34582dd5cb62db2d14e6e55ce61e81ed4fc2b6fb1dc34",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.55,
+            2.2
+          ],
+          [
+            2,
+            1.0,
+            1.8
+          ],
+          [
+            3,
+            0.75,
+            1.4
+          ],
+          [
+            4,
+            0.5,
+            1.1
+          ],
+          [
+            5,
+            0.3,
+            0.85
+          ]
+        ],
+        "inharmonicity_b": 0.00012,
+        "attack_s": 0.006,
+        "pluck_sharp_cents": 9.0,
+        "noise_level": 0.002
+      }
+    },
+    {
+      "id": "steel_d3_44100",
+      "category": "steel",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 44100,
+      "duration_s": 1.25,
+      "expected_freq_hz": 146.8324,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "p95_cents_budget": 1.0,
+      "lock_latency_ms_budget": 120,
+      "path": "steel/steel_d3_44100.wav",
+      "num_samples": 55125,
+      "sha256": "ae2b4fc68850466eb5fbdc6d2c821dad6b061898aa75d8abf90f29c0d93f627c",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.55,
+            2.2
+          ],
+          [
+            2,
+            1.0,
+            1.8
+          ],
+          [
+            3,
+            0.75,
+            1.4
+          ],
+          [
+            4,
+            0.5,
+            1.1
+          ],
+          [
+            5,
+            0.3,
+            0.85
+          ]
+        ],
+        "inharmonicity_b": 0.00012,
+        "attack_s": 0.006,
+        "pluck_sharp_cents": 9.0,
+        "noise_level": 0.002
+      }
+    },
+    {
+      "id": "steel_g3_44100",
+      "category": "steel",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 44100,
+      "duration_s": 1.25,
+      "expected_freq_hz": 195.9977,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "p95_cents_budget": 1.0,
+      "lock_latency_ms_budget": 120,
+      "path": "steel/steel_g3_44100.wav",
+      "num_samples": 55125,
+      "sha256": "2251161b8b46843615e9e03ec517376c24030c1885883318a7c5f6bff37c4b6f",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.55,
+            2.2
+          ],
+          [
+            2,
+            1.0,
+            1.8
+          ],
+          [
+            3,
+            0.75,
+            1.4
+          ],
+          [
+            4,
+            0.5,
+            1.1
+          ],
+          [
+            5,
+            0.3,
+            0.85
+          ]
+        ],
+        "inharmonicity_b": 0.00012,
+        "attack_s": 0.006,
+        "pluck_sharp_cents": 9.0,
+        "noise_level": 0.002
+      }
+    },
+    {
+      "id": "steel_b3_44100",
+      "category": "steel",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 44100,
+      "duration_s": 1.25,
+      "expected_freq_hz": 246.9417,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "p95_cents_budget": 1.0,
+      "lock_latency_ms_budget": 120,
+      "path": "steel/steel_b3_44100.wav",
+      "num_samples": 55125,
+      "sha256": "7f3f847699cc464ed2bba27de689a020609175d20e01624e612fb8e9f1bc1964",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.55,
+            2.2
+          ],
+          [
+            2,
+            1.0,
+            1.8
+          ],
+          [
+            3,
+            0.75,
+            1.4
+          ],
+          [
+            4,
+            0.5,
+            1.1
+          ],
+          [
+            5,
+            0.3,
+            0.85
+          ]
+        ],
+        "inharmonicity_b": 0.00012,
+        "attack_s": 0.006,
+        "pluck_sharp_cents": 9.0,
+        "noise_level": 0.002
+      }
+    },
+    {
+      "id": "steel_e4_44100",
+      "category": "steel",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 44100,
+      "duration_s": 1.25,
+      "expected_freq_hz": 329.6276,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "p95_cents_budget": 1.0,
+      "lock_latency_ms_budget": 120,
+      "path": "steel/steel_e4_44100.wav",
+      "num_samples": 55125,
+      "sha256": "10908f50519b555ef46a3ad72e382f06b5a03da2f45bcaa7e9a59eb0d11060c9",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.55,
+            2.2
+          ],
+          [
+            2,
+            1.0,
+            1.8
+          ],
+          [
+            3,
+            0.75,
+            1.4
+          ],
+          [
+            4,
+            0.5,
+            1.1
+          ],
+          [
+            5,
+            0.3,
+            0.85
+          ]
+        ],
+        "inharmonicity_b": 0.00012,
+        "attack_s": 0.006,
+        "pluck_sharp_cents": 9.0,
+        "noise_level": 0.002
+      }
+    },
+    {
+      "id": "steel_f_sharp1_48000",
+      "category": "steel",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 48000,
+      "duration_s": 1.25,
+      "expected_freq_hz": 46.2493,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "p95_cents_budget": 1.0,
+      "lock_latency_ms_budget": 120,
+      "path": "steel/steel_f_sharp1_48000.wav",
+      "num_samples": 60000,
+      "sha256": "1b391c1ec3ca6bad84c78e151300933474678c509625c0abbef88d2b9e9ceacf",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.55,
+            2.2
+          ],
+          [
+            2,
+            1.0,
+            1.8
+          ],
+          [
+            3,
+            0.75,
+            1.4
+          ],
+          [
+            4,
+            0.5,
+            1.1
+          ],
+          [
+            5,
+            0.3,
+            0.85
+          ]
+        ],
+        "inharmonicity_b": 0.00012,
+        "attack_s": 0.006,
+        "pluck_sharp_cents": 9.0,
+        "noise_level": 0.002
+      }
+    },
+    {
+      "id": "steel_b1_48000",
+      "category": "steel",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 48000,
+      "duration_s": 1.25,
+      "expected_freq_hz": 61.7354,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "p95_cents_budget": 1.0,
+      "lock_latency_ms_budget": 120,
+      "path": "steel/steel_b1_48000.wav",
+      "num_samples": 60000,
+      "sha256": "5c780ca5601421c2593785a26b1fa30db501c4ea07fe2b943a5d1e68a65abdc3",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.55,
+            2.2
+          ],
+          [
+            2,
+            1.0,
+            1.8
+          ],
+          [
+            3,
+            0.75,
+            1.4
+          ],
+          [
+            4,
+            0.5,
+            1.1
+          ],
+          [
+            5,
+            0.3,
+            0.85
+          ]
+        ],
+        "inharmonicity_b": 0.00012,
+        "attack_s": 0.006,
+        "pluck_sharp_cents": 9.0,
+        "noise_level": 0.002
+      }
+    },
+    {
+      "id": "steel_e2_48000",
+      "category": "steel",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 48000,
+      "duration_s": 1.25,
+      "expected_freq_hz": 82.4069,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "p95_cents_budget": 1.0,
+      "lock_latency_ms_budget": 120,
+      "path": "steel/steel_e2_48000.wav",
+      "num_samples": 60000,
+      "sha256": "3dbb853e02e8ac8313fdc5de4669f80e123e808d01a7a00f2bba5020c3a4c6fd",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.55,
+            2.2
+          ],
+          [
+            2,
+            1.0,
+            1.8
+          ],
+          [
+            3,
+            0.75,
+            1.4
+          ],
+          [
+            4,
+            0.5,
+            1.1
+          ],
+          [
+            5,
+            0.3,
+            0.85
+          ]
+        ],
+        "inharmonicity_b": 0.00012,
+        "attack_s": 0.006,
+        "pluck_sharp_cents": 9.0,
+        "noise_level": 0.002
+      }
+    },
+    {
+      "id": "steel_a2_48000",
+      "category": "steel",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 48000,
+      "duration_s": 1.25,
+      "expected_freq_hz": 110.0,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "p95_cents_budget": 1.0,
+      "lock_latency_ms_budget": 120,
+      "path": "steel/steel_a2_48000.wav",
+      "num_samples": 60000,
+      "sha256": "0baef4ead6dd5a4e5f8145a5c707eb570d0047813be5c597b13c8e3b651fd038",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.55,
+            2.2
+          ],
+          [
+            2,
+            1.0,
+            1.8
+          ],
+          [
+            3,
+            0.75,
+            1.4
+          ],
+          [
+            4,
+            0.5,
+            1.1
+          ],
+          [
+            5,
+            0.3,
+            0.85
+          ]
+        ],
+        "inharmonicity_b": 0.00012,
+        "attack_s": 0.006,
+        "pluck_sharp_cents": 9.0,
+        "noise_level": 0.002
+      }
+    },
+    {
+      "id": "steel_d3_48000",
+      "category": "steel",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 48000,
+      "duration_s": 1.25,
+      "expected_freq_hz": 146.8324,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "p95_cents_budget": 1.0,
+      "lock_latency_ms_budget": 120,
+      "path": "steel/steel_d3_48000.wav",
+      "num_samples": 60000,
+      "sha256": "900d4d69c60df6cf8835d48b819b6920b43415393e19f2be344a8c110886d7bf",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.55,
+            2.2
+          ],
+          [
+            2,
+            1.0,
+            1.8
+          ],
+          [
+            3,
+            0.75,
+            1.4
+          ],
+          [
+            4,
+            0.5,
+            1.1
+          ],
+          [
+            5,
+            0.3,
+            0.85
+          ]
+        ],
+        "inharmonicity_b": 0.00012,
+        "attack_s": 0.006,
+        "pluck_sharp_cents": 9.0,
+        "noise_level": 0.002
+      }
+    },
+    {
+      "id": "steel_g3_48000",
+      "category": "steel",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 48000,
+      "duration_s": 1.25,
+      "expected_freq_hz": 195.9977,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "p95_cents_budget": 1.0,
+      "lock_latency_ms_budget": 120,
+      "path": "steel/steel_g3_48000.wav",
+      "num_samples": 60000,
+      "sha256": "6932b605778894717e14aec37d9290fe9f3ce4faefd2eee261135df94d1563bb",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.55,
+            2.2
+          ],
+          [
+            2,
+            1.0,
+            1.8
+          ],
+          [
+            3,
+            0.75,
+            1.4
+          ],
+          [
+            4,
+            0.5,
+            1.1
+          ],
+          [
+            5,
+            0.3,
+            0.85
+          ]
+        ],
+        "inharmonicity_b": 0.00012,
+        "attack_s": 0.006,
+        "pluck_sharp_cents": 9.0,
+        "noise_level": 0.002
+      }
+    },
+    {
+      "id": "steel_b3_48000",
+      "category": "steel",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 48000,
+      "duration_s": 1.25,
+      "expected_freq_hz": 246.9417,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "p95_cents_budget": 1.0,
+      "lock_latency_ms_budget": 120,
+      "path": "steel/steel_b3_48000.wav",
+      "num_samples": 60000,
+      "sha256": "9562e9e66703d169925b98d76794b35ed48d200b28f9f5b281e4ba7e93c77d50",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.55,
+            2.2
+          ],
+          [
+            2,
+            1.0,
+            1.8
+          ],
+          [
+            3,
+            0.75,
+            1.4
+          ],
+          [
+            4,
+            0.5,
+            1.1
+          ],
+          [
+            5,
+            0.3,
+            0.85
+          ]
+        ],
+        "inharmonicity_b": 0.00012,
+        "attack_s": 0.006,
+        "pluck_sharp_cents": 9.0,
+        "noise_level": 0.002
+      }
+    },
+    {
+      "id": "steel_e4_48000",
+      "category": "steel",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 48000,
+      "duration_s": 1.25,
+      "expected_freq_hz": 329.6276,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "p95_cents_budget": 1.0,
+      "lock_latency_ms_budget": 120,
+      "path": "steel/steel_e4_48000.wav",
+      "num_samples": 60000,
+      "sha256": "c172daea1a860d8d3771dad8df41100a12e0dbd6d446e9e664ad1e460491fdd1",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.55,
+            2.2
+          ],
+          [
+            2,
+            1.0,
+            1.8
+          ],
+          [
+            3,
+            0.75,
+            1.4
+          ],
+          [
+            4,
+            0.5,
+            1.1
+          ],
+          [
+            5,
+            0.3,
+            0.85
+          ]
+        ],
+        "inharmonicity_b": 0.00012,
+        "attack_s": 0.006,
+        "pluck_sharp_cents": 9.0,
+        "noise_level": 0.002
+      }
+    },
+    {
+      "id": "steel_f_sharp1_96000",
+      "category": "steel",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 96000,
+      "duration_s": 1.25,
+      "expected_freq_hz": 46.2493,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "p95_cents_budget": 1.0,
+      "lock_latency_ms_budget": 120,
+      "path": "steel/steel_f_sharp1_96000.wav",
+      "num_samples": 120000,
+      "sha256": "bb7fcd8448d0a0a2c547d801d6b163023adca1eba6ea8090ecb99d1887ccdccf",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.55,
+            2.2
+          ],
+          [
+            2,
+            1.0,
+            1.8
+          ],
+          [
+            3,
+            0.75,
+            1.4
+          ],
+          [
+            4,
+            0.5,
+            1.1
+          ],
+          [
+            5,
+            0.3,
+            0.85
+          ]
+        ],
+        "inharmonicity_b": 0.00012,
+        "attack_s": 0.006,
+        "pluck_sharp_cents": 9.0,
+        "noise_level": 0.002
+      }
+    },
+    {
+      "id": "steel_b1_96000",
+      "category": "steel",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 96000,
+      "duration_s": 1.25,
+      "expected_freq_hz": 61.7354,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "p95_cents_budget": 1.0,
+      "lock_latency_ms_budget": 120,
+      "path": "steel/steel_b1_96000.wav",
+      "num_samples": 120000,
+      "sha256": "48aaf91e68b34750f88c48bed75048b219f63c8578ea2ab97e7ab9f4fe61c90e",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.55,
+            2.2
+          ],
+          [
+            2,
+            1.0,
+            1.8
+          ],
+          [
+            3,
+            0.75,
+            1.4
+          ],
+          [
+            4,
+            0.5,
+            1.1
+          ],
+          [
+            5,
+            0.3,
+            0.85
+          ]
+        ],
+        "inharmonicity_b": 0.00012,
+        "attack_s": 0.006,
+        "pluck_sharp_cents": 9.0,
+        "noise_level": 0.002
+      }
+    },
+    {
+      "id": "steel_e2_96000",
+      "category": "steel",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 96000,
+      "duration_s": 1.25,
+      "expected_freq_hz": 82.4069,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "p95_cents_budget": 1.0,
+      "lock_latency_ms_budget": 120,
+      "path": "steel/steel_e2_96000.wav",
+      "num_samples": 120000,
+      "sha256": "7518cd4360e9ad6101f4c02bd336c1f22783c85dd23bcc49151f6eaad6a64d4c",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.55,
+            2.2
+          ],
+          [
+            2,
+            1.0,
+            1.8
+          ],
+          [
+            3,
+            0.75,
+            1.4
+          ],
+          [
+            4,
+            0.5,
+            1.1
+          ],
+          [
+            5,
+            0.3,
+            0.85
+          ]
+        ],
+        "inharmonicity_b": 0.00012,
+        "attack_s": 0.006,
+        "pluck_sharp_cents": 9.0,
+        "noise_level": 0.002
+      }
+    },
+    {
+      "id": "steel_a2_96000",
+      "category": "steel",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 96000,
+      "duration_s": 1.25,
+      "expected_freq_hz": 110.0,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "p95_cents_budget": 1.0,
+      "lock_latency_ms_budget": 120,
+      "path": "steel/steel_a2_96000.wav",
+      "num_samples": 120000,
+      "sha256": "329346b9537ee38d862dd31ccc0d66113c58f23b00445a1ba45d273f80ce76d4",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.55,
+            2.2
+          ],
+          [
+            2,
+            1.0,
+            1.8
+          ],
+          [
+            3,
+            0.75,
+            1.4
+          ],
+          [
+            4,
+            0.5,
+            1.1
+          ],
+          [
+            5,
+            0.3,
+            0.85
+          ]
+        ],
+        "inharmonicity_b": 0.00012,
+        "attack_s": 0.006,
+        "pluck_sharp_cents": 9.0,
+        "noise_level": 0.002
+      }
+    },
+    {
+      "id": "steel_d3_96000",
+      "category": "steel",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 96000,
+      "duration_s": 1.25,
+      "expected_freq_hz": 146.8324,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "p95_cents_budget": 1.0,
+      "lock_latency_ms_budget": 120,
+      "path": "steel/steel_d3_96000.wav",
+      "num_samples": 120000,
+      "sha256": "f13ffc45a20b1f7bc81669ae4bf565e55b08bf32aeaea98bc186baff3a3c2fbb",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.55,
+            2.2
+          ],
+          [
+            2,
+            1.0,
+            1.8
+          ],
+          [
+            3,
+            0.75,
+            1.4
+          ],
+          [
+            4,
+            0.5,
+            1.1
+          ],
+          [
+            5,
+            0.3,
+            0.85
+          ]
+        ],
+        "inharmonicity_b": 0.00012,
+        "attack_s": 0.006,
+        "pluck_sharp_cents": 9.0,
+        "noise_level": 0.002
+      }
+    },
+    {
+      "id": "steel_g3_96000",
+      "category": "steel",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 96000,
+      "duration_s": 1.25,
+      "expected_freq_hz": 195.9977,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "p95_cents_budget": 1.0,
+      "lock_latency_ms_budget": 120,
+      "path": "steel/steel_g3_96000.wav",
+      "num_samples": 120000,
+      "sha256": "65f7d75dac8398223982a7a67f056fd269ce3e92285e086b489071c7b35fdf85",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.55,
+            2.2
+          ],
+          [
+            2,
+            1.0,
+            1.8
+          ],
+          [
+            3,
+            0.75,
+            1.4
+          ],
+          [
+            4,
+            0.5,
+            1.1
+          ],
+          [
+            5,
+            0.3,
+            0.85
+          ]
+        ],
+        "inharmonicity_b": 0.00012,
+        "attack_s": 0.006,
+        "pluck_sharp_cents": 9.0,
+        "noise_level": 0.002
+      }
+    },
+    {
+      "id": "steel_b3_96000",
+      "category": "steel",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 96000,
+      "duration_s": 1.25,
+      "expected_freq_hz": 246.9417,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "p95_cents_budget": 1.0,
+      "lock_latency_ms_budget": 120,
+      "path": "steel/steel_b3_96000.wav",
+      "num_samples": 120000,
+      "sha256": "00f700682429e73081c85c7bd56d0aa498085cd353224e56f79b8f52c219fb28",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.55,
+            2.2
+          ],
+          [
+            2,
+            1.0,
+            1.8
+          ],
+          [
+            3,
+            0.75,
+            1.4
+          ],
+          [
+            4,
+            0.5,
+            1.1
+          ],
+          [
+            5,
+            0.3,
+            0.85
+          ]
+        ],
+        "inharmonicity_b": 0.00012,
+        "attack_s": 0.006,
+        "pluck_sharp_cents": 9.0,
+        "noise_level": 0.002
+      }
+    },
+    {
+      "id": "steel_e4_96000",
+      "category": "steel",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 96000,
+      "duration_s": 1.25,
+      "expected_freq_hz": 329.6276,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "p95_cents_budget": 1.0,
+      "lock_latency_ms_budget": 120,
+      "path": "steel/steel_e4_96000.wav",
+      "num_samples": 120000,
+      "sha256": "ad787ff01ce1328d0907b6134d1c251d8474e2ed4b617582a6ad7cb750fc0faf",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.55,
+            2.2
+          ],
+          [
+            2,
+            1.0,
+            1.8
+          ],
+          [
+            3,
+            0.75,
+            1.4
+          ],
+          [
+            4,
+            0.5,
+            1.1
+          ],
+          [
+            5,
+            0.3,
+            0.85
+          ]
+        ],
+        "inharmonicity_b": 0.00012,
+        "attack_s": 0.006,
+        "pluck_sharp_cents": 9.0,
+        "noise_level": 0.002
+      }
+    },
+    {
+      "id": "nylon_e2_44100",
+      "category": "nylon",
+      "instrument": "guitar",
+      "string_material": "nylon",
+      "sample_rate_hz": 44100,
+      "duration_s": 1.2,
+      "expected_freq_hz": 82.4069,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "p95_cents_budget": 1.0,
+      "lock_latency_ms_budget": 140,
+      "path": "nylon/nylon_e2_44100.wav",
+      "num_samples": 52920,
+      "sha256": "05ce55b6e259d371c6ab8608822b03fcc1dc5a2f6ab86304e7a0f28c924ebe3b",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            1.0,
+            1.3
+          ],
+          [
+            2,
+            0.48,
+            0.9
+          ],
+          [
+            3,
+            0.22,
+            0.65
+          ],
+          [
+            4,
+            0.09,
+            0.45
+          ]
+        ],
+        "inharmonicity_b": 8e-05,
+        "attack_s": 0.014,
+        "pluck_sharp_cents": 4.0,
+        "noise_level": 0.0015
+      }
+    },
+    {
+      "id": "nylon_a2_44100",
+      "category": "nylon",
+      "instrument": "guitar",
+      "string_material": "nylon",
+      "sample_rate_hz": 44100,
+      "duration_s": 1.2,
+      "expected_freq_hz": 110.0,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "p95_cents_budget": 1.0,
+      "lock_latency_ms_budget": 140,
+      "path": "nylon/nylon_a2_44100.wav",
+      "num_samples": 52920,
+      "sha256": "9287ad8a965f2e9b96637c61df5d1faa0b63e6af3dd732cae8d45da59d68d51c",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            1.0,
+            1.3
+          ],
+          [
+            2,
+            0.48,
+            0.9
+          ],
+          [
+            3,
+            0.22,
+            0.65
+          ],
+          [
+            4,
+            0.09,
+            0.45
+          ]
+        ],
+        "inharmonicity_b": 8e-05,
+        "attack_s": 0.014,
+        "pluck_sharp_cents": 4.0,
+        "noise_level": 0.0015
+      }
+    },
+    {
+      "id": "nylon_d3_44100",
+      "category": "nylon",
+      "instrument": "guitar",
+      "string_material": "nylon",
+      "sample_rate_hz": 44100,
+      "duration_s": 1.2,
+      "expected_freq_hz": 146.8324,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "p95_cents_budget": 1.0,
+      "lock_latency_ms_budget": 140,
+      "path": "nylon/nylon_d3_44100.wav",
+      "num_samples": 52920,
+      "sha256": "a86c256ab4f7ce7324412b07d2ce98bda6c702c3d0a2e081d611b421bcf820e3",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            1.0,
+            1.3
+          ],
+          [
+            2,
+            0.48,
+            0.9
+          ],
+          [
+            3,
+            0.22,
+            0.65
+          ],
+          [
+            4,
+            0.09,
+            0.45
+          ]
+        ],
+        "inharmonicity_b": 8e-05,
+        "attack_s": 0.014,
+        "pluck_sharp_cents": 4.0,
+        "noise_level": 0.0015
+      }
+    },
+    {
+      "id": "nylon_g3_44100",
+      "category": "nylon",
+      "instrument": "guitar",
+      "string_material": "nylon",
+      "sample_rate_hz": 44100,
+      "duration_s": 1.2,
+      "expected_freq_hz": 195.9977,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "p95_cents_budget": 1.0,
+      "lock_latency_ms_budget": 140,
+      "path": "nylon/nylon_g3_44100.wav",
+      "num_samples": 52920,
+      "sha256": "9461a31e69d88e96771b9d7f8334795eb413994360f2e3f6a0a6f8fc8bf53789",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            1.0,
+            1.3
+          ],
+          [
+            2,
+            0.48,
+            0.9
+          ],
+          [
+            3,
+            0.22,
+            0.65
+          ],
+          [
+            4,
+            0.09,
+            0.45
+          ]
+        ],
+        "inharmonicity_b": 8e-05,
+        "attack_s": 0.014,
+        "pluck_sharp_cents": 4.0,
+        "noise_level": 0.0015
+      }
+    },
+    {
+      "id": "nylon_b3_44100",
+      "category": "nylon",
+      "instrument": "guitar",
+      "string_material": "nylon",
+      "sample_rate_hz": 44100,
+      "duration_s": 1.2,
+      "expected_freq_hz": 246.9417,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "p95_cents_budget": 1.0,
+      "lock_latency_ms_budget": 140,
+      "path": "nylon/nylon_b3_44100.wav",
+      "num_samples": 52920,
+      "sha256": "c8700d7e702ffe691784f3c30ea10791e581bf7da024dc2518fd46f4e5683f29",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            1.0,
+            1.3
+          ],
+          [
+            2,
+            0.48,
+            0.9
+          ],
+          [
+            3,
+            0.22,
+            0.65
+          ],
+          [
+            4,
+            0.09,
+            0.45
+          ]
+        ],
+        "inharmonicity_b": 8e-05,
+        "attack_s": 0.014,
+        "pluck_sharp_cents": 4.0,
+        "noise_level": 0.0015
+      }
+    },
+    {
+      "id": "nylon_e4_44100",
+      "category": "nylon",
+      "instrument": "guitar",
+      "string_material": "nylon",
+      "sample_rate_hz": 44100,
+      "duration_s": 1.2,
+      "expected_freq_hz": 329.6276,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "p95_cents_budget": 1.0,
+      "lock_latency_ms_budget": 140,
+      "path": "nylon/nylon_e4_44100.wav",
+      "num_samples": 52920,
+      "sha256": "11b73f574f18927b022151dd0114f98fe63fa5411fb21f1a165a4b9b3c7d3738",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            1.0,
+            1.3
+          ],
+          [
+            2,
+            0.48,
+            0.9
+          ],
+          [
+            3,
+            0.22,
+            0.65
+          ],
+          [
+            4,
+            0.09,
+            0.45
+          ]
+        ],
+        "inharmonicity_b": 8e-05,
+        "attack_s": 0.014,
+        "pluck_sharp_cents": 4.0,
+        "noise_level": 0.0015
+      }
+    },
+    {
+      "id": "nylon_e2_48000",
+      "category": "nylon",
+      "instrument": "guitar",
+      "string_material": "nylon",
+      "sample_rate_hz": 48000,
+      "duration_s": 1.2,
+      "expected_freq_hz": 82.4069,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "p95_cents_budget": 1.0,
+      "lock_latency_ms_budget": 140,
+      "path": "nylon/nylon_e2_48000.wav",
+      "num_samples": 57600,
+      "sha256": "26c1576338dc19f7675c47515458758e016a0b36779c23c408b6956d48d38d4b",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            1.0,
+            1.3
+          ],
+          [
+            2,
+            0.48,
+            0.9
+          ],
+          [
+            3,
+            0.22,
+            0.65
+          ],
+          [
+            4,
+            0.09,
+            0.45
+          ]
+        ],
+        "inharmonicity_b": 8e-05,
+        "attack_s": 0.014,
+        "pluck_sharp_cents": 4.0,
+        "noise_level": 0.0015
+      }
+    },
+    {
+      "id": "nylon_a2_48000",
+      "category": "nylon",
+      "instrument": "guitar",
+      "string_material": "nylon",
+      "sample_rate_hz": 48000,
+      "duration_s": 1.2,
+      "expected_freq_hz": 110.0,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "p95_cents_budget": 1.0,
+      "lock_latency_ms_budget": 140,
+      "path": "nylon/nylon_a2_48000.wav",
+      "num_samples": 57600,
+      "sha256": "236762ab38b9ff0ba5c501df58ea6bdcb50bd2c63c60823275b52aee4c826329",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            1.0,
+            1.3
+          ],
+          [
+            2,
+            0.48,
+            0.9
+          ],
+          [
+            3,
+            0.22,
+            0.65
+          ],
+          [
+            4,
+            0.09,
+            0.45
+          ]
+        ],
+        "inharmonicity_b": 8e-05,
+        "attack_s": 0.014,
+        "pluck_sharp_cents": 4.0,
+        "noise_level": 0.0015
+      }
+    },
+    {
+      "id": "nylon_d3_48000",
+      "category": "nylon",
+      "instrument": "guitar",
+      "string_material": "nylon",
+      "sample_rate_hz": 48000,
+      "duration_s": 1.2,
+      "expected_freq_hz": 146.8324,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "p95_cents_budget": 1.0,
+      "lock_latency_ms_budget": 140,
+      "path": "nylon/nylon_d3_48000.wav",
+      "num_samples": 57600,
+      "sha256": "da72661dbdca4096347533629daf583adea5b7caf89e48d738cd31e190d2ec4c",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            1.0,
+            1.3
+          ],
+          [
+            2,
+            0.48,
+            0.9
+          ],
+          [
+            3,
+            0.22,
+            0.65
+          ],
+          [
+            4,
+            0.09,
+            0.45
+          ]
+        ],
+        "inharmonicity_b": 8e-05,
+        "attack_s": 0.014,
+        "pluck_sharp_cents": 4.0,
+        "noise_level": 0.0015
+      }
+    },
+    {
+      "id": "nylon_g3_48000",
+      "category": "nylon",
+      "instrument": "guitar",
+      "string_material": "nylon",
+      "sample_rate_hz": 48000,
+      "duration_s": 1.2,
+      "expected_freq_hz": 195.9977,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "p95_cents_budget": 1.0,
+      "lock_latency_ms_budget": 140,
+      "path": "nylon/nylon_g3_48000.wav",
+      "num_samples": 57600,
+      "sha256": "6ddf95de44a5aabbc7afdf0180167af5fa719829708b1e0b6042d1fe844e3e1e",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            1.0,
+            1.3
+          ],
+          [
+            2,
+            0.48,
+            0.9
+          ],
+          [
+            3,
+            0.22,
+            0.65
+          ],
+          [
+            4,
+            0.09,
+            0.45
+          ]
+        ],
+        "inharmonicity_b": 8e-05,
+        "attack_s": 0.014,
+        "pluck_sharp_cents": 4.0,
+        "noise_level": 0.0015
+      }
+    },
+    {
+      "id": "nylon_b3_48000",
+      "category": "nylon",
+      "instrument": "guitar",
+      "string_material": "nylon",
+      "sample_rate_hz": 48000,
+      "duration_s": 1.2,
+      "expected_freq_hz": 246.9417,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "p95_cents_budget": 1.0,
+      "lock_latency_ms_budget": 140,
+      "path": "nylon/nylon_b3_48000.wav",
+      "num_samples": 57600,
+      "sha256": "c0bf7843e1397445124193aa66d41ca822eeadbf3874353336133f84185f6e36",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            1.0,
+            1.3
+          ],
+          [
+            2,
+            0.48,
+            0.9
+          ],
+          [
+            3,
+            0.22,
+            0.65
+          ],
+          [
+            4,
+            0.09,
+            0.45
+          ]
+        ],
+        "inharmonicity_b": 8e-05,
+        "attack_s": 0.014,
+        "pluck_sharp_cents": 4.0,
+        "noise_level": 0.0015
+      }
+    },
+    {
+      "id": "nylon_e4_48000",
+      "category": "nylon",
+      "instrument": "guitar",
+      "string_material": "nylon",
+      "sample_rate_hz": 48000,
+      "duration_s": 1.2,
+      "expected_freq_hz": 329.6276,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "p95_cents_budget": 1.0,
+      "lock_latency_ms_budget": 140,
+      "path": "nylon/nylon_e4_48000.wav",
+      "num_samples": 57600,
+      "sha256": "06e62da97887da0af35021429fadbcfc10007bb05fee9148822d4ea6eea55075",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            1.0,
+            1.3
+          ],
+          [
+            2,
+            0.48,
+            0.9
+          ],
+          [
+            3,
+            0.22,
+            0.65
+          ],
+          [
+            4,
+            0.09,
+            0.45
+          ]
+        ],
+        "inharmonicity_b": 8e-05,
+        "attack_s": 0.014,
+        "pluck_sharp_cents": 4.0,
+        "noise_level": 0.0015
+      }
+    },
+    {
+      "id": "nylon_e2_96000",
+      "category": "nylon",
+      "instrument": "guitar",
+      "string_material": "nylon",
+      "sample_rate_hz": 96000,
+      "duration_s": 1.2,
+      "expected_freq_hz": 82.4069,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "p95_cents_budget": 1.0,
+      "lock_latency_ms_budget": 140,
+      "path": "nylon/nylon_e2_96000.wav",
+      "num_samples": 115200,
+      "sha256": "cb327f7b1c8aad76d7b15f8cbce8ef5db5c7d1302f2f2ec8377515677ff966b9",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            1.0,
+            1.3
+          ],
+          [
+            2,
+            0.48,
+            0.9
+          ],
+          [
+            3,
+            0.22,
+            0.65
+          ],
+          [
+            4,
+            0.09,
+            0.45
+          ]
+        ],
+        "inharmonicity_b": 8e-05,
+        "attack_s": 0.014,
+        "pluck_sharp_cents": 4.0,
+        "noise_level": 0.0015
+      }
+    },
+    {
+      "id": "nylon_a2_96000",
+      "category": "nylon",
+      "instrument": "guitar",
+      "string_material": "nylon",
+      "sample_rate_hz": 96000,
+      "duration_s": 1.2,
+      "expected_freq_hz": 110.0,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "p95_cents_budget": 1.0,
+      "lock_latency_ms_budget": 140,
+      "path": "nylon/nylon_a2_96000.wav",
+      "num_samples": 115200,
+      "sha256": "4d71cc8ab844f2b0f92501508b11782ec5d2d7d7c5b5e6f4b82b726bdfc9f57d",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            1.0,
+            1.3
+          ],
+          [
+            2,
+            0.48,
+            0.9
+          ],
+          [
+            3,
+            0.22,
+            0.65
+          ],
+          [
+            4,
+            0.09,
+            0.45
+          ]
+        ],
+        "inharmonicity_b": 8e-05,
+        "attack_s": 0.014,
+        "pluck_sharp_cents": 4.0,
+        "noise_level": 0.0015
+      }
+    },
+    {
+      "id": "nylon_d3_96000",
+      "category": "nylon",
+      "instrument": "guitar",
+      "string_material": "nylon",
+      "sample_rate_hz": 96000,
+      "duration_s": 1.2,
+      "expected_freq_hz": 146.8324,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "p95_cents_budget": 1.0,
+      "lock_latency_ms_budget": 140,
+      "path": "nylon/nylon_d3_96000.wav",
+      "num_samples": 115200,
+      "sha256": "ac3185ab580f26e0e9d0e037378777d7a3bb05bea6d93d8caa3039bae6f9ebab",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            1.0,
+            1.3
+          ],
+          [
+            2,
+            0.48,
+            0.9
+          ],
+          [
+            3,
+            0.22,
+            0.65
+          ],
+          [
+            4,
+            0.09,
+            0.45
+          ]
+        ],
+        "inharmonicity_b": 8e-05,
+        "attack_s": 0.014,
+        "pluck_sharp_cents": 4.0,
+        "noise_level": 0.0015
+      }
+    },
+    {
+      "id": "nylon_g3_96000",
+      "category": "nylon",
+      "instrument": "guitar",
+      "string_material": "nylon",
+      "sample_rate_hz": 96000,
+      "duration_s": 1.2,
+      "expected_freq_hz": 195.9977,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "p95_cents_budget": 1.0,
+      "lock_latency_ms_budget": 140,
+      "path": "nylon/nylon_g3_96000.wav",
+      "num_samples": 115200,
+      "sha256": "6f63cb8c83b30b5f053c89582d70790a5963b3f9402ae6167bae3c8d97511a80",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            1.0,
+            1.3
+          ],
+          [
+            2,
+            0.48,
+            0.9
+          ],
+          [
+            3,
+            0.22,
+            0.65
+          ],
+          [
+            4,
+            0.09,
+            0.45
+          ]
+        ],
+        "inharmonicity_b": 8e-05,
+        "attack_s": 0.014,
+        "pluck_sharp_cents": 4.0,
+        "noise_level": 0.0015
+      }
+    },
+    {
+      "id": "nylon_b3_96000",
+      "category": "nylon",
+      "instrument": "guitar",
+      "string_material": "nylon",
+      "sample_rate_hz": 96000,
+      "duration_s": 1.2,
+      "expected_freq_hz": 246.9417,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "p95_cents_budget": 1.0,
+      "lock_latency_ms_budget": 140,
+      "path": "nylon/nylon_b3_96000.wav",
+      "num_samples": 115200,
+      "sha256": "e3c985da7b9a5978e287ec284fddfaacc11c11d23689420d386f4d1516cc0764",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            1.0,
+            1.3
+          ],
+          [
+            2,
+            0.48,
+            0.9
+          ],
+          [
+            3,
+            0.22,
+            0.65
+          ],
+          [
+            4,
+            0.09,
+            0.45
+          ]
+        ],
+        "inharmonicity_b": 8e-05,
+        "attack_s": 0.014,
+        "pluck_sharp_cents": 4.0,
+        "noise_level": 0.0015
+      }
+    },
+    {
+      "id": "nylon_e4_96000",
+      "category": "nylon",
+      "instrument": "guitar",
+      "string_material": "nylon",
+      "sample_rate_hz": 96000,
+      "duration_s": 1.2,
+      "expected_freq_hz": 329.6276,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "p95_cents_budget": 1.0,
+      "lock_latency_ms_budget": 140,
+      "path": "nylon/nylon_e4_96000.wav",
+      "num_samples": 115200,
+      "sha256": "f24df17f8e48f144af1a6626c5ca2b2eb38b302ea7c1e9fb6446af2d6e1fdf8a",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            1.0,
+            1.3
+          ],
+          [
+            2,
+            0.48,
+            0.9
+          ],
+          [
+            3,
+            0.22,
+            0.65
+          ],
+          [
+            4,
+            0.09,
+            0.45
+          ]
+        ],
+        "inharmonicity_b": 8e-05,
+        "attack_s": 0.014,
+        "pluck_sharp_cents": 4.0,
+        "noise_level": 0.0015
+      }
+    },
+    {
+      "id": "bass_b0_weak_44100",
+      "category": "bass",
+      "instrument": "bass",
+      "string_material": "steel",
+      "sample_rate_hz": 44100,
+      "duration_s": 1.5,
+      "expected_freq_hz": 30.8677,
+      "expected_lock": true,
+      "median_cents_budget": 1.0,
+      "octave_error_budget": 0.0,
+      "path": "bass/bass_b0_weak_44100.wav",
+      "num_samples": 66150,
+      "sha256": "d6caf5b4a04a7b48d6f1d720e5e4a9f23a7359c1abd52f492ae2c0054a10a5dc",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.1259,
+            2.8
+          ],
+          [
+            2,
+            1.0,
+            2.4
+          ],
+          [
+            3,
+            0.72,
+            1.9
+          ],
+          [
+            4,
+            0.45,
+            1.5
+          ],
+          [
+            5,
+            0.28,
+            1.2
+          ]
+        ],
+        "inharmonicity_b": 0.00018,
+        "attack_s": 0.01,
+        "pluck_sharp_cents": 6.0,
+        "noise_level": 0.0015
+      }
+    },
+    {
+      "id": "bass_e1_weak_44100",
+      "category": "bass",
+      "instrument": "bass",
+      "string_material": "steel",
+      "sample_rate_hz": 44100,
+      "duration_s": 1.5,
+      "expected_freq_hz": 41.2034,
+      "expected_lock": true,
+      "median_cents_budget": 1.0,
+      "octave_error_budget": 0.0,
+      "path": "bass/bass_e1_weak_44100.wav",
+      "num_samples": 66150,
+      "sha256": "8be962af3a48c9a791b86b91967a2ca64b23f918d43dc11cb2ca7d46b57bfe0a",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.1259,
+            2.8
+          ],
+          [
+            2,
+            1.0,
+            2.4
+          ],
+          [
+            3,
+            0.72,
+            1.9
+          ],
+          [
+            4,
+            0.45,
+            1.5
+          ],
+          [
+            5,
+            0.28,
+            1.2
+          ]
+        ],
+        "inharmonicity_b": 0.00018,
+        "attack_s": 0.01,
+        "pluck_sharp_cents": 6.0,
+        "noise_level": 0.0015
+      }
+    },
+    {
+      "id": "bass_a1_44100",
+      "category": "bass",
+      "instrument": "bass",
+      "string_material": "steel",
+      "sample_rate_hz": 44100,
+      "duration_s": 1.5,
+      "expected_freq_hz": 55.0,
+      "expected_lock": true,
+      "median_cents_budget": 1.0,
+      "octave_error_budget": 0.0,
+      "path": "bass/bass_a1_44100.wav",
+      "num_samples": 66150,
+      "sha256": "bebaee9de0212aaa43521a480df9179f2fafa9199069a5a6f9b19870cde8382b",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.1259,
+            2.8
+          ],
+          [
+            2,
+            1.0,
+            2.4
+          ],
+          [
+            3,
+            0.72,
+            1.9
+          ],
+          [
+            4,
+            0.45,
+            1.5
+          ],
+          [
+            5,
+            0.28,
+            1.2
+          ]
+        ],
+        "inharmonicity_b": 0.00018,
+        "attack_s": 0.01,
+        "pluck_sharp_cents": 6.0,
+        "noise_level": 0.0015
+      }
+    },
+    {
+      "id": "bass_d2_44100",
+      "category": "bass",
+      "instrument": "bass",
+      "string_material": "steel",
+      "sample_rate_hz": 44100,
+      "duration_s": 1.5,
+      "expected_freq_hz": 73.4162,
+      "expected_lock": true,
+      "median_cents_budget": 1.0,
+      "octave_error_budget": 0.0,
+      "path": "bass/bass_d2_44100.wav",
+      "num_samples": 66150,
+      "sha256": "5cd5c8b1c23a489d67c1d04647383edaa0325692414c5ac7f8fea5ab304877c7",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.1259,
+            2.8
+          ],
+          [
+            2,
+            1.0,
+            2.4
+          ],
+          [
+            3,
+            0.72,
+            1.9
+          ],
+          [
+            4,
+            0.45,
+            1.5
+          ],
+          [
+            5,
+            0.28,
+            1.2
+          ]
+        ],
+        "inharmonicity_b": 0.00018,
+        "attack_s": 0.01,
+        "pluck_sharp_cents": 6.0,
+        "noise_level": 0.0015
+      }
+    },
+    {
+      "id": "bass_g2_44100",
+      "category": "bass",
+      "instrument": "bass",
+      "string_material": "steel",
+      "sample_rate_hz": 44100,
+      "duration_s": 1.5,
+      "expected_freq_hz": 97.9989,
+      "expected_lock": true,
+      "median_cents_budget": 1.0,
+      "octave_error_budget": 0.0,
+      "path": "bass/bass_g2_44100.wav",
+      "num_samples": 66150,
+      "sha256": "bf72533e6f3ab33f6ead1d6fbe4acb4ba422a8130afb99968ebda2e32d267761",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.1259,
+            2.8
+          ],
+          [
+            2,
+            1.0,
+            2.4
+          ],
+          [
+            3,
+            0.72,
+            1.9
+          ],
+          [
+            4,
+            0.45,
+            1.5
+          ],
+          [
+            5,
+            0.28,
+            1.2
+          ]
+        ],
+        "inharmonicity_b": 0.00018,
+        "attack_s": 0.01,
+        "pluck_sharp_cents": 6.0,
+        "noise_level": 0.0015
+      }
+    },
+    {
+      "id": "bass_b0_weak_48000",
+      "category": "bass",
+      "instrument": "bass",
+      "string_material": "steel",
+      "sample_rate_hz": 48000,
+      "duration_s": 1.5,
+      "expected_freq_hz": 30.8677,
+      "expected_lock": true,
+      "median_cents_budget": 1.0,
+      "octave_error_budget": 0.0,
+      "path": "bass/bass_b0_weak_48000.wav",
+      "num_samples": 72000,
+      "sha256": "98149e60f8f55b4396f46f9a4d00025007f3a4f18a8021e05116e1b78146f3f1",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.1259,
+            2.8
+          ],
+          [
+            2,
+            1.0,
+            2.4
+          ],
+          [
+            3,
+            0.72,
+            1.9
+          ],
+          [
+            4,
+            0.45,
+            1.5
+          ],
+          [
+            5,
+            0.28,
+            1.2
+          ]
+        ],
+        "inharmonicity_b": 0.00018,
+        "attack_s": 0.01,
+        "pluck_sharp_cents": 6.0,
+        "noise_level": 0.0015
+      }
+    },
+    {
+      "id": "bass_e1_weak_48000",
+      "category": "bass",
+      "instrument": "bass",
+      "string_material": "steel",
+      "sample_rate_hz": 48000,
+      "duration_s": 1.5,
+      "expected_freq_hz": 41.2034,
+      "expected_lock": true,
+      "median_cents_budget": 1.0,
+      "octave_error_budget": 0.0,
+      "path": "bass/bass_e1_weak_48000.wav",
+      "num_samples": 72000,
+      "sha256": "1614432a95ce0f099fa6b24d8a6138b0a29adc25e6b7167c41ee4c03cad24f4a",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.1259,
+            2.8
+          ],
+          [
+            2,
+            1.0,
+            2.4
+          ],
+          [
+            3,
+            0.72,
+            1.9
+          ],
+          [
+            4,
+            0.45,
+            1.5
+          ],
+          [
+            5,
+            0.28,
+            1.2
+          ]
+        ],
+        "inharmonicity_b": 0.00018,
+        "attack_s": 0.01,
+        "pluck_sharp_cents": 6.0,
+        "noise_level": 0.0015
+      }
+    },
+    {
+      "id": "bass_a1_48000",
+      "category": "bass",
+      "instrument": "bass",
+      "string_material": "steel",
+      "sample_rate_hz": 48000,
+      "duration_s": 1.5,
+      "expected_freq_hz": 55.0,
+      "expected_lock": true,
+      "median_cents_budget": 1.0,
+      "octave_error_budget": 0.0,
+      "path": "bass/bass_a1_48000.wav",
+      "num_samples": 72000,
+      "sha256": "eee227232d1fb05b36cde5ba848241ec69f420f98795cf8d4005c9887422bbd2",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.1259,
+            2.8
+          ],
+          [
+            2,
+            1.0,
+            2.4
+          ],
+          [
+            3,
+            0.72,
+            1.9
+          ],
+          [
+            4,
+            0.45,
+            1.5
+          ],
+          [
+            5,
+            0.28,
+            1.2
+          ]
+        ],
+        "inharmonicity_b": 0.00018,
+        "attack_s": 0.01,
+        "pluck_sharp_cents": 6.0,
+        "noise_level": 0.0015
+      }
+    },
+    {
+      "id": "bass_d2_48000",
+      "category": "bass",
+      "instrument": "bass",
+      "string_material": "steel",
+      "sample_rate_hz": 48000,
+      "duration_s": 1.5,
+      "expected_freq_hz": 73.4162,
+      "expected_lock": true,
+      "median_cents_budget": 1.0,
+      "octave_error_budget": 0.0,
+      "path": "bass/bass_d2_48000.wav",
+      "num_samples": 72000,
+      "sha256": "31ca2b6ae391f7d7f16cebff7c89d50ef160c6fb7260b778433ea93c3ba33a64",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.1259,
+            2.8
+          ],
+          [
+            2,
+            1.0,
+            2.4
+          ],
+          [
+            3,
+            0.72,
+            1.9
+          ],
+          [
+            4,
+            0.45,
+            1.5
+          ],
+          [
+            5,
+            0.28,
+            1.2
+          ]
+        ],
+        "inharmonicity_b": 0.00018,
+        "attack_s": 0.01,
+        "pluck_sharp_cents": 6.0,
+        "noise_level": 0.0015
+      }
+    },
+    {
+      "id": "bass_g2_48000",
+      "category": "bass",
+      "instrument": "bass",
+      "string_material": "steel",
+      "sample_rate_hz": 48000,
+      "duration_s": 1.5,
+      "expected_freq_hz": 97.9989,
+      "expected_lock": true,
+      "median_cents_budget": 1.0,
+      "octave_error_budget": 0.0,
+      "path": "bass/bass_g2_48000.wav",
+      "num_samples": 72000,
+      "sha256": "2b89bfb8a5f187e40902b734c8b135ae4caf1c466524441b65684488a83e2987",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.1259,
+            2.8
+          ],
+          [
+            2,
+            1.0,
+            2.4
+          ],
+          [
+            3,
+            0.72,
+            1.9
+          ],
+          [
+            4,
+            0.45,
+            1.5
+          ],
+          [
+            5,
+            0.28,
+            1.2
+          ]
+        ],
+        "inharmonicity_b": 0.00018,
+        "attack_s": 0.01,
+        "pluck_sharp_cents": 6.0,
+        "noise_level": 0.0015
+      }
+    },
+    {
+      "id": "bass_b0_weak_96000",
+      "category": "bass",
+      "instrument": "bass",
+      "string_material": "steel",
+      "sample_rate_hz": 96000,
+      "duration_s": 1.5,
+      "expected_freq_hz": 30.8677,
+      "expected_lock": true,
+      "median_cents_budget": 1.0,
+      "octave_error_budget": 0.0,
+      "path": "bass/bass_b0_weak_96000.wav",
+      "num_samples": 144000,
+      "sha256": "1278678d31b05ff593b0f7cb577c0375ee497adf56816b3ce722d7ccc25a57a5",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.1259,
+            2.8
+          ],
+          [
+            2,
+            1.0,
+            2.4
+          ],
+          [
+            3,
+            0.72,
+            1.9
+          ],
+          [
+            4,
+            0.45,
+            1.5
+          ],
+          [
+            5,
+            0.28,
+            1.2
+          ]
+        ],
+        "inharmonicity_b": 0.00018,
+        "attack_s": 0.01,
+        "pluck_sharp_cents": 6.0,
+        "noise_level": 0.0015
+      }
+    },
+    {
+      "id": "bass_e1_weak_96000",
+      "category": "bass",
+      "instrument": "bass",
+      "string_material": "steel",
+      "sample_rate_hz": 96000,
+      "duration_s": 1.5,
+      "expected_freq_hz": 41.2034,
+      "expected_lock": true,
+      "median_cents_budget": 1.0,
+      "octave_error_budget": 0.0,
+      "path": "bass/bass_e1_weak_96000.wav",
+      "num_samples": 144000,
+      "sha256": "6f1b6c7003b4f92d5edf6c7a4971a843bbb75759922191d824456ac13c2bd620",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.1259,
+            2.8
+          ],
+          [
+            2,
+            1.0,
+            2.4
+          ],
+          [
+            3,
+            0.72,
+            1.9
+          ],
+          [
+            4,
+            0.45,
+            1.5
+          ],
+          [
+            5,
+            0.28,
+            1.2
+          ]
+        ],
+        "inharmonicity_b": 0.00018,
+        "attack_s": 0.01,
+        "pluck_sharp_cents": 6.0,
+        "noise_level": 0.0015
+      }
+    },
+    {
+      "id": "bass_a1_96000",
+      "category": "bass",
+      "instrument": "bass",
+      "string_material": "steel",
+      "sample_rate_hz": 96000,
+      "duration_s": 1.5,
+      "expected_freq_hz": 55.0,
+      "expected_lock": true,
+      "median_cents_budget": 1.0,
+      "octave_error_budget": 0.0,
+      "path": "bass/bass_a1_96000.wav",
+      "num_samples": 144000,
+      "sha256": "5125df078c36a93c3a28a6aac3575cc88100aaca2282331775e098a27f7ecdb8",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.1259,
+            2.8
+          ],
+          [
+            2,
+            1.0,
+            2.4
+          ],
+          [
+            3,
+            0.72,
+            1.9
+          ],
+          [
+            4,
+            0.45,
+            1.5
+          ],
+          [
+            5,
+            0.28,
+            1.2
+          ]
+        ],
+        "inharmonicity_b": 0.00018,
+        "attack_s": 0.01,
+        "pluck_sharp_cents": 6.0,
+        "noise_level": 0.0015
+      }
+    },
+    {
+      "id": "bass_d2_96000",
+      "category": "bass",
+      "instrument": "bass",
+      "string_material": "steel",
+      "sample_rate_hz": 96000,
+      "duration_s": 1.5,
+      "expected_freq_hz": 73.4162,
+      "expected_lock": true,
+      "median_cents_budget": 1.0,
+      "octave_error_budget": 0.0,
+      "path": "bass/bass_d2_96000.wav",
+      "num_samples": 144000,
+      "sha256": "b2c72faaeb3f554cf165cc4825f16927797ff953f33945493bbe2767b215d7d7",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.1259,
+            2.8
+          ],
+          [
+            2,
+            1.0,
+            2.4
+          ],
+          [
+            3,
+            0.72,
+            1.9
+          ],
+          [
+            4,
+            0.45,
+            1.5
+          ],
+          [
+            5,
+            0.28,
+            1.2
+          ]
+        ],
+        "inharmonicity_b": 0.00018,
+        "attack_s": 0.01,
+        "pluck_sharp_cents": 6.0,
+        "noise_level": 0.0015
+      }
+    },
+    {
+      "id": "bass_g2_96000",
+      "category": "bass",
+      "instrument": "bass",
+      "string_material": "steel",
+      "sample_rate_hz": 96000,
+      "duration_s": 1.5,
+      "expected_freq_hz": 97.9989,
+      "expected_lock": true,
+      "median_cents_budget": 1.0,
+      "octave_error_budget": 0.0,
+      "path": "bass/bass_g2_96000.wav",
+      "num_samples": 144000,
+      "sha256": "bdf7c145d9df825328f8fb8dc1022bc24106029ff15d529cf1fe83ca58a6a50d",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.1259,
+            2.8
+          ],
+          [
+            2,
+            1.0,
+            2.4
+          ],
+          [
+            3,
+            0.72,
+            1.9
+          ],
+          [
+            4,
+            0.45,
+            1.5
+          ],
+          [
+            5,
+            0.28,
+            1.2
+          ]
+        ],
+        "inharmonicity_b": 0.00018,
+        "attack_s": 0.01,
+        "pluck_sharp_cents": 6.0,
+        "noise_level": 0.0015
+      }
+    },
+    {
+      "id": "ukulele_g3_low_44100",
+      "category": "ukulele",
+      "instrument": "ukulele",
+      "string_material": "nylon",
+      "sample_rate_hz": 44100,
+      "duration_s": 1.0,
+      "expected_freq_hz": 195.9977,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "path": "ukulele/ukulele_g3_low_44100.wav",
+      "num_samples": 44100,
+      "sha256": "7762a4e6c62849db1fe2a8e77a22ea2911faeb4610b0c4197be573ee72ad5596",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            1.0,
+            0.9
+          ],
+          [
+            2,
+            0.52,
+            0.7
+          ],
+          [
+            3,
+            0.26,
+            0.5
+          ],
+          [
+            4,
+            0.12,
+            0.35
+          ]
+        ],
+        "inharmonicity_b": 5e-05,
+        "attack_s": 0.009,
+        "pluck_sharp_cents": 5.0,
+        "noise_level": 0.001
+      }
+    },
+    {
+      "id": "ukulele_c4_44100",
+      "category": "ukulele",
+      "instrument": "ukulele",
+      "string_material": "nylon",
+      "sample_rate_hz": 44100,
+      "duration_s": 1.0,
+      "expected_freq_hz": 261.6256,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "path": "ukulele/ukulele_c4_44100.wav",
+      "num_samples": 44100,
+      "sha256": "d78c244c6ee72cc0eafee4c2ef5676f1c8c9b18558e8e0b77d78e00dbc7b1a13",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            1.0,
+            0.9
+          ],
+          [
+            2,
+            0.52,
+            0.7
+          ],
+          [
+            3,
+            0.26,
+            0.5
+          ],
+          [
+            4,
+            0.12,
+            0.35
+          ]
+        ],
+        "inharmonicity_b": 5e-05,
+        "attack_s": 0.009,
+        "pluck_sharp_cents": 5.0,
+        "noise_level": 0.001
+      }
+    },
+    {
+      "id": "ukulele_e4_44100",
+      "category": "ukulele",
+      "instrument": "ukulele",
+      "string_material": "nylon",
+      "sample_rate_hz": 44100,
+      "duration_s": 1.0,
+      "expected_freq_hz": 329.6276,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "path": "ukulele/ukulele_e4_44100.wav",
+      "num_samples": 44100,
+      "sha256": "d19afe9c8ba0686a62b9e14c5e752b18845305f19632a9f3e7c654b245713a94",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            1.0,
+            0.9
+          ],
+          [
+            2,
+            0.52,
+            0.7
+          ],
+          [
+            3,
+            0.26,
+            0.5
+          ],
+          [
+            4,
+            0.12,
+            0.35
+          ]
+        ],
+        "inharmonicity_b": 5e-05,
+        "attack_s": 0.009,
+        "pluck_sharp_cents": 5.0,
+        "noise_level": 0.001
+      }
+    },
+    {
+      "id": "ukulele_g4_high_44100",
+      "category": "ukulele",
+      "instrument": "ukulele",
+      "string_material": "nylon",
+      "sample_rate_hz": 44100,
+      "duration_s": 1.0,
+      "expected_freq_hz": 391.9954,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "path": "ukulele/ukulele_g4_high_44100.wav",
+      "num_samples": 44100,
+      "sha256": "a0846ae9fe068b41d85608a886c5232585a91cfa75d589ea74f257be570b8abb",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            1.0,
+            0.9
+          ],
+          [
+            2,
+            0.52,
+            0.7
+          ],
+          [
+            3,
+            0.26,
+            0.5
+          ],
+          [
+            4,
+            0.12,
+            0.35
+          ]
+        ],
+        "inharmonicity_b": 5e-05,
+        "attack_s": 0.009,
+        "pluck_sharp_cents": 5.0,
+        "noise_level": 0.001
+      }
+    },
+    {
+      "id": "ukulele_a4_44100",
+      "category": "ukulele",
+      "instrument": "ukulele",
+      "string_material": "nylon",
+      "sample_rate_hz": 44100,
+      "duration_s": 1.0,
+      "expected_freq_hz": 440.0,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "path": "ukulele/ukulele_a4_44100.wav",
+      "num_samples": 44100,
+      "sha256": "14181a9259cf72b1092317667a9ac7325e26b2ef0f9cb1b60ccb1ad3f847450a",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            1.0,
+            0.9
+          ],
+          [
+            2,
+            0.52,
+            0.7
+          ],
+          [
+            3,
+            0.26,
+            0.5
+          ],
+          [
+            4,
+            0.12,
+            0.35
+          ]
+        ],
+        "inharmonicity_b": 5e-05,
+        "attack_s": 0.009,
+        "pluck_sharp_cents": 5.0,
+        "noise_level": 0.001
+      }
+    },
+    {
+      "id": "ukulele_g3_low_48000",
+      "category": "ukulele",
+      "instrument": "ukulele",
+      "string_material": "nylon",
+      "sample_rate_hz": 48000,
+      "duration_s": 1.0,
+      "expected_freq_hz": 195.9977,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "path": "ukulele/ukulele_g3_low_48000.wav",
+      "num_samples": 48000,
+      "sha256": "7450e89b1c50a4862b8e57e80faa66e0762560a98dca6688ff68735c5c613c6d",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            1.0,
+            0.9
+          ],
+          [
+            2,
+            0.52,
+            0.7
+          ],
+          [
+            3,
+            0.26,
+            0.5
+          ],
+          [
+            4,
+            0.12,
+            0.35
+          ]
+        ],
+        "inharmonicity_b": 5e-05,
+        "attack_s": 0.009,
+        "pluck_sharp_cents": 5.0,
+        "noise_level": 0.001
+      }
+    },
+    {
+      "id": "ukulele_c4_48000",
+      "category": "ukulele",
+      "instrument": "ukulele",
+      "string_material": "nylon",
+      "sample_rate_hz": 48000,
+      "duration_s": 1.0,
+      "expected_freq_hz": 261.6256,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "path": "ukulele/ukulele_c4_48000.wav",
+      "num_samples": 48000,
+      "sha256": "4f50b2b26092eea04da2d5f70c9c304a5657554cea13e6364bca9a2f40356a71",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            1.0,
+            0.9
+          ],
+          [
+            2,
+            0.52,
+            0.7
+          ],
+          [
+            3,
+            0.26,
+            0.5
+          ],
+          [
+            4,
+            0.12,
+            0.35
+          ]
+        ],
+        "inharmonicity_b": 5e-05,
+        "attack_s": 0.009,
+        "pluck_sharp_cents": 5.0,
+        "noise_level": 0.001
+      }
+    },
+    {
+      "id": "ukulele_e4_48000",
+      "category": "ukulele",
+      "instrument": "ukulele",
+      "string_material": "nylon",
+      "sample_rate_hz": 48000,
+      "duration_s": 1.0,
+      "expected_freq_hz": 329.6276,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "path": "ukulele/ukulele_e4_48000.wav",
+      "num_samples": 48000,
+      "sha256": "d88dd2b0f66d49a00f9d8c1637ad41053546654ce2436f0376df4a8a21a17088",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            1.0,
+            0.9
+          ],
+          [
+            2,
+            0.52,
+            0.7
+          ],
+          [
+            3,
+            0.26,
+            0.5
+          ],
+          [
+            4,
+            0.12,
+            0.35
+          ]
+        ],
+        "inharmonicity_b": 5e-05,
+        "attack_s": 0.009,
+        "pluck_sharp_cents": 5.0,
+        "noise_level": 0.001
+      }
+    },
+    {
+      "id": "ukulele_g4_high_48000",
+      "category": "ukulele",
+      "instrument": "ukulele",
+      "string_material": "nylon",
+      "sample_rate_hz": 48000,
+      "duration_s": 1.0,
+      "expected_freq_hz": 391.9954,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "path": "ukulele/ukulele_g4_high_48000.wav",
+      "num_samples": 48000,
+      "sha256": "eff2c141e86ea48bd10333a8a31c6a8cad9296fc7d211a3fea8d9513cd72bd73",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            1.0,
+            0.9
+          ],
+          [
+            2,
+            0.52,
+            0.7
+          ],
+          [
+            3,
+            0.26,
+            0.5
+          ],
+          [
+            4,
+            0.12,
+            0.35
+          ]
+        ],
+        "inharmonicity_b": 5e-05,
+        "attack_s": 0.009,
+        "pluck_sharp_cents": 5.0,
+        "noise_level": 0.001
+      }
+    },
+    {
+      "id": "ukulele_a4_48000",
+      "category": "ukulele",
+      "instrument": "ukulele",
+      "string_material": "nylon",
+      "sample_rate_hz": 48000,
+      "duration_s": 1.0,
+      "expected_freq_hz": 440.0,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "path": "ukulele/ukulele_a4_48000.wav",
+      "num_samples": 48000,
+      "sha256": "d8468df5ef6aa21e708a25c4f103e9930a9fb45356682d116994f8c6ece4e877",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            1.0,
+            0.9
+          ],
+          [
+            2,
+            0.52,
+            0.7
+          ],
+          [
+            3,
+            0.26,
+            0.5
+          ],
+          [
+            4,
+            0.12,
+            0.35
+          ]
+        ],
+        "inharmonicity_b": 5e-05,
+        "attack_s": 0.009,
+        "pluck_sharp_cents": 5.0,
+        "noise_level": 0.001
+      }
+    },
+    {
+      "id": "ukulele_g3_low_96000",
+      "category": "ukulele",
+      "instrument": "ukulele",
+      "string_material": "nylon",
+      "sample_rate_hz": 96000,
+      "duration_s": 1.0,
+      "expected_freq_hz": 195.9977,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "path": "ukulele/ukulele_g3_low_96000.wav",
+      "num_samples": 96000,
+      "sha256": "23828944b6955e323e2f140cfcd32791c0a2af6addd31b80a42b05c8ae928001",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            1.0,
+            0.9
+          ],
+          [
+            2,
+            0.52,
+            0.7
+          ],
+          [
+            3,
+            0.26,
+            0.5
+          ],
+          [
+            4,
+            0.12,
+            0.35
+          ]
+        ],
+        "inharmonicity_b": 5e-05,
+        "attack_s": 0.009,
+        "pluck_sharp_cents": 5.0,
+        "noise_level": 0.001
+      }
+    },
+    {
+      "id": "ukulele_c4_96000",
+      "category": "ukulele",
+      "instrument": "ukulele",
+      "string_material": "nylon",
+      "sample_rate_hz": 96000,
+      "duration_s": 1.0,
+      "expected_freq_hz": 261.6256,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "path": "ukulele/ukulele_c4_96000.wav",
+      "num_samples": 96000,
+      "sha256": "0ce5ccf734fad2ebd23a37ad9c43a03ee8c24d84bf472bb085151e2ccad36fc8",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            1.0,
+            0.9
+          ],
+          [
+            2,
+            0.52,
+            0.7
+          ],
+          [
+            3,
+            0.26,
+            0.5
+          ],
+          [
+            4,
+            0.12,
+            0.35
+          ]
+        ],
+        "inharmonicity_b": 5e-05,
+        "attack_s": 0.009,
+        "pluck_sharp_cents": 5.0,
+        "noise_level": 0.001
+      }
+    },
+    {
+      "id": "ukulele_e4_96000",
+      "category": "ukulele",
+      "instrument": "ukulele",
+      "string_material": "nylon",
+      "sample_rate_hz": 96000,
+      "duration_s": 1.0,
+      "expected_freq_hz": 329.6276,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "path": "ukulele/ukulele_e4_96000.wav",
+      "num_samples": 96000,
+      "sha256": "19b2ac42dbe77e2f19a417124c15cc7b98288883331228fea2d75615f4b29c54",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            1.0,
+            0.9
+          ],
+          [
+            2,
+            0.52,
+            0.7
+          ],
+          [
+            3,
+            0.26,
+            0.5
+          ],
+          [
+            4,
+            0.12,
+            0.35
+          ]
+        ],
+        "inharmonicity_b": 5e-05,
+        "attack_s": 0.009,
+        "pluck_sharp_cents": 5.0,
+        "noise_level": 0.001
+      }
+    },
+    {
+      "id": "ukulele_g4_high_96000",
+      "category": "ukulele",
+      "instrument": "ukulele",
+      "string_material": "nylon",
+      "sample_rate_hz": 96000,
+      "duration_s": 1.0,
+      "expected_freq_hz": 391.9954,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "path": "ukulele/ukulele_g4_high_96000.wav",
+      "num_samples": 96000,
+      "sha256": "b64b82a1d83ccf6ae0ec71fc2a5821f51a2cf328651a3edda46693a183bd9c61",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            1.0,
+            0.9
+          ],
+          [
+            2,
+            0.52,
+            0.7
+          ],
+          [
+            3,
+            0.26,
+            0.5
+          ],
+          [
+            4,
+            0.12,
+            0.35
+          ]
+        ],
+        "inharmonicity_b": 5e-05,
+        "attack_s": 0.009,
+        "pluck_sharp_cents": 5.0,
+        "noise_level": 0.001
+      }
+    },
+    {
+      "id": "ukulele_a4_96000",
+      "category": "ukulele",
+      "instrument": "ukulele",
+      "string_material": "nylon",
+      "sample_rate_hz": 96000,
+      "duration_s": 1.0,
+      "expected_freq_hz": 440.0,
+      "expected_lock": true,
+      "median_cents_budget": 0.5,
+      "path": "ukulele/ukulele_a4_96000.wav",
+      "num_samples": 96000,
+      "sha256": "87ab77c206266ec3d6628bc07b9750cb610fdc07f3fff0c4c1be7a6b5019d0a7",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            1.0,
+            0.9
+          ],
+          [
+            2,
+            0.52,
+            0.7
+          ],
+          [
+            3,
+            0.26,
+            0.5
+          ],
+          [
+            4,
+            0.12,
+            0.35
+          ]
+        ],
+        "inharmonicity_b": 5e-05,
+        "attack_s": 0.009,
+        "pluck_sharp_cents": 5.0,
+        "noise_level": 0.001
+      }
+    },
+    {
+      "id": "inharm_e2_b0_48000",
+      "category": "inharmonicity",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 48000,
+      "duration_s": 1.4,
+      "expected_freq_hz": 82.4069,
+      "expected_lock": true,
+      "median_cents_budget": 1.5,
+      "path": "inharmonicity/inharm_e2_b0_48000.wav",
+      "num_samples": 67200,
+      "sha256": "3f1f106c65dcdc43a084e130ae2d753bf5ddc2c2a25efdf6fa8c4a224832c6fa",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.55,
+            2.2
+          ],
+          [
+            2,
+            1.0,
+            1.8
+          ],
+          [
+            3,
+            0.75,
+            1.4
+          ],
+          [
+            4,
+            0.5,
+            1.1
+          ],
+          [
+            5,
+            0.3,
+            0.85
+          ]
+        ],
+        "inharmonicity_b": 0.0,
+        "attack_s": 0.006,
+        "pluck_sharp_cents": 0.0,
+        "noise_level": 0.001
+      }
+    },
+    {
+      "id": "inharm_e2_b1_48000",
+      "category": "inharmonicity",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 48000,
+      "duration_s": 1.4,
+      "expected_freq_hz": 82.4069,
+      "expected_lock": true,
+      "median_cents_budget": 1.5,
+      "path": "inharmonicity/inharm_e2_b1_48000.wav",
+      "num_samples": 67200,
+      "sha256": "47248d616a4cbc75edef371992cc4074d36aff3805adc8ab643ec604141ca0e8",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.55,
+            2.2
+          ],
+          [
+            2,
+            1.0,
+            1.8
+          ],
+          [
+            3,
+            0.75,
+            1.4
+          ],
+          [
+            4,
+            0.5,
+            1.1
+          ],
+          [
+            5,
+            0.3,
+            0.85
+          ]
+        ],
+        "inharmonicity_b": 5e-05,
+        "attack_s": 0.006,
+        "pluck_sharp_cents": 0.0,
+        "noise_level": 0.001
+      }
+    },
+    {
+      "id": "inharm_e2_b2_48000",
+      "category": "inharmonicity",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 48000,
+      "duration_s": 1.4,
+      "expected_freq_hz": 82.4069,
+      "expected_lock": true,
+      "median_cents_budget": 1.5,
+      "path": "inharmonicity/inharm_e2_b2_48000.wav",
+      "num_samples": 67200,
+      "sha256": "6fa8d6efd4274c3df7d905aef3a9485e93e2c4817f58d627c06c86454d034ff9",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.55,
+            2.2
+          ],
+          [
+            2,
+            1.0,
+            1.8
+          ],
+          [
+            3,
+            0.75,
+            1.4
+          ],
+          [
+            4,
+            0.5,
+            1.1
+          ],
+          [
+            5,
+            0.3,
+            0.85
+          ]
+        ],
+        "inharmonicity_b": 0.00015,
+        "attack_s": 0.006,
+        "pluck_sharp_cents": 0.0,
+        "noise_level": 0.001
+      }
+    },
+    {
+      "id": "inharm_e2_b3_48000",
+      "category": "inharmonicity",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 48000,
+      "duration_s": 1.4,
+      "expected_freq_hz": 82.4069,
+      "expected_lock": true,
+      "median_cents_budget": 1.5,
+      "path": "inharmonicity/inharm_e2_b3_48000.wav",
+      "num_samples": 67200,
+      "sha256": "6ebfd70e621f088caf086848acaa5c28d1a9a7320d8e44cd976eab1135f8534b",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.55,
+            2.2
+          ],
+          [
+            2,
+            1.0,
+            1.8
+          ],
+          [
+            3,
+            0.75,
+            1.4
+          ],
+          [
+            4,
+            0.5,
+            1.1
+          ],
+          [
+            5,
+            0.3,
+            0.85
+          ]
+        ],
+        "inharmonicity_b": 0.0003,
+        "attack_s": 0.006,
+        "pluck_sharp_cents": 0.0,
+        "noise_level": 0.001
+      }
+    },
+    {
+      "id": "inharm_e2_b4_48000",
+      "category": "inharmonicity",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 48000,
+      "duration_s": 1.4,
+      "expected_freq_hz": 82.4069,
+      "expected_lock": true,
+      "median_cents_budget": 1.5,
+      "path": "inharmonicity/inharm_e2_b4_48000.wav",
+      "num_samples": 67200,
+      "sha256": "30d7b008d6b13aebe4880a09be1fdef2a001cbd728ead821375cd6e37d3a3759",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.55,
+            2.2
+          ],
+          [
+            2,
+            1.0,
+            1.8
+          ],
+          [
+            3,
+            0.75,
+            1.4
+          ],
+          [
+            4,
+            0.5,
+            1.1
+          ],
+          [
+            5,
+            0.3,
+            0.85
+          ]
+        ],
+        "inharmonicity_b": 0.0005,
+        "attack_s": 0.006,
+        "pluck_sharp_cents": 0.0,
+        "noise_level": 0.001
+      }
+    },
+    {
+      "id": "hum_48p5hz_44100",
+      "category": "mains_hum",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 44100,
+      "duration_s": 1.2,
+      "expected_freq_hz": null,
+      "expected_lock": false,
+      "false_lock_budget": 0.0,
+      "path": "mains_hum/hum_48p5hz_44100.wav",
+      "num_samples": 52920,
+      "sha256": "bebf51f96543f8a634bb5478b704f12ec016e2b3f21890d2c45e3351e8b1837d",
+      "params": {
+        "kind": "hum",
+        "f0_hz": 48.5,
+        "h2_ratio": 0.025
+      }
+    },
+    {
+      "id": "hum_50p0hz_44100",
+      "category": "mains_hum",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 44100,
+      "duration_s": 1.2,
+      "expected_freq_hz": null,
+      "expected_lock": false,
+      "false_lock_budget": 0.0,
+      "path": "mains_hum/hum_50p0hz_44100.wav",
+      "num_samples": 52920,
+      "sha256": "88467fcce6ead597158e9e7353c864be5d5214b7d141500e6dbf40ec17f38908",
+      "params": {
+        "kind": "hum",
+        "f0_hz": 50.0,
+        "h2_ratio": 0.025
+      }
+    },
+    {
+      "id": "hum_51p5hz_44100",
+      "category": "mains_hum",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 44100,
+      "duration_s": 1.2,
+      "expected_freq_hz": null,
+      "expected_lock": false,
+      "false_lock_budget": 0.0,
+      "path": "mains_hum/hum_51p5hz_44100.wav",
+      "num_samples": 52920,
+      "sha256": "7bbd7f348d2342218968ce755a89292339c6f27c0898f72edf7d465837dfe8ef",
+      "params": {
+        "kind": "hum",
+        "f0_hz": 51.5,
+        "h2_ratio": 0.025
+      }
+    },
+    {
+      "id": "hum_58p5hz_44100",
+      "category": "mains_hum",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 44100,
+      "duration_s": 1.2,
+      "expected_freq_hz": null,
+      "expected_lock": false,
+      "false_lock_budget": 0.0,
+      "path": "mains_hum/hum_58p5hz_44100.wav",
+      "num_samples": 52920,
+      "sha256": "37323cedb8e4840ae7c25caa10597cb8091a5ca1c08bb3e24d2989c4191a7336",
+      "params": {
+        "kind": "hum",
+        "f0_hz": 58.5,
+        "h2_ratio": 0.025
+      }
+    },
+    {
+      "id": "hum_60p0hz_44100",
+      "category": "mains_hum",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 44100,
+      "duration_s": 1.2,
+      "expected_freq_hz": null,
+      "expected_lock": false,
+      "false_lock_budget": 0.0,
+      "path": "mains_hum/hum_60p0hz_44100.wav",
+      "num_samples": 52920,
+      "sha256": "cff8ef660de7c5cc5a80e4ba01fb8b83e0791e7b830fa5ea8b7b5da5cccd1d09",
+      "params": {
+        "kind": "hum",
+        "f0_hz": 60.0,
+        "h2_ratio": 0.025
+      }
+    },
+    {
+      "id": "hum_61p5hz_44100",
+      "category": "mains_hum",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 44100,
+      "duration_s": 1.2,
+      "expected_freq_hz": null,
+      "expected_lock": false,
+      "false_lock_budget": 0.0,
+      "path": "mains_hum/hum_61p5hz_44100.wav",
+      "num_samples": 52920,
+      "sha256": "29130658d53e7682219394b51e1d5540229e5c6c26c9fae9ef34a157818b4ac4",
+      "params": {
+        "kind": "hum",
+        "f0_hz": 61.5,
+        "h2_ratio": 0.025
+      }
+    },
+    {
+      "id": "real_detuned_string_58hz_44100",
+      "category": "mains_hum_control",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 44100,
+      "duration_s": 1.25,
+      "expected_freq_hz": 58.0,
+      "expected_lock": true,
+      "median_cents_budget": 1.0,
+      "path": "mains_hum_control/real_detuned_string_58hz_44100.wav",
+      "num_samples": 55125,
+      "sha256": "f907dd300280de4b332a86707acc32d2017f20aba7a9a23a163077fa20e778df",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.55,
+            2.2
+          ],
+          [
+            2,
+            1.0,
+            1.8
+          ],
+          [
+            3,
+            0.75,
+            1.4
+          ],
+          [
+            4,
+            0.5,
+            1.1
+          ],
+          [
+            5,
+            0.3,
+            0.85
+          ]
+        ],
+        "inharmonicity_b": 0.00012,
+        "attack_s": 0.006,
+        "pluck_sharp_cents": 0.0,
+        "noise_level": 0.001
+      }
+    },
+    {
+      "id": "hum_48p5hz_48000",
+      "category": "mains_hum",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 48000,
+      "duration_s": 1.2,
+      "expected_freq_hz": null,
+      "expected_lock": false,
+      "false_lock_budget": 0.0,
+      "path": "mains_hum/hum_48p5hz_48000.wav",
+      "num_samples": 57600,
+      "sha256": "fd3961abe7b9b011ed9457c5a54d47840b8e4d5718ddb78491e0ea4e902c40b3",
+      "params": {
+        "kind": "hum",
+        "f0_hz": 48.5,
+        "h2_ratio": 0.025
+      }
+    },
+    {
+      "id": "hum_50p0hz_48000",
+      "category": "mains_hum",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 48000,
+      "duration_s": 1.2,
+      "expected_freq_hz": null,
+      "expected_lock": false,
+      "false_lock_budget": 0.0,
+      "path": "mains_hum/hum_50p0hz_48000.wav",
+      "num_samples": 57600,
+      "sha256": "9d25b4337e17a2e1a23ca9e09596f9972674cce3ca0c0b385285e59c5e59d078",
+      "params": {
+        "kind": "hum",
+        "f0_hz": 50.0,
+        "h2_ratio": 0.025
+      }
+    },
+    {
+      "id": "hum_51p5hz_48000",
+      "category": "mains_hum",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 48000,
+      "duration_s": 1.2,
+      "expected_freq_hz": null,
+      "expected_lock": false,
+      "false_lock_budget": 0.0,
+      "path": "mains_hum/hum_51p5hz_48000.wav",
+      "num_samples": 57600,
+      "sha256": "84793d097d79b5ec6d57847ced82f4a17b2a47d77f7e302fa052380355e06b1f",
+      "params": {
+        "kind": "hum",
+        "f0_hz": 51.5,
+        "h2_ratio": 0.025
+      }
+    },
+    {
+      "id": "hum_58p5hz_48000",
+      "category": "mains_hum",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 48000,
+      "duration_s": 1.2,
+      "expected_freq_hz": null,
+      "expected_lock": false,
+      "false_lock_budget": 0.0,
+      "path": "mains_hum/hum_58p5hz_48000.wav",
+      "num_samples": 57600,
+      "sha256": "37dcf63edd70b2acbf41ed677422bd409a2690a53ffdce53b942994f3ac84846",
+      "params": {
+        "kind": "hum",
+        "f0_hz": 58.5,
+        "h2_ratio": 0.025
+      }
+    },
+    {
+      "id": "hum_60p0hz_48000",
+      "category": "mains_hum",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 48000,
+      "duration_s": 1.2,
+      "expected_freq_hz": null,
+      "expected_lock": false,
+      "false_lock_budget": 0.0,
+      "path": "mains_hum/hum_60p0hz_48000.wav",
+      "num_samples": 57600,
+      "sha256": "d5071e977462e1f6341cb4e18383fb2ee01cfe615e71f63f93c6ee5efe47c3b9",
+      "params": {
+        "kind": "hum",
+        "f0_hz": 60.0,
+        "h2_ratio": 0.025
+      }
+    },
+    {
+      "id": "hum_61p5hz_48000",
+      "category": "mains_hum",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 48000,
+      "duration_s": 1.2,
+      "expected_freq_hz": null,
+      "expected_lock": false,
+      "false_lock_budget": 0.0,
+      "path": "mains_hum/hum_61p5hz_48000.wav",
+      "num_samples": 57600,
+      "sha256": "32ac8873f894b288666c9a30282e77c0264e933f37fcafa18ed4b1cfa02cb84e",
+      "params": {
+        "kind": "hum",
+        "f0_hz": 61.5,
+        "h2_ratio": 0.025
+      }
+    },
+    {
+      "id": "real_detuned_string_58hz_48000",
+      "category": "mains_hum_control",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 48000,
+      "duration_s": 1.25,
+      "expected_freq_hz": 58.0,
+      "expected_lock": true,
+      "median_cents_budget": 1.0,
+      "path": "mains_hum_control/real_detuned_string_58hz_48000.wav",
+      "num_samples": 60000,
+      "sha256": "128e691791571117d64592fbd13b4ed54968cc6290f412fa60525fa37542cad1",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.55,
+            2.2
+          ],
+          [
+            2,
+            1.0,
+            1.8
+          ],
+          [
+            3,
+            0.75,
+            1.4
+          ],
+          [
+            4,
+            0.5,
+            1.1
+          ],
+          [
+            5,
+            0.3,
+            0.85
+          ]
+        ],
+        "inharmonicity_b": 0.00012,
+        "attack_s": 0.006,
+        "pluck_sharp_cents": 0.0,
+        "noise_level": 0.001
+      }
+    },
+    {
+      "id": "hum_48p5hz_96000",
+      "category": "mains_hum",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 96000,
+      "duration_s": 1.2,
+      "expected_freq_hz": null,
+      "expected_lock": false,
+      "false_lock_budget": 0.0,
+      "path": "mains_hum/hum_48p5hz_96000.wav",
+      "num_samples": 115200,
+      "sha256": "5b5b90929895cd881603902c21152881b4a3b415407f35d642999c5e0fba7ddc",
+      "params": {
+        "kind": "hum",
+        "f0_hz": 48.5,
+        "h2_ratio": 0.025
+      }
+    },
+    {
+      "id": "hum_50p0hz_96000",
+      "category": "mains_hum",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 96000,
+      "duration_s": 1.2,
+      "expected_freq_hz": null,
+      "expected_lock": false,
+      "false_lock_budget": 0.0,
+      "path": "mains_hum/hum_50p0hz_96000.wav",
+      "num_samples": 115200,
+      "sha256": "0c56f146ec8d8ad54c899f6b298453e6ae46bb1662de2222da220e89b2c957f4",
+      "params": {
+        "kind": "hum",
+        "f0_hz": 50.0,
+        "h2_ratio": 0.025
+      }
+    },
+    {
+      "id": "hum_51p5hz_96000",
+      "category": "mains_hum",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 96000,
+      "duration_s": 1.2,
+      "expected_freq_hz": null,
+      "expected_lock": false,
+      "false_lock_budget": 0.0,
+      "path": "mains_hum/hum_51p5hz_96000.wav",
+      "num_samples": 115200,
+      "sha256": "b9e5cac30a395fda9569197435726b1242fcf14cfdeaa16379d3e1ca0eba946e",
+      "params": {
+        "kind": "hum",
+        "f0_hz": 51.5,
+        "h2_ratio": 0.025
+      }
+    },
+    {
+      "id": "hum_58p5hz_96000",
+      "category": "mains_hum",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 96000,
+      "duration_s": 1.2,
+      "expected_freq_hz": null,
+      "expected_lock": false,
+      "false_lock_budget": 0.0,
+      "path": "mains_hum/hum_58p5hz_96000.wav",
+      "num_samples": 115200,
+      "sha256": "8495c66f2dbea01dd34bb58915c8041e793b3d2663049321f88426104600865d",
+      "params": {
+        "kind": "hum",
+        "f0_hz": 58.5,
+        "h2_ratio": 0.025
+      }
+    },
+    {
+      "id": "hum_60p0hz_96000",
+      "category": "mains_hum",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 96000,
+      "duration_s": 1.2,
+      "expected_freq_hz": null,
+      "expected_lock": false,
+      "false_lock_budget": 0.0,
+      "path": "mains_hum/hum_60p0hz_96000.wav",
+      "num_samples": 115200,
+      "sha256": "51e1a45fd285c5b9cd7fbd2925cb158acc989149ee434770725d54cd5bd5dd3b",
+      "params": {
+        "kind": "hum",
+        "f0_hz": 60.0,
+        "h2_ratio": 0.025
+      }
+    },
+    {
+      "id": "hum_61p5hz_96000",
+      "category": "mains_hum",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 96000,
+      "duration_s": 1.2,
+      "expected_freq_hz": null,
+      "expected_lock": false,
+      "false_lock_budget": 0.0,
+      "path": "mains_hum/hum_61p5hz_96000.wav",
+      "num_samples": 115200,
+      "sha256": "24bdfb497c0ea6da1dd10468e41d8493f96199d34639948faf5ba0ae9507783a",
+      "params": {
+        "kind": "hum",
+        "f0_hz": 61.5,
+        "h2_ratio": 0.025
+      }
+    },
+    {
+      "id": "real_detuned_string_58hz_96000",
+      "category": "mains_hum_control",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 96000,
+      "duration_s": 1.25,
+      "expected_freq_hz": 58.0,
+      "expected_lock": true,
+      "median_cents_budget": 1.0,
+      "path": "mains_hum_control/real_detuned_string_58hz_96000.wav",
+      "num_samples": 120000,
+      "sha256": "a2a8877617b2f46f757197f83805e9b86843dd48ff9beeb24a9d0e4b17563cfe",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.55,
+            2.2
+          ],
+          [
+            2,
+            1.0,
+            1.8
+          ],
+          [
+            3,
+            0.75,
+            1.4
+          ],
+          [
+            4,
+            0.5,
+            1.1
+          ],
+          [
+            5,
+            0.3,
+            0.85
+          ]
+        ],
+        "inharmonicity_b": 0.00012,
+        "attack_s": 0.006,
+        "pluck_sharp_cents": 0.0,
+        "noise_level": 0.001
+      }
+    },
+    {
+      "id": "speech_glide_44100",
+      "category": "noise_rejection",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 44100,
+      "duration_s": 1.2,
+      "expected_freq_hz": null,
+      "expected_lock": false,
+      "false_lock_budget": 0.0,
+      "path": "noise_rejection/speech_glide_44100.wav",
+      "num_samples": 52920,
+      "sha256": "1270fe01c07eeb4601f2a9f2f796ac998ee76ca5d54d671dd14fdc193a447d48",
+      "params": {
+        "kind": "speech",
+        "f_start": 115.0,
+        "f_end": 265.0
+      }
+    },
+    {
+      "id": "pink_noise_44100",
+      "category": "noise_rejection",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 44100,
+      "duration_s": 1.0,
+      "expected_freq_hz": null,
+      "expected_lock": false,
+      "false_lock_budget": 0.0,
+      "path": "noise_rejection/pink_noise_44100.wav",
+      "num_samples": 44100,
+      "sha256": "2e4627e9d65ed884fabc638dcc55315e8ce836ec7072a35617f9fd3272a99a4d",
+      "params": {
+        "kind": "pink"
+      }
+    },
+    {
+      "id": "claps_44100",
+      "category": "noise_rejection",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 44100,
+      "duration_s": 1.0,
+      "expected_freq_hz": null,
+      "expected_lock": false,
+      "false_lock_budget": 0.0,
+      "path": "noise_rejection/claps_44100.wav",
+      "num_samples": 44100,
+      "sha256": "f739f4ec253f843a524d9004bd7bcd337af9c9463f38f0269a19d5ef6c80a30e",
+      "params": {
+        "kind": "claps"
+      }
+    },
+    {
+      "id": "speech_glide_48000",
+      "category": "noise_rejection",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 48000,
+      "duration_s": 1.2,
+      "expected_freq_hz": null,
+      "expected_lock": false,
+      "false_lock_budget": 0.0,
+      "path": "noise_rejection/speech_glide_48000.wav",
+      "num_samples": 57600,
+      "sha256": "7e41c9bcb2b23c2f2d37f2785260d79ad8eab8d0ca1fe45088dacf6a09298dbe",
+      "params": {
+        "kind": "speech",
+        "f_start": 115.0,
+        "f_end": 265.0
+      }
+    },
+    {
+      "id": "pink_noise_48000",
+      "category": "noise_rejection",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 48000,
+      "duration_s": 1.0,
+      "expected_freq_hz": null,
+      "expected_lock": false,
+      "false_lock_budget": 0.0,
+      "path": "noise_rejection/pink_noise_48000.wav",
+      "num_samples": 48000,
+      "sha256": "119f81b7ad2e2cb28d7af1c7176c013f5f29569fbafe32d1b18c8f41b2e17a84",
+      "params": {
+        "kind": "pink"
+      }
+    },
+    {
+      "id": "claps_48000",
+      "category": "noise_rejection",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 48000,
+      "duration_s": 1.0,
+      "expected_freq_hz": null,
+      "expected_lock": false,
+      "false_lock_budget": 0.0,
+      "path": "noise_rejection/claps_48000.wav",
+      "num_samples": 48000,
+      "sha256": "75be4ba4e40d90f13254c2013708a3371e641200f17a6eddc066ee4ab1a6e9d8",
+      "params": {
+        "kind": "claps"
+      }
+    },
+    {
+      "id": "adv_missing_fund_e2_44100",
+      "category": "adversarial",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 44100,
+      "duration_s": 1.5,
+      "expected_freq_hz": 82.4069,
+      "expected_lock": true,
+      "median_cents_budget": 1.5,
+      "octave_error_budget": 0.0,
+      "path": "adversarial/adv_missing_fund_e2_44100.wav",
+      "num_samples": 66150,
+      "sha256": "89f06bce2e59b16b552f6d7ff57a9d1e6bd828ec0d91dc5a3079d331b1d3d93b",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.01,
+            2.2
+          ],
+          [
+            2,
+            1.0,
+            2.2
+          ],
+          [
+            3,
+            0.1259,
+            1.9
+          ],
+          [
+            4,
+            0.08,
+            1.6
+          ],
+          [
+            5,
+            0.02,
+            1.3
+          ],
+          [
+            6,
+            0.03,
+            1.1
+          ],
+          [
+            7,
+            0.015,
+            0.9
+          ],
+          [
+            8,
+            0.01,
+            0.8
+          ]
+        ],
+        "inharmonicity_b": 0.00012,
+        "attack_s": 0.006,
+        "pluck_sharp_cents": 6.0,
+        "noise_level": 0.0012
+      }
+    },
+    {
+      "id": "adv_missing_fund_e2_48000",
+      "category": "adversarial",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 48000,
+      "duration_s": 1.5,
+      "expected_freq_hz": 82.4069,
+      "expected_lock": true,
+      "median_cents_budget": 1.5,
+      "octave_error_budget": 0.0,
+      "path": "adversarial/adv_missing_fund_e2_48000.wav",
+      "num_samples": 72000,
+      "sha256": "2c764ad3f5629b3fa63a7ddf453b8fcace39fcaf63130c7a1f350fef0e6e377e",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.01,
+            2.2
+          ],
+          [
+            2,
+            1.0,
+            2.2
+          ],
+          [
+            3,
+            0.1259,
+            1.9
+          ],
+          [
+            4,
+            0.08,
+            1.6
+          ],
+          [
+            5,
+            0.02,
+            1.3
+          ],
+          [
+            6,
+            0.03,
+            1.1
+          ],
+          [
+            7,
+            0.015,
+            0.9
+          ],
+          [
+            8,
+            0.01,
+            0.8
+          ]
+        ],
+        "inharmonicity_b": 0.00012,
+        "attack_s": 0.006,
+        "pluck_sharp_cents": 6.0,
+        "noise_level": 0.0012
+      }
+    },
+    {
+      "id": "adv_missing_fund_e2_96000",
+      "category": "adversarial",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 96000,
+      "duration_s": 1.5,
+      "expected_freq_hz": 82.4069,
+      "expected_lock": true,
+      "median_cents_budget": 1.5,
+      "octave_error_budget": 0.0,
+      "path": "adversarial/adv_missing_fund_e2_96000.wav",
+      "num_samples": 144000,
+      "sha256": "da5c403a46ec5a53d4a6139911674fde720d4d416cea665515be3e7d77ae1328",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.01,
+            2.2
+          ],
+          [
+            2,
+            1.0,
+            2.2
+          ],
+          [
+            3,
+            0.1259,
+            1.9
+          ],
+          [
+            4,
+            0.08,
+            1.6
+          ],
+          [
+            5,
+            0.02,
+            1.3
+          ],
+          [
+            6,
+            0.03,
+            1.1
+          ],
+          [
+            7,
+            0.015,
+            0.9
+          ],
+          [
+            8,
+            0.01,
+            0.8
+          ]
+        ],
+        "inharmonicity_b": 0.00012,
+        "attack_s": 0.006,
+        "pluck_sharp_cents": 6.0,
+        "noise_level": 0.0012
+      }
+    },
+    {
+      "id": "adv_dipole_e4_44100",
+      "category": "adversarial",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 44100,
+      "duration_s": 1.4,
+      "expected_freq_hz": 329.6276,
+      "expected_lock": true,
+      "median_cents_budget": 1.5,
+      "octave_error_budget": 0.0,
+      "path": "adversarial/adv_dipole_e4_44100.wav",
+      "num_samples": 61740,
+      "sha256": "598dd8b4962c0890b63c2d56c797d74e8b72114fbeb55f673081f45b0ebcc9dc",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.2239,
+            1.4
+          ],
+          [
+            2,
+            1.0,
+            1.3
+          ],
+          [
+            3,
+            0.28,
+            1.1
+          ],
+          [
+            4,
+            0.18,
+            0.95
+          ],
+          [
+            5,
+            0.08,
+            0.8
+          ],
+          [
+            6,
+            0.04,
+            0.65
+          ]
+        ],
+        "inharmonicity_b": 0.0001,
+        "attack_s": 0.006,
+        "pluck_sharp_cents": 6.0,
+        "noise_level": 0.0012
+      }
+    },
+    {
+      "id": "adv_dipole_e4_48000",
+      "category": "adversarial",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 48000,
+      "duration_s": 1.4,
+      "expected_freq_hz": 329.6276,
+      "expected_lock": true,
+      "median_cents_budget": 1.5,
+      "octave_error_budget": 0.0,
+      "path": "adversarial/adv_dipole_e4_48000.wav",
+      "num_samples": 67200,
+      "sha256": "2218c93394ff9334ce007a580ab1ef8694fc2b6b0ec70e5245e7abdee667201d",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.2239,
+            1.4
+          ],
+          [
+            2,
+            1.0,
+            1.3
+          ],
+          [
+            3,
+            0.28,
+            1.1
+          ],
+          [
+            4,
+            0.18,
+            0.95
+          ],
+          [
+            5,
+            0.08,
+            0.8
+          ],
+          [
+            6,
+            0.04,
+            0.65
+          ]
+        ],
+        "inharmonicity_b": 0.0001,
+        "attack_s": 0.006,
+        "pluck_sharp_cents": 6.0,
+        "noise_level": 0.0012
+      }
+    },
+    {
+      "id": "adv_dipole_e4_96000",
+      "category": "adversarial",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 96000,
+      "duration_s": 1.4,
+      "expected_freq_hz": 329.6276,
+      "expected_lock": true,
+      "median_cents_budget": 1.5,
+      "octave_error_budget": 0.0,
+      "path": "adversarial/adv_dipole_e4_96000.wav",
+      "num_samples": 134400,
+      "sha256": "35db4fa31533105a6e30307d10d9aa49c3de944914dac6e99401a10686b42a18",
+      "params": {
+        "harmonics": [
+          [
+            1,
+            0.2239,
+            1.4
+          ],
+          [
+            2,
+            1.0,
+            1.3
+          ],
+          [
+            3,
+            0.28,
+            1.1
+          ],
+          [
+            4,
+            0.18,
+            0.95
+          ],
+          [
+            5,
+            0.08,
+            0.8
+          ],
+          [
+            6,
+            0.04,
+            0.65
+          ]
+        ],
+        "inharmonicity_b": 0.0001,
+        "attack_s": 0.006,
+        "pluck_sharp_cents": 6.0,
+        "noise_level": 0.0012
+      }
+    },
+    {
+      "id": "adv_chime_loopback_a2_44100",
+      "category": "adversarial",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 44100,
+      "duration_s": 1.5,
+      "expected_freq_hz": 110.0,
+      "expected_lock": true,
+      "median_cents_budget": 1.0,
+      "max_cents_budget": 15.0,
+      "octave_error_budget": 0.0,
+      "path": "adversarial/adv_chime_loopback_a2_44100.wav",
+      "num_samples": 66150,
+      "sha256": "55af25dfe632c92bd5ce525053131956649c458cd9190c23faab426dee7d0260",
+      "params": {
+        "kind": "chime_loopback",
+        "harmonics": [
+          [
+            1,
+            0.55,
+            2.2
+          ],
+          [
+            2,
+            1.0,
+            1.8
+          ],
+          [
+            3,
+            0.75,
+            1.4
+          ],
+          [
+            4,
+            0.5,
+            1.1
+          ],
+          [
+            5,
+            0.3,
+            0.85
+          ]
+        ],
+        "chime_start_s": 0.55,
+        "chime_dur_s": 0.4,
+        "chime_amp": 0.11
+      }
+    },
+    {
+      "id": "adv_chime_loopback_a2_48000",
+      "category": "adversarial",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 48000,
+      "duration_s": 1.5,
+      "expected_freq_hz": 110.0,
+      "expected_lock": true,
+      "median_cents_budget": 1.0,
+      "max_cents_budget": 15.0,
+      "octave_error_budget": 0.0,
+      "path": "adversarial/adv_chime_loopback_a2_48000.wav",
+      "num_samples": 72000,
+      "sha256": "c328dcbedb81b86d71725d0345c902187f93b7f6828f195e241fcc210832c80c",
+      "params": {
+        "kind": "chime_loopback",
+        "harmonics": [
+          [
+            1,
+            0.55,
+            2.2
+          ],
+          [
+            2,
+            1.0,
+            1.8
+          ],
+          [
+            3,
+            0.75,
+            1.4
+          ],
+          [
+            4,
+            0.5,
+            1.1
+          ],
+          [
+            5,
+            0.3,
+            0.85
+          ]
+        ],
+        "chime_start_s": 0.55,
+        "chime_dur_s": 0.4,
+        "chime_amp": 0.11
+      }
+    },
+    {
+      "id": "adv_chime_loopback_a2_96000",
+      "category": "adversarial",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 96000,
+      "duration_s": 1.5,
+      "expected_freq_hz": 110.0,
+      "expected_lock": true,
+      "median_cents_budget": 1.0,
+      "max_cents_budget": 15.0,
+      "octave_error_budget": 0.0,
+      "path": "adversarial/adv_chime_loopback_a2_96000.wav",
+      "num_samples": 144000,
+      "sha256": "9d583d4c86d01a9179b987522348308bea6e427b105a3dbfdd3e84ca383d12f2",
+      "params": {
+        "kind": "chime_loopback",
+        "harmonics": [
+          [
+            1,
+            0.55,
+            2.2
+          ],
+          [
+            2,
+            1.0,
+            1.8
+          ],
+          [
+            3,
+            0.75,
+            1.4
+          ],
+          [
+            4,
+            0.5,
+            1.1
+          ],
+          [
+            5,
+            0.3,
+            0.85
+          ]
+        ],
+        "chime_start_s": 0.55,
+        "chime_dur_s": 0.4,
+        "chime_amp": 0.11
+      }
+    },
+    {
+      "id": "adv_hum50_stack_e2_48000",
+      "category": "adversarial",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 48000,
+      "duration_s": 1.8,
+      "expected_freq_hz": 82.4069,
+      "expected_lock": true,
+      "eval_start_ms": 600,
+      "median_cents_budget": 1.5,
+      "octave_error_budget": 0.0,
+      "path": "adversarial/adv_hum50_stack_e2_48000.wav",
+      "num_samples": 86400,
+      "sha256": "941064d12148cd374a4b8ad4198c68aac959ce41b67382192d45bad13bb8e1bf",
+      "params": {
+        "kind": "hum50_stack",
+        "prelude_s": 0.3,
+        "harmonics": [
+          [
+            1,
+            0.55,
+            2.2
+          ],
+          [
+            2,
+            1.0,
+            1.8
+          ],
+          [
+            3,
+            0.75,
+            1.4
+          ],
+          [
+            4,
+            0.5,
+            1.1
+          ],
+          [
+            5,
+            0.3,
+            0.85
+          ]
+        ],
+        "gain": 0.1
+      }
+    },
+    {
+      "id": "adv_hum50_stack_a2_48000",
+      "category": "adversarial",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 48000,
+      "duration_s": 1.8,
+      "expected_freq_hz": 110.0,
+      "expected_lock": true,
+      "eval_start_ms": 600,
+      "median_cents_budget": 1.5,
+      "octave_error_budget": 0.0,
+      "path": "adversarial/adv_hum50_stack_a2_48000.wav",
+      "num_samples": 86400,
+      "sha256": "3e9e009bb25f5e9f5285d0c66e3489b6a22293064530cb2c500308503c6a68af",
+      "params": {
+        "kind": "hum50_stack",
+        "prelude_s": 0.3,
+        "harmonics": [
+          [
+            1,
+            0.55,
+            2.2
+          ],
+          [
+            2,
+            1.0,
+            1.8
+          ],
+          [
+            3,
+            0.75,
+            1.4
+          ],
+          [
+            4,
+            0.5,
+            1.1
+          ],
+          [
+            5,
+            0.3,
+            0.85
+          ]
+        ],
+        "gain": 0.1
+      }
+    },
+    {
+      "id": "adv_hum50_stack_d3_48000",
+      "category": "adversarial",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 48000,
+      "duration_s": 1.8,
+      "expected_freq_hz": 146.8324,
+      "expected_lock": true,
+      "eval_start_ms": 600,
+      "median_cents_budget": 1.5,
+      "octave_error_budget": 0.0,
+      "path": "adversarial/adv_hum50_stack_d3_48000.wav",
+      "num_samples": 86400,
+      "sha256": "75de84da4fda9a44b41f39ba0ea4de59d2f3ddee4caa26fc7f3a463fa5c470c8",
+      "params": {
+        "kind": "hum50_stack",
+        "prelude_s": 0.3,
+        "harmonics": [
+          [
+            1,
+            0.55,
+            2.2
+          ],
+          [
+            2,
+            1.0,
+            1.8
+          ],
+          [
+            3,
+            0.75,
+            1.4
+          ],
+          [
+            4,
+            0.5,
+            1.1
+          ],
+          [
+            5,
+            0.3,
+            0.85
+          ]
+        ],
+        "gain": 0.1
+      }
+    },
+    {
+      "id": "adv_body_coupled_d3_44100",
+      "category": "adversarial",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 44100,
+      "duration_s": 1.6,
+      "expected_freq_hz": 146.8324,
+      "expected_lock": true,
+      "eval_start_ms": 300,
+      "median_cents_budget": 2.0,
+      "octave_error_budget": 0.0,
+      "path": "adversarial/adv_body_coupled_d3_44100.wav",
+      "num_samples": 70560,
+      "sha256": "3e197b78b3606c98025829d43345885d6e420b5b42db7fb726acbe0134674bd5",
+      "params": {
+        "kind": "body_coupled_d3",
+        "h1_shift_cents": -19.0
+      }
+    },
+    {
+      "id": "adv_body_coupled_d3_48000",
+      "category": "adversarial",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 48000,
+      "duration_s": 1.6,
+      "expected_freq_hz": 146.8324,
+      "expected_lock": true,
+      "eval_start_ms": 300,
+      "median_cents_budget": 2.0,
+      "octave_error_budget": 0.0,
+      "path": "adversarial/adv_body_coupled_d3_48000.wav",
+      "num_samples": 76800,
+      "sha256": "776fc2c1938fe21ed31545e271e79082e0774da72a71b726485b6a115539b95f",
+      "params": {
+        "kind": "body_coupled_d3",
+        "h1_shift_cents": -19.0
+      }
+    },
+    {
+      "id": "adv_body_coupled_d3_96000",
+      "category": "adversarial",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 96000,
+      "duration_s": 1.6,
+      "expected_freq_hz": 146.8324,
+      "expected_lock": true,
+      "eval_start_ms": 300,
+      "median_cents_budget": 2.0,
+      "octave_error_budget": 0.0,
+      "path": "adversarial/adv_body_coupled_d3_96000.wav",
+      "num_samples": 153600,
+      "sha256": "e7db51c86c3a65984fbfbf898be18380b52162d20852e369c814204ecaa00545",
+      "params": {
+        "kind": "body_coupled_d3",
+        "h1_shift_cents": -19.0
+      }
+    },
+    {
+      "id": "adv_speech_glide_burst_48000",
+      "category": "adversarial_reject",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 48000,
+      "duration_s": 1.8,
+      "expected_freq_hz": null,
+      "expected_lock": false,
+      "false_lock_budget": 0.0,
+      "path": "adversarial_reject/adv_speech_glide_burst_48000.wav",
+      "num_samples": 86400,
+      "sha256": "6bd241e86dac37082cf8d27abe9a0cd1d23f626d75862196f1d97f8e9e4ff442",
+      "params": {
+        "kind": "speech_glide_burst"
+      }
+    },
+    {
+      "id": "adv_unmuted_arpeggio_0p4s_48000",
+      "category": "adversarial_sequence",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 48000,
+      "duration_s": 3.2,
+      "expected_freq_hz": null,
+      "expected_lock": true,
+      "expected_sequence": [
+        {
+          "t_start_s": 0.24,
+          "t_end_s": 0.5,
+          "expected_freq_hz": 82.4069
+        },
+        {
+          "t_start_s": 0.64,
+          "t_end_s": 0.9,
+          "expected_freq_hz": 110.0
+        },
+        {
+          "t_start_s": 1.04,
+          "t_end_s": 1.3,
+          "expected_freq_hz": 146.8324
+        },
+        {
+          "t_start_s": 1.44,
+          "t_end_s": 1.7,
+          "expected_freq_hz": 195.9977
+        },
+        {
+          "t_start_s": 1.84,
+          "t_end_s": 2.1,
+          "expected_freq_hz": 246.9417
+        },
+        {
+          "t_start_s": 2.24,
+          "t_end_s": 2.5,
+          "expected_freq_hz": 329.6276
+        }
+      ],
+      "median_cents_budget": 3.0,
+      "octave_error_budget": 0.0,
+      "path": "adversarial_sequence/adv_unmuted_arpeggio_0p4s_48000.wav",
+      "num_samples": 153600,
+      "sha256": "d9e669e748c27e46dca62ea21773e52c9a9b506f8b85e831ddc97c502009d4ff",
+      "params": {
+        "kind": "unmuted_arpeggio",
+        "spacing_s": 0.4,
+        "tail_s": 0.8
+      }
+    },
+    {
+      "id": "adv_unmuted_arpeggio_1p2s_48000",
+      "category": "adversarial_sequence",
+      "instrument": "guitar",
+      "string_material": "steel",
+      "sample_rate_hz": 48000,
+      "duration_s": 8.2,
+      "expected_freq_hz": null,
+      "expected_lock": true,
+      "expected_sequence": [
+        {
+          "t_start_s": 0.24,
+          "t_end_s": 1.3,
+          "expected_freq_hz": 82.4069
+        },
+        {
+          "t_start_s": 1.44,
+          "t_end_s": 2.5,
+          "expected_freq_hz": 110.0
+        },
+        {
+          "t_start_s": 2.64,
+          "t_end_s": 3.7,
+          "expected_freq_hz": 146.8324
+        },
+        {
+          "t_start_s": 3.84,
+          "t_end_s": 4.9,
+          "expected_freq_hz": 195.9977
+        },
+        {
+          "t_start_s": 5.04,
+          "t_end_s": 6.1,
+          "expected_freq_hz": 246.9417
+        },
+        {
+          "t_start_s": 6.24,
+          "t_end_s": 7.3,
+          "expected_freq_hz": 329.6276
+        }
+      ],
+      "median_cents_budget": 3.0,
+      "octave_error_budget": 0.0,
+      "path": "adversarial_sequence/adv_unmuted_arpeggio_1p2s_48000.wav",
+      "num_samples": 393600,
+      "sha256": "cfde6e7682dc98bbff76a50855c4ce5a86d12e8d8d9c0d1992d3671c2705495d",
+      "params": {
+        "kind": "unmuted_arpeggio",
+        "spacing_s": 1.2,
+        "tail_s": 1.0
+      }
+    }
+  ]
+}

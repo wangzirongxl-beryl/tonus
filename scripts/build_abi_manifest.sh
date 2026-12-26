@@ -1,0 +1,213 @@
+#!/usr/bin/env bash
+# Builds workspace cdylib `tonus-ffi` for provisioned targets, stages artifacts atomically under
+# `generated/artifacts/<platform>.<ext>` (gitignored), and emits `generated/abi-verified.json`
+# validated directly by `spina abi verify --json`.
+# Enforces CARGO_TARGET_DIR consistency, pre/post source hash stability, and rollback on failure.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
+
+SPINA_BIN="$(command -v spina)"
+read_spina_hashes() {
+  node --input-type=module - "$ROOT" "$SPINA_BIN" <<'EOF'
+import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const [repoRoot, spinaBin] = process.argv.slice(2);
+const realBin = fs.realpathSync(spinaBin);
+const candidates = [
+  path.resolve(path.dirname(realBin), '..', 'src'),
+  path.resolve(path.dirname(realBin), '..', 'libexec', 'src'),
+  '/opt/homebrew/opt/spina/libexec/src',
+];
+const libSrc = candidates.find((d) => fs.existsSync(path.join(d, 'hash.mjs')));
+if (!libSrc) throw new Error(`Unable to locate spina src modules from ${realBin}`);
+
+const { loadSpinaConfig } = await import(pathToFileURL(path.join(libSrc, 'config.mjs')).href);
+const { hashContractsDir, hashCoreSources } = await import(pathToFileURL(path.join(libSrc, 'hash.mjs')).href);
+
+const cfg = loadSpinaConfig(repoRoot);
+if (!cfg.ok) throw new Error(cfg.errors.join('; '));
+console.log(JSON.stringify({
+  contractSha: hashContractsDir(repoRoot).contractSha256,
+  coreSha: hashCoreSources(repoRoot, cfg.config),
+}));
+EOF
+}
+
+PRE_HASHES="$(read_spina_hashes)"
+PRE_CONTRACT_SHA="$(node -e 'console.log(JSON.parse(process.argv[1]).contractSha)' "$PRE_HASHES")"
+PRE_CORE_SHA="$(node -e 'console.log(JSON.parse(process.argv[1]).coreSha)' "$PRE_HASHES")"
+
+# Resolve an explicit Cargo target dir (honoring CARGO_TARGET_DIR or core/target default).
+TARGET_DIR="${CARGO_TARGET_DIR:-$ROOT/core/target}"
+case "$TARGET_DIR" in
+  /*) ;;
+  *) TARGET_DIR="$ROOT/$TARGET_DIR" ;;
+esac
+mkdir -p generated/artifacts
+STAGE_DIR="$(mktemp -d "$ROOT/generated/artifacts/.stage.XXXXXX")"
+BACKUP_DIR="$(mktemp -d "$ROOT/generated/.backup.XXXXXX")"
+COMMITTED=0
+MOVED_ARTIFACTS=()
+restore_backup() {
+  if [[ "$COMMITTED" -eq 0 ]]; then
+    for rel in "${MOVED_ARTIFACTS[@]-}"; do
+      [[ -n "$rel" && ! -f "$BACKUP_DIR/artifacts/$(basename "$rel")" ]] && rm -f "$ROOT/$rel" || true
+    done
+    if [[ -d "$BACKUP_DIR/artifacts" ]]; then
+      for f in "$BACKUP_DIR/artifacts"/*; do
+        [[ -e "$f" ]] && cp -f "$f" "$ROOT/generated/artifacts/" || true
+      done
+    fi
+    if [[ -f "$BACKUP_DIR/abi-verified.json" ]]; then
+      cp -f "$BACKUP_DIR/abi-verified.json" "$ROOT/generated/abi-verified.json" || true
+    elif [[ "${HAD_MANIFEST:-0}" -eq 0 ]]; then
+      rm -f "$ROOT/generated/abi-verified.json" || true
+    fi
+  fi
+  rm -rf "$STAGE_DIR" "$BACKUP_DIR"
+}
+trap restore_backup EXIT
+
+built_entries=""
+add_entry() {
+  local plat="$1" triple="$2" rel="$3" stage_file="$4"
+  local sha
+  sha="$(shasum -a 256 "$stage_file" | awk '{print $1}')"
+  if [[ -n "$built_entries" ]]; then built_entries+=","; fi
+  built_entries+="${plat}|${triple}|${rel}|${sha}"
+}
+
+build_target() {
+  local plat="$1" triple="$2" ext="$3" sdk="${4:-}"
+  if ! rustup target list --installed | grep -qx "$triple"; then
+    echo "UNPROVISIONED: $plat ($triple not installed)" >&2
+    return 0
+  fi
+  if [[ -n "$sdk" ]]; then
+    local sdk_root
+    sdk_root="$(xcrun --sdk "$sdk" --show-sdk-path 2>/dev/null || true)"
+    if [[ -z "$sdk_root" ]]; then
+      echo "UNPROVISIONED: $plat (SDK $sdk unavailable)" >&2
+      return 0
+    fi
+    SDKROOT="$sdk_root" IPHONEOS_DEPLOYMENT_TARGET="18.0" CARGO_TARGET_DIR="$TARGET_DIR" \
+      cargo build --release --locked --manifest-path core/Cargo.toml -p tonus-ffi --target "$triple" >&2
+  else
+    CARGO_TARGET_DIR="$TARGET_DIR" \
+      cargo build --release --locked --manifest-path core/Cargo.toml -p tonus-ffi --target "$triple" >&2
+  fi
+  local src="$TARGET_DIR/$triple/release/libtonus_ffi.$ext"
+  local stage_file="$STAGE_DIR/${plat}.${ext}"
+  test -f "$src"
+  cp -f "$src" "$stage_file"
+  add_entry "$plat" "$triple" "generated/artifacts/${plat}.${ext}" "$stage_file"
+  echo "BUILT: $plat -> generated/artifacts/${plat}.${ext}" >&2
+}
+
+case "$(uname -s)" in
+  Darwin)
+    host_arch="$(uname -m)"
+    if [[ "$host_arch" == "arm64" ]]; then
+      build_target macos aarch64-apple-darwin dylib macosx
+    else
+      build_target macos x86_64-apple-darwin dylib macosx
+    fi
+    build_target ios aarch64-apple-ios dylib iphoneos
+    ;;
+  Linux)
+    host_arch="$(uname -m)"
+    if [[ "$host_arch" == "aarch64" ]]; then
+      build_target linux aarch64-unknown-linux-gnu so
+    else
+      build_target linux x86_64-unknown-linux-gnu so
+    fi
+    ;;
+esac
+
+if [[ -z "$built_entries" ]]; then
+  echo "ERR: no provisioned targets were built for abi-verified.json" >&2
+  exit 1
+fi
+
+POST_HASHES="$(read_spina_hashes)"
+if [[ "$POST_HASHES" != "$PRE_HASHES" ]]; then
+  echo "ERR: contracts/core sources changed during build; refusing to stamp manifest" >&2
+  exit 1
+fi
+
+# Back up currently published artifacts and manifest before replacing anything.
+HAD_MANIFEST=0
+mkdir -p "$BACKUP_DIR/artifacts"
+if [[ -f "$ROOT/generated/abi-verified.json" ]]; then
+  HAD_MANIFEST=1
+  cp -f "$ROOT/generated/abi-verified.json" "$BACKUP_DIR/abi-verified.json"
+fi
+for f in "$ROOT/generated/artifacts"/*; do
+  [[ -f "$f" ]] && cp -f "$f" "$BACKUP_DIR/artifacts/"
+done
+
+# Atomically move staged artifacts into place only after all targets and source-hash stability succeed.
+IFS=',' read -ra _ENTRIES <<< "$built_entries"
+for item in "${_ENTRIES[@]}"; do
+  IFS='|' read -r _plat _triple _rel _sha <<< "$item"
+  ext="${_rel##*.}"
+  MOVED_ARTIFACTS+=("$_rel")
+  mv -f "$STAGE_DIR/${_plat}.${ext}" "$ROOT/$_rel"
+done
+
+node --input-type=module - "$ROOT" "$SPINA_BIN" "$built_entries" "$PRE_CONTRACT_SHA" "$PRE_CORE_SHA" <<'EOF'
+import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const [repoRoot, spinaBin, rawEntries, contractSha, coreSha] = process.argv.slice(2);
+const realBin = fs.realpathSync(spinaBin);
+const candidates = [
+  path.resolve(path.dirname(realBin), '..', 'src'),
+  path.resolve(path.dirname(realBin), '..', 'libexec', 'src'),
+  '/opt/homebrew/opt/spina/libexec/src',
+];
+const libSrc = candidates.find((d) => fs.existsSync(path.join(d, 'constants.mjs')));
+if (!libSrc) throw new Error(`Unable to locate spina src modules from ${realBin}`);
+
+const { CABI_BYTES_ABI_VERSION, CABI_BYTES_SYMBOLS } = await import(pathToFileURL(path.join(libSrc, 'constants.mjs')).href);
+
+const manifestPath = path.join(repoRoot, 'generated', 'abi-verified.json');
+let prev = null;
+try { prev = JSON.parse(fs.readFileSync(manifestPath, 'utf8')); } catch {}
+
+// Retain previous records ONLY when hashes match AND the referenced binary exists locally.
+const platforms = {};
+if (prev && prev.abi_version === CABI_BYTES_ABI_VERSION
+  && prev.contract_sha256 === contractSha && prev.core_sha256 === coreSha
+  && prev.platforms && typeof prev.platforms === 'object') {
+  for (const [k, v] of Object.entries(prev.platforms)) {
+    if (v && typeof v.artifact_path === 'string' && fs.existsSync(path.join(repoRoot, v.artifact_path))) {
+      platforms[k] = v;
+    }
+  }
+}
+
+for (const item of rawEntries.split(',').filter(Boolean)) {
+  const [plat, target, artifact_path, artifact_sha256] = item.split('|');
+  platforms[plat] = { target, artifact_path, artifact_sha256, symbols: [...CABI_BYTES_SYMBOLS] };
+}
+const sorted = Object.fromEntries(Object.keys(platforms).sort().map((k) => [k, platforms[k]]));
+const doc = {
+  abi_version: CABI_BYTES_ABI_VERSION,
+  contract_sha256: contractSha,
+  core_sha256: coreSha,
+  platforms: sorted,
+};
+const tmpManifest = `${manifestPath}.tmp.${process.pid}`;
+fs.writeFileSync(tmpManifest, JSON.stringify(doc, null, 2) + '\n', 'utf8');
+fs.renameSync(tmpManifest, manifestPath);
+console.log(`OK wrote generated/abi-verified.json (${Object.keys(sorted).join(', ')})`);
+EOF
+
+spina abi verify --dir "$ROOT" --json
+COMMITTED=1

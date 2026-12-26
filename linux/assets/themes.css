@@ -1,0 +1,100 @@
+window.tonus-theme-emerald, window.tonus-theme-emerald .tonus-pane { background-color: @tonus_emerald_bg; color: @tonus_emerald_fg; }
+window.tonus-theme-emerald headerbar { background-color: @tonus_emerald_surface; color: @tonus_emerald_fg; border-bottom: 1px solid @tonus_emerald_border; /* faber-allow: semantic-separator */ }
+window.tonus-theme-emerald .navigation-sidebar { background-color: @tonus_emerald_surface; color: @tonus_emerald_fg; }
+window.tonus-theme-emerald .navigation-sidebar row { color: @tonus_emerald_fg; }
+window.tonus-theme-emerald .navigation-sidebar row:selected { background-color: alpha(@tonus_emerald_accent, 0.16); color: @tonus_emerald_fg; }
+window.tonus-theme-emerald .navigation-sidebar row:selected image { color: @tonus_emerald_accent; }
+window.tonus-theme-emerald .card, window.tonus-theme-emerald .boxed-list { background-color: @tonus_emerald_card; color: @tonus_emerald_fg; border: 1px solid @tonus_emerald_border; box-shadow: none; }
+window.tonus-theme-emerald .boxed-list row { color: @tonus_emerald_fg; }
+window.tonus-theme-emerald .dim-label { color: @tonus_emerald_muted; opacity: 1; }
+window.tonus-theme-emerald label, window.tonus-theme-emerald .heading, window.tonus-theme-emerald .title-1, window.tonus-theme-emerald .title-2, window.tonus-theme-emerald .caption { color: @tonus_emerald_fg; }
+window.tonus-theme-emerald button.suggested-action, window.tonus-theme-emerald .suggested-action, window.tonus-theme-emerald .tonus-accent-pill, window.tonus-theme-emerald .tonus-step-active, window.tonus-theme-emerald .tonus-beat-active, window.tonus-theme-emerald .tonus-sig-active { background-color: @tonus_emerald_accent; background-image: none; color: @tonus_emerald_on_accent; }
+window.tonus-theme-emerald button.suggested-action label, window.tonus-theme-emerald .suggested-action label, window.tonus-theme-emerald .tonus-accent-pill label, window.tonus-theme-emerald .tonus-step-active label, window.tonus-theme-emerald .tonus-beat-active label, window.tonus-theme-emerald .tonus-sig-active label { color: @tonus_emerald_on_accent; font-weight: 700; }
+window.tonus-theme-emerald switch { background-color: @tonus_emerald_border; }
+window.tonus-theme-emerald switch:checked { background-color: @tonus_emerald_accent; }
+window.tonus-theme-emerald switch:checked > slider { background-color: @tonus_emerald_fg; }
+window.tonus-theme-emerald scale trough { background-color: @tonus_emerald_border; }
+window.tonus-theme-emerald scale highlight { background-color: @tonus_emerald_accent; background-image: none; }
+window.tonus-theme-emerald scale slider { background-color: @tonus_emerald_accent; background-image: none; border: 2px solid @tonus_emerald_on_accent; }
+window.tonus-theme-emerald scale slider:hover { background-color: @tonus_emerald_fg; border-color: @tonus_emerald_accent; }
+window.tonus-theme-emerald scale:disabled highlight { background-color: @tonus_emerald_border; }
+window.tonus-theme-emerald scale:disabled slider { background-color: @tonus_emerald_muted; border-color: @tonus_emerald_border; opacity: 0.45; }
+window.tonus-theme-emerald .tonus-card-active, window.tonus-theme-emerald .tonus-step-active { border: 2px solid @tonus_emerald_accent; }
+
+window.tonus-theme-amber, window.tonus-theme-amber .tonus-pane { background-color: @tonus_amber_bg; color: @tonus_amber_fg; }
+window.tonus-theme-amber headerbar { background-color: @tonus_amber_surface; color: @tonus_amber_fg; border-bottom: 1px solid @tonus_amber_border; /* faber-allow: semantic-separator */ }
+window.tonus-theme-amber .navigation-sidebar { background-color: @tonus_amber_surface; color: @tonus_amber_fg; }
+window.tonus-theme-amber .navigation-sidebar row { color: @tonus_amber_fg; }
+window.tonus-theme-amber .navigation-sidebar row:selected { background-color: alpha(@tonus_amber_accent, 0.16); color: @tonus_amber_fg; }
+window.tonus-theme-amber .navigation-sidebar row:selected image { color: @tonus_amber_accent; }
+window.tonus-theme-amber .card, window.tonus-theme-amber .boxed-list { background-color: @tonus_amber_card; color: @tonus_amber_fg; border: 1px solid @tonus_amber_border; box-shadow: none; }
+window.tonus-theme-amber .boxed-list row { color: @tonus_amber_fg; }
+window.tonus-theme-amber .dim-label { color: @tonus_amber_muted; opacity: 1; }
+window.tonus-theme-amber label, window.tonus-theme-amber .heading, window.tonus-theme-amber .title-1, window.tonus-theme-amber .title-2, window.tonus-theme-amber .caption { color: @tonus_amber_fg; }
+window.tonus-theme-amber button.suggested-action, window.tonus-theme-amber .suggested-action, window.tonus-theme-amber .tonus-accent-pill, window.tonus-theme-amber .tonus-step-active, window.tonus-theme-amber .tonus-beat-active, window.tonus-theme-amber .tonus-sig-active { background-color: @tonus_amber_accent; background-image: none; color: @tonus_amber_on_accent; }
+window.tonus-theme-amber button.suggested-action label, window.tonus-theme-amber .suggested-action label, window.tonus-theme-amber .tonus-accent-pill label, window.tonus-theme-amber .tonus-step-active label, window.tonus-theme-amber .tonus-beat-active label, window.tonus-theme-amber .tonus-sig-active label { color: @tonus_amber_on_accent; font-weight: 700; }
+window.tonus-theme-amber switch { background-color: @tonus_amber_border; }
+window.tonus-theme-amber switch:checked { background-color: @tonus_amber_accent; }
+window.tonus-theme-amber switch:checked > slider { background-color: @tonus_amber_fg; }
+window.tonus-theme-amber scale trough { background-color: @tonus_amber_border; }
+window.tonus-theme-amber scale highlight { background-color: @tonus_amber_accent; background-image: none; }
+window.tonus-theme-amber scale slider { background-color: @tonus_amber_accent; background-image: none; border: 2px solid @tonus_amber_on_accent; }
+window.tonus-theme-amber scale slider:hover { background-color: @tonus_amber_fg; border-color: @tonus_amber_accent; }
+window.tonus-theme-amber scale:disabled highlight { background-color: @tonus_amber_border; }
+window.tonus-theme-amber scale:disabled slider { background-color: @tonus_amber_muted; border-color: @tonus_amber_border; opacity: 0.45; }
+window.tonus-theme-amber .tonus-card-active, window.tonus-theme-amber .tonus-step-active { border: 2px solid @tonus_amber_accent; }
+
+window.tonus-theme-paper, window.tonus-theme-paper .tonus-pane { background-color: @tonus_paper_bg; color: @tonus_paper_fg; }
+window.tonus-theme-paper headerbar { background-color: @tonus_paper_surface; color: @tonus_paper_fg; border-bottom: 1px solid @tonus_paper_border; /* faber-allow: semantic-separator */ }
+window.tonus-theme-paper .navigation-sidebar { background-color: @tonus_paper_surface; color: @tonus_paper_fg; }
+window.tonus-theme-paper .navigation-sidebar row { color: @tonus_paper_fg; }
+window.tonus-theme-paper .navigation-sidebar row:selected { background-color: alpha(@tonus_paper_accent, 0.14); color: @tonus_paper_fg; }
+window.tonus-theme-paper .navigation-sidebar row:selected image { color: @tonus_paper_accent; }
+window.tonus-theme-paper .card, window.tonus-theme-paper .boxed-list { background-color: @tonus_paper_card; color: @tonus_paper_fg; border: 1px solid @tonus_paper_border; box-shadow: none; }
+window.tonus-theme-paper .boxed-list row { color: @tonus_paper_fg; }
+window.tonus-theme-paper .dim-label { color: @tonus_paper_muted; opacity: 1; }
+window.tonus-theme-paper label, window.tonus-theme-paper .heading, window.tonus-theme-paper .title-1, window.tonus-theme-paper .title-2, window.tonus-theme-paper .caption { color: @tonus_paper_fg; }
+window.tonus-theme-paper button.suggested-action, window.tonus-theme-paper .suggested-action, window.tonus-theme-paper .tonus-accent-pill, window.tonus-theme-paper .tonus-step-active, window.tonus-theme-paper .tonus-beat-active, window.tonus-theme-paper .tonus-sig-active { background-color: @tonus_paper_accent; background-image: none; color: @tonus_paper_on_accent; }
+window.tonus-theme-paper button.suggested-action label, window.tonus-theme-paper .suggested-action label, window.tonus-theme-paper .tonus-accent-pill label, window.tonus-theme-paper .tonus-step-active label, window.tonus-theme-paper .tonus-beat-active label, window.tonus-theme-paper .tonus-sig-active label { color: @tonus_paper_on_accent; font-weight: 700; }
+window.tonus-theme-paper switch { background-color: @tonus_paper_border; }
+window.tonus-theme-paper switch:checked { background-color: @tonus_paper_accent; }
+window.tonus-theme-paper switch:checked > slider { background-color: @tonus_paper_on_accent; }
+window.tonus-theme-paper scale trough { background-color: @tonus_paper_border; }
+window.tonus-theme-paper scale highlight { background-color: @tonus_paper_accent; background-image: none; }
+window.tonus-theme-paper scale slider { background-color: @tonus_paper_accent; background-image: none; border: 2px solid @tonus_paper_on_accent; }
+window.tonus-theme-paper scale slider:hover { background-color: @tonus_paper_fg; border-color: @tonus_paper_accent; }
+window.tonus-theme-paper scale:disabled highlight { background-color: @tonus_paper_border; }
+window.tonus-theme-paper scale:disabled slider { background-color: @tonus_paper_muted; border-color: @tonus_paper_border; opacity: 0.45; }
+window.tonus-theme-paper .tonus-card-active, window.tonus-theme-paper .tonus-step-active { border: 2px solid @tonus_paper_accent; }
+
+window.tonus-theme-cobalt, window.tonus-theme-cobalt .tonus-pane { background-color: @tonus_cobalt_bg; color: @tonus_cobalt_fg; }
+window.tonus-theme-cobalt headerbar { background-color: @tonus_cobalt_surface; color: @tonus_cobalt_fg; border-bottom: 1px solid @tonus_cobalt_border; /* faber-allow: semantic-separator */ }
+window.tonus-theme-cobalt .navigation-sidebar { background-color: @tonus_cobalt_surface; color: @tonus_cobalt_fg; }
+window.tonus-theme-cobalt .navigation-sidebar row { color: @tonus_cobalt_fg; }
+window.tonus-theme-cobalt .navigation-sidebar row:selected { background-color: alpha(@tonus_cobalt_accent, 0.16); color: @tonus_cobalt_fg; }
+window.tonus-theme-cobalt .navigation-sidebar row:selected image { color: @tonus_cobalt_accent; }
+window.tonus-theme-cobalt .card, window.tonus-theme-cobalt .boxed-list { background-color: @tonus_cobalt_card; color: @tonus_cobalt_fg; border: 1px solid @tonus_cobalt_border; box-shadow: none; }
+window.tonus-theme-cobalt .boxed-list row { color: @tonus_cobalt_fg; }
+window.tonus-theme-cobalt .dim-label { color: @tonus_cobalt_muted; opacity: 1; }
+window.tonus-theme-cobalt label, window.tonus-theme-cobalt .heading, window.tonus-theme-cobalt .title-1, window.tonus-theme-cobalt .title-2, window.tonus-theme-cobalt .caption { color: @tonus_cobalt_fg; }
+window.tonus-theme-cobalt button.suggested-action, window.tonus-theme-cobalt .suggested-action, window.tonus-theme-cobalt .tonus-accent-pill, window.tonus-theme-cobalt .tonus-step-active, window.tonus-theme-cobalt .tonus-beat-active, window.tonus-theme-cobalt .tonus-sig-active { background-color: @tonus_cobalt_accent; background-image: none; color: @tonus_cobalt_on_accent; }
+window.tonus-theme-cobalt button.suggested-action label, window.tonus-theme-cobalt .suggested-action label, window.tonus-theme-cobalt .tonus-accent-pill label, window.tonus-theme-cobalt .tonus-step-active label, window.tonus-theme-cobalt .tonus-beat-active label, window.tonus-theme-cobalt .tonus-sig-active label { color: @tonus_cobalt_on_accent; font-weight: 700; }
+window.tonus-theme-cobalt switch { background-color: @tonus_cobalt_border; }
+window.tonus-theme-cobalt switch:checked { background-color: @tonus_cobalt_accent; }
+window.tonus-theme-cobalt switch:checked > slider { background-color: @tonus_cobalt_fg; }
+window.tonus-theme-cobalt scale trough { background-color: @tonus_cobalt_border; }
+window.tonus-theme-cobalt scale highlight { background-color: @tonus_cobalt_accent; background-image: none; }
+window.tonus-theme-cobalt scale slider { background-color: @tonus_cobalt_accent; background-image: none; border: 2px solid @tonus_cobalt_on_accent; }
+window.tonus-theme-cobalt scale slider:hover { background-color: @tonus_cobalt_fg; border-color: @tonus_cobalt_accent; }
+window.tonus-theme-cobalt scale:disabled highlight { background-color: @tonus_cobalt_border; }
+window.tonus-theme-cobalt scale:disabled slider { background-color: @tonus_cobalt_muted; border-color: @tonus_cobalt_border; opacity: 0.45; }
+window.tonus-theme-cobalt .tonus-card-active, window.tonus-theme-cobalt .tonus-step-active { border: 2px solid @tonus_cobalt_accent; }
+
+.tonus-card-pad { padding: var(--tonus-space-md); }
+.tonus-hs-photo-frame { border: 1px solid alpha(white, 0.16); background-color: @tonus_studio_acoustic; }
+.tonus-hs-bg-acoustic { background-color: @tonus_studio_acoustic; }
+.tonus-hs-bg-classical { background-color: @tonus_studio_classical; }
+.tonus-hs-bg-minimal { background-color: @tonus_studio_minimal; }
+.tonus-hs-bg-electric { background-color: @tonus_studio_electric; }
+.tonus-hs-bg-bass { background-color: @tonus_studio_bass; }
+.tonus-hs-bg-ukulele { background-color: @tonus_studio_ukulele; }

@@ -1,0 +1,1098 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0187BBF209910F9D2A0C40FD /* tunings_seed.json in Resources */ = {isa = PBXBuildFile; fileRef = 75A7F1A1EF80AFDCAF20FE9E /* tunings_seed.json */; };
+		01D67FFAFC785F3623DB44ED /* TonusCore in Frameworks */ = {isa = PBXBuildFile; productRef = 3CCFABC200391C824E8A54A6 /* TonusCore */; };
+		054015880A37474C5F87B4A7 /* TonusStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 696C774B35A03E86FE37D443 /* TonusStore.swift */; };
+		0574C7AC129BB35E6187E9EB /* TonusApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3990ADE68C379F58CEAED86 /* TonusApp.swift */; };
+		05B4B597B375720D218893C5 /* TunerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C00E5827C5356FF687F17B4C /* TunerView.swift */; };
+		0677BEB8001B97D2AD6CE913 /* SpinaKernelBridge.generated.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9E2E63095B45766E906D999 /* SpinaKernelBridge.generated.swift */; };
+		0D05DF9EAA6BC12127BF4FD1 /* SpinaAdaptive.generated.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B774867B1AC5546A9F775E4 /* SpinaAdaptive.generated.swift */; };
+		0D3185729E5A95AF768EE4F5 /* TunerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C00E5827C5356FF687F17B4C /* TunerView.swift */; };
+		14EC866206D192561A02A385 /* FretboardDiagramView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB8FA83E62A3033493A81675 /* FretboardDiagramView.swift */; };
+		1683E97C7454160984EA85CC /* ChordsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D739A1A021CB30E8EE3E93FC /* ChordsView.swift */; };
+		16BACC6AE406B64DA7FCB66F /* TonusAudioEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3312C5B8D54469D5E48ED5A /* TonusAudioEngine.swift */; };
+		179EB3621154163ED73ACB11 /* steel_guitar.tnbank in Resources */ = {isa = PBXBuildFile; fileRef = EF9C193E3DF38C5EED1F5514 /* steel_guitar.tnbank */; };
+		1835B9A0E183206145FC3CA6 /* AdaptiveLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BC2EACE0AAE89131425BB8D /* AdaptiveLayout.swift */; };
+		1A0C4476005249172B58A8DE /* TonusCore in Frameworks */ = {isa = PBXBuildFile; productRef = 48380776244972BD4C95DD5A /* TonusCore */; };
+		1A845F4E61C18D68907FC5AC /* tunings_seed.json in Resources */ = {isa = PBXBuildFile; fileRef = 75A7F1A1EF80AFDCAF20FE9E /* tunings_seed.json */; };
+		1B0B7CDA2B4C37E190A90FCD /* TonusModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F70A605E2EDDFF21F4E5EFD /* TonusModels.swift */; };
+		1BDE2223A9A73E9562E85073 /* TonusMenuBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF878B48C05904205139152F /* TonusMenuBarView.swift */; };
+		1C3C29129E678A6CB8F77D32 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8773EA75E0BF2771C13F4016 /* SettingsView.swift */; };
+		1D058E0130E6C31E2C4912E4 /* TunerGaugeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C542235A3C8C87097475E266 /* TunerGaugeView.swift */; };
+		1F4AB6160B1DF6113B869F51 /* ChordsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D739A1A021CB30E8EE3E93FC /* ChordsView.swift */; };
+		23FCF794F5B1634119474A67 /* TonusRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28DD17C9D4FF79DF7AAEA946 /* TonusRootView.swift */; };
+		2660EB3696F391900926391C /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = B4A50224495BC886FAB7D431 /* Sparkle */; };
+		2C383DFC87CA69F710CF77CF /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8773EA75E0BF2771C13F4016 /* SettingsView.swift */; };
+		2E9AABDA0AC441940149D05F /* chords_seed.json in Resources */ = {isa = PBXBuildFile; fileRef = 3C8D8EBC92A97B4A784D7B79 /* chords_seed.json */; };
+		31DF41BFAFD51326A69D4129 /* PracticeMixBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93EF15BF4138C0F8FB7C86FC /* PracticeMixBar.swift */; };
+		32127A109C405BEF7F017410 /* PracticeMixBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93EF15BF4138C0F8FB7C86FC /* PracticeMixBar.swift */; };
+		32DC379BDA49F7570E38F5D0 /* TonusAudioEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3312C5B8D54469D5E48ED5A /* TonusAudioEngine.swift */; };
+		341CC580975D79699C1E979A /* SpinaKernelBridge.generated.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9E2E63095B45766E906D999 /* SpinaKernelBridge.generated.swift */; };
+		342E811B4CA8228AAA5132DF /* i18n in Resources */ = {isa = PBXBuildFile; fileRef = 02C4BA230E6C8E46DB2B4950 /* i18n */; };
+		3BDD25ADA5873BF729FFC972 /* TonusCore in Frameworks */ = {isa = PBXBuildFile; productRef = 054C0150471F31B9DBF769C7 /* TonusCore */; };
+		3FA2A37DC4F31B853A52B88B /* ChordDrillView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FD4AF32D6D1907DF4EBC4D1 /* ChordDrillView.swift */; };
+		419E68351EDD708982FEF54F /* rhythms_seed.json in Resources */ = {isa = PBXBuildFile; fileRef = E94E7E9FE454D0710973787F /* rhythms_seed.json */; };
+		4232B91657669862515EB1F3 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = DF27DE4478E99CB5FEC287D7 /* Localizable.xcstrings */; };
+		44F6BCDDF5176231E0463EE2 /* TonusUpdater.swift in Sources */ = {isa = PBXBuildFile; fileRef = 199F3431886FC08AA2E6D3CF /* TonusUpdater.swift */; };
+		45B37D574560098AD6F3B0D3 /* AdaptiveGlass.swift in Sources */ = {isa = PBXBuildFile; fileRef = 111DD6CD5150061F56DC27A1 /* AdaptiveGlass.swift */; };
+		45F4DBA7E15C742634116638 /* DebugSessionRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = C872C43192A4A31C549D9C45 /* DebugSessionRecorder.swift */; };
+		49AD1305DF579619175E1BBE /* TonusApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3990ADE68C379F58CEAED86 /* TonusApp.swift */; };
+		4D84A3D9018FB1044A417925 /* HeadstockView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E9E97239D7FDA6A9A4D6A15 /* HeadstockView.swift */; };
+		4EED7732A1E8473A8EED0B33 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 1DBFCCD22D91C0AA01A9163A /* PrivacyInfo.xcprivacy */; };
+		50614A5F43D431D4BCBFA21C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 6C70FC544390F9DDB40B96B4 /* Assets.xcassets */; };
+		5092D089AE7DB0ED8ED761E6 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 1DBFCCD22D91C0AA01A9163A /* PrivacyInfo.xcprivacy */; };
+		53D82D007A72A29931B54722 /* SpinaAdaptive.generated.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B774867B1AC5546A9F775E4 /* SpinaAdaptive.generated.swift */; };
+		54E5C5D37161BB6ECA188501 /* TunerGaugeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C542235A3C8C87097475E266 /* TunerGaugeView.swift */; };
+		5628B4EE92C314EFCF08EF17 /* RightHandTimelineView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E65C5EBFB94DE8E12475A5AC /* RightHandTimelineView.swift */; };
+		57738715892555D06A7FC44F /* SpinaDefaults.generated.swift in Sources */ = {isa = PBXBuildFile; fileRef = 575253C1574B701A5AFC9527 /* SpinaDefaults.generated.swift */; };
+		5B7FE3808DA0920AC9978E63 /* DebugSessionRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = C872C43192A4A31C549D9C45 /* DebugSessionRecorder.swift */; };
+		5C3CBC35D8C616C103A60EC3 /* nylon_guitar.tnbank in Resources */ = {isa = PBXBuildFile; fileRef = D3132221BEB705DB4659A065 /* nylon_guitar.tnbank */; };
+		5E34616A0F1DF76BD210FEB7 /* TonusMenuBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF878B48C05904205139152F /* TonusMenuBarView.swift */; };
+		612126D8B778931ABF64C9A4 /* KeyboardShortcutsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66B454E2B1D37AE68A9A94C2 /* KeyboardShortcutsView.swift */; };
+		6220597B30D4E1359379673A /* chords_seed.json in Resources */ = {isa = PBXBuildFile; fileRef = 3C8D8EBC92A97B4A784D7B79 /* chords_seed.json */; };
+		638BCABE579A2B9EBDE1621B /* i18n in Resources */ = {isa = PBXBuildFile; fileRef = 02C4BA230E6C8E46DB2B4950 /* i18n */; };
+		6433B4E3C1E6D801B5BB6652 /* TonusModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F70A605E2EDDFF21F4E5EFD /* TonusModels.swift */; };
+		65C6DF744FF7ADE143169C14 /* TonusStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 696C774B35A03E86FE37D443 /* TonusStore.swift */; };
+		66EA4B47F5E2771EC66B8847 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = DF27DE4478E99CB5FEC287D7 /* Localizable.xcstrings */; };
+		68467D0541900D4B62BDA2CC /* HeadstockView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E9E97239D7FDA6A9A4D6A15 /* HeadstockView.swift */; };
+		6857562AB4D865F2FE102F74 /* RightHandTimelineView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E65C5EBFB94DE8E12475A5AC /* RightHandTimelineView.swift */; };
+		6A6A1EED9303161FEDF7E4F8 /* ChordDrillView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FD4AF32D6D1907DF4EBC4D1 /* ChordDrillView.swift */; };
+		6BDFBD007B16A04C41C67FEC /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = DF27DE4478E99CB5FEC287D7 /* Localizable.xcstrings */; };
+		6BE4E992810D6E0892A8A9D9 /* AdaptiveLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BC2EACE0AAE89131425BB8D /* AdaptiveLayout.swift */; };
+		6C3C5B022E928B6CA3B92339 /* FretboardDiagramView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB8FA83E62A3033493A81675 /* FretboardDiagramView.swift */; };
+		6C440487BC22B1630B709B7D /* PracticeMixBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93EF15BF4138C0F8FB7C86FC /* PracticeMixBar.swift */; };
+		6D51E35BCE77643947935759 /* RhythmsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8E3BF9223341436F86AE379 /* RhythmsView.swift */; };
+		747FA4AD88037FA6A4B26D48 /* TonusStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 696C774B35A03E86FE37D443 /* TonusStore.swift */; };
+		765F3260A8D986144359386F /* FretboardDiagramView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB8FA83E62A3033493A81675 /* FretboardDiagramView.swift */; };
+		805F43E1066FAF28BEF5E23A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 6C70FC544390F9DDB40B96B4 /* Assets.xcassets */; };
+		80BF55B800AE235EB0444F39 /* ChordsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D739A1A021CB30E8EE3E93FC /* ChordsView.swift */; };
+		828C15A4AE431B3DCEBDED51 /* RhythmsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8E3BF9223341436F86AE379 /* RhythmsView.swift */; };
+		888013A71D026E4E993046B6 /* AdaptiveGlass.swift in Sources */ = {isa = PBXBuildFile; fileRef = 111DD6CD5150061F56DC27A1 /* AdaptiveGlass.swift */; };
+		8BC873A5103B5AE14BDC61CE /* chords_seed.json in Resources */ = {isa = PBXBuildFile; fileRef = 3C8D8EBC92A97B4A784D7B79 /* chords_seed.json */; };
+		8C5A9929CD7C68D773D3AB5B /* nylon_guitar.tnbank in Resources */ = {isa = PBXBuildFile; fileRef = D3132221BEB705DB4659A065 /* nylon_guitar.tnbank */; };
+		8C74DBD534AD54EA9A408A5C /* SpinaDefaults.generated.swift in Sources */ = {isa = PBXBuildFile; fileRef = 575253C1574B701A5AFC9527 /* SpinaDefaults.generated.swift */; };
+		8CC59EF48167614687683FC2 /* DebugHudView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9D1C6DAE1F45DA27436541A /* DebugHudView.swift */; };
+		906F46AFB680B689D430ACC1 /* DebugSessionRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = C872C43192A4A31C549D9C45 /* DebugSessionRecorder.swift */; };
+		907DEBBA7A8F06949A354835 /* steel_guitar.tnbank in Resources */ = {isa = PBXBuildFile; fileRef = EF9C193E3DF38C5EED1F5514 /* steel_guitar.tnbank */; };
+		955AA204B2EC57C75D8D1A59 /* SpinaTokens.generated.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15BCA751FD5F86896012F71A /* SpinaTokens.generated.swift */; };
+		9874EB40CC6AD5A774F70F13 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 6C70FC544390F9DDB40B96B4 /* Assets.xcassets */; };
+		98909936C4A94AAFC0E28F59 /* ChordDrillView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FD4AF32D6D1907DF4EBC4D1 /* ChordDrillView.swift */; };
+		9AC13F5B76027DEC1D320FBC /* TonusMenuBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF878B48C05904205139152F /* TonusMenuBarView.swift */; };
+		9E38EEA764A22D3DB384B9FF /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 1DBFCCD22D91C0AA01A9163A /* PrivacyInfo.xcprivacy */; };
+		9F82F323B31CB3538B2640CA /* TonusTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7489B77F51DC32BD73148E7B /* TonusTokens.swift */; };
+		A1CD46628419028F2A661319 /* TonusRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28DD17C9D4FF79DF7AAEA946 /* TonusRootView.swift */; };
+		A1D30620A3BD7259D8A2D812 /* KeyboardShortcutsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66B454E2B1D37AE68A9A94C2 /* KeyboardShortcutsView.swift */; };
+		A1F8F5A190B31590AEB7CB72 /* rhythms_seed.json in Resources */ = {isa = PBXBuildFile; fileRef = E94E7E9FE454D0710973787F /* rhythms_seed.json */; };
+		A2F3A5479026335E06975B89 /* KeyboardShortcutsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66B454E2B1D37AE68A9A94C2 /* KeyboardShortcutsView.swift */; };
+		A32D632069C1330FC1E06E27 /* nylon_guitar.tnbank in Resources */ = {isa = PBXBuildFile; fileRef = D3132221BEB705DB4659A065 /* nylon_guitar.tnbank */; };
+		AB2167BC77E70E3AD3372603 /* SpinaKernelBridge.generated.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9E2E63095B45766E906D999 /* SpinaKernelBridge.generated.swift */; };
+		AB5251913A10CCCFEC4FA0A1 /* TonusModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F70A605E2EDDFF21F4E5EFD /* TonusModels.swift */; };
+		B16DA58E4F288A5DDF79475C /* RhythmsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8E3BF9223341436F86AE379 /* RhythmsView.swift */; };
+		B377A0B8726983822592178D /* SpinaAdaptive.generated.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B774867B1AC5546A9F775E4 /* SpinaAdaptive.generated.swift */; };
+		B4266644D82C667F98B4468C /* tunings_seed.json in Resources */ = {isa = PBXBuildFile; fileRef = 75A7F1A1EF80AFDCAF20FE9E /* tunings_seed.json */; };
+		B4D6C72B57825B38C531F738 /* PatternDrillView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36767CE1747E77F163072C4D /* PatternDrillView.swift */; };
+		B961442BE6DE2F23A39313D0 /* TunerGaugeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C542235A3C8C87097475E266 /* TunerGaugeView.swift */; };
+		BA553CD30A1F9164D691D7C1 /* rhythms_seed.json in Resources */ = {isa = PBXBuildFile; fileRef = E94E7E9FE454D0710973787F /* rhythms_seed.json */; };
+		BC181772AE70AB7917B14E07 /* SpinaTokens.generated.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15BCA751FD5F86896012F71A /* SpinaTokens.generated.swift */; };
+		BDCB8249DA312796D76385C0 /* DebugHudView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9D1C6DAE1F45DA27436541A /* DebugHudView.swift */; };
+		BFE9D0D84B049492274F0E06 /* steel_guitar.tnbank in Resources */ = {isa = PBXBuildFile; fileRef = EF9C193E3DF38C5EED1F5514 /* steel_guitar.tnbank */; };
+		C510EACEA8DB39C067A8BE07 /* TonusApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3990ADE68C379F58CEAED86 /* TonusApp.swift */; };
+		C77230FC5B2F775409549DFC /* TonusTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7489B77F51DC32BD73148E7B /* TonusTokens.swift */; };
+		CA5B5A830ACD093F1E0E6226 /* RightHandTimelineView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E65C5EBFB94DE8E12475A5AC /* RightHandTimelineView.swift */; };
+		CAEA704044FE882354C3C8FF /* i18n in Resources */ = {isa = PBXBuildFile; fileRef = 02C4BA230E6C8E46DB2B4950 /* i18n */; };
+		CFF98CDC3396BB865DD77134 /* TonusRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28DD17C9D4FF79DF7AAEA946 /* TonusRootView.swift */; };
+		D1C3E66F5EC3432A14823157 /* MetronomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE400E5F76F22F0EDF8D99EE /* MetronomeView.swift */; };
+		D2FAD9553CB0880942FC004F /* TonusTokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7489B77F51DC32BD73148E7B /* TonusTokens.swift */; };
+		D4744B68D62F86710E40BF0B /* AdaptiveGlass.swift in Sources */ = {isa = PBXBuildFile; fileRef = 111DD6CD5150061F56DC27A1 /* AdaptiveGlass.swift */; };
+		D999B70918A6974F3B0EF5EA /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8773EA75E0BF2771C13F4016 /* SettingsView.swift */; };
+		DF6AF3CBC3A53AC178CC9199 /* TunerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C00E5827C5356FF687F17B4C /* TunerView.swift */; };
+		E07FCF045EE741AB96E787C8 /* MetronomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE400E5F76F22F0EDF8D99EE /* MetronomeView.swift */; };
+		E205729053C6799B7AD46F75 /* AdaptiveLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BC2EACE0AAE89131425BB8D /* AdaptiveLayout.swift */; };
+		E40F972B6008FFC9D4F7F1B3 /* TonusAudioEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3312C5B8D54469D5E48ED5A /* TonusAudioEngine.swift */; };
+		EB92E4F821C74887FF9AEAC1 /* HeadstockView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E9E97239D7FDA6A9A4D6A15 /* HeadstockView.swift */; };
+		EE4E16F5B9341A93D2CA237D /* SpinaTokens.generated.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15BCA751FD5F86896012F71A /* SpinaTokens.generated.swift */; };
+		EF164AA77328F71B0BBC8B6E /* TonusAppTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04F50F052458BA7D97234E58 /* TonusAppTests.swift */; };
+		F198EE9190CD6AA911E631FB /* DebugHudView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9D1C6DAE1F45DA27436541A /* DebugHudView.swift */; };
+		F1A6A67BDC4B63A6D2AD256B /* PatternDrillView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36767CE1747E77F163072C4D /* PatternDrillView.swift */; };
+		F45DC283AF9C802986AE0703 /* MetronomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE400E5F76F22F0EDF8D99EE /* MetronomeView.swift */; };
+		F8B295FFA5E254F47E91B113 /* PatternDrillView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36767CE1747E77F163072C4D /* PatternDrillView.swift */; };
+		FF5BF89289CB1A3E206FFF74 /* SpinaDefaults.generated.swift in Sources */ = {isa = PBXBuildFile; fileRef = 575253C1574B701A5AFC9527 /* SpinaDefaults.generated.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		4B1B967F6B16F7E13E7543E6 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A1512BFC5D6DFBEA3DF8FC6D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 8DA98CD8C4F94E5B7DEDEB86;
+			remoteInfo = Tonus;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		02C4BA230E6C8E46DB2B4950 /* i18n */ = {isa = PBXFileReference; lastKnownFileType = folder; name = i18n; path = ../contracts/i18n; sourceTree = SOURCE_ROOT; };
+		04F50F052458BA7D97234E58 /* TonusAppTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TonusAppTests.swift; sourceTree = "<group>"; };
+		111DD6CD5150061F56DC27A1 /* AdaptiveGlass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdaptiveGlass.swift; sourceTree = "<group>"; };
+		118F490C27B4C83F8B30920B /* TonusTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TonusTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		15BCA751FD5F86896012F71A /* SpinaTokens.generated.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpinaTokens.generated.swift; sourceTree = "<group>"; };
+		199F3431886FC08AA2E6D3CF /* TonusUpdater.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TonusUpdater.swift; sourceTree = "<group>"; };
+		1DBFCCD22D91C0AA01A9163A /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		28DD17C9D4FF79DF7AAEA946 /* TonusRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TonusRootView.swift; sourceTree = "<group>"; };
+		2F70A605E2EDDFF21F4E5EFD /* TonusModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TonusModels.swift; sourceTree = "<group>"; };
+		36767CE1747E77F163072C4D /* PatternDrillView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PatternDrillView.swift; sourceTree = "<group>"; };
+		392307631DE3FBC6B58B5A03 /* .gitkeep */ = {isa = PBXFileReference; path = .gitkeep; sourceTree = "<group>"; };
+		3BC2EACE0AAE89131425BB8D /* AdaptiveLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdaptiveLayout.swift; sourceTree = "<group>"; };
+		3C8D8EBC92A97B4A784D7B79 /* chords_seed.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = chords_seed.json; sourceTree = "<group>"; };
+		575253C1574B701A5AFC9527 /* SpinaDefaults.generated.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpinaDefaults.generated.swift; sourceTree = "<group>"; };
+		5B774867B1AC5546A9F775E4 /* SpinaAdaptive.generated.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpinaAdaptive.generated.swift; sourceTree = "<group>"; };
+		66B454E2B1D37AE68A9A94C2 /* KeyboardShortcutsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardShortcutsView.swift; sourceTree = "<group>"; };
+		68A3452C84F8A620DA8BB7CB /* TonusIOS.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = TonusIOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		696C774B35A03E86FE37D443 /* TonusStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TonusStore.swift; sourceTree = "<group>"; };
+		6C70FC544390F9DDB40B96B4 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		7489B77F51DC32BD73148E7B /* TonusTokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TonusTokens.swift; sourceTree = "<group>"; };
+		75A7F1A1EF80AFDCAF20FE9E /* tunings_seed.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = tunings_seed.json; sourceTree = "<group>"; };
+		8773EA75E0BF2771C13F4016 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		8FD4AF32D6D1907DF4EBC4D1 /* ChordDrillView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChordDrillView.swift; sourceTree = "<group>"; };
+		93EF15BF4138C0F8FB7C86FC /* PracticeMixBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticeMixBar.swift; sourceTree = "<group>"; };
+		9E9E97239D7FDA6A9A4D6A15 /* HeadstockView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeadstockView.swift; sourceTree = "<group>"; };
+		A4E4B484C813752D0EF22E5B /* TonusCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = TonusCore; path = ../bindings/swift/TonusCore; sourceTree = SOURCE_ROOT; };
+		A9D1C6DAE1F45DA27436541A /* DebugHudView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugHudView.swift; sourceTree = "<group>"; };
+		AE400E5F76F22F0EDF8D99EE /* MetronomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetronomeView.swift; sourceTree = "<group>"; };
+		AF878B48C05904205139152F /* TonusMenuBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TonusMenuBarView.swift; sourceTree = "<group>"; };
+		B3312C5B8D54469D5E48ED5A /* TonusAudioEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TonusAudioEngine.swift; sourceTree = "<group>"; };
+		BD92E22D3A468C4D3C1CA29B /* Tonus.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Tonus.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C00E5827C5356FF687F17B4C /* TunerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TunerView.swift; sourceTree = "<group>"; };
+		C542235A3C8C87097475E266 /* TunerGaugeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TunerGaugeView.swift; sourceTree = "<group>"; };
+		C872C43192A4A31C549D9C45 /* DebugSessionRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugSessionRecorder.swift; sourceTree = "<group>"; };
+		D3132221BEB705DB4659A065 /* nylon_guitar.tnbank */ = {isa = PBXFileReference; path = nylon_guitar.tnbank; sourceTree = "<group>"; };
+		D739A1A021CB30E8EE3E93FC /* ChordsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChordsView.swift; sourceTree = "<group>"; };
+		D9E2E63095B45766E906D999 /* SpinaKernelBridge.generated.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpinaKernelBridge.generated.swift; sourceTree = "<group>"; };
+		DB8FA83E62A3033493A81675 /* FretboardDiagramView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FretboardDiagramView.swift; sourceTree = "<group>"; };
+		DF27DE4478E99CB5FEC287D7 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		E65C5EBFB94DE8E12475A5AC /* RightHandTimelineView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RightHandTimelineView.swift; sourceTree = "<group>"; };
+		E94E7E9FE454D0710973787F /* rhythms_seed.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = rhythms_seed.json; sourceTree = "<group>"; };
+		EBCF37559EE811293AE3FADB /* TonusAppStore.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TonusAppStore.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		EF9C193E3DF38C5EED1F5514 /* steel_guitar.tnbank */ = {isa = PBXFileReference; path = steel_guitar.tnbank; sourceTree = "<group>"; };
+		F20CCCCBAF80F029527BD797 /* .gitkeep */ = {isa = PBXFileReference; path = .gitkeep; sourceTree = "<group>"; };
+		F3990ADE68C379F58CEAED86 /* TonusApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TonusApp.swift; sourceTree = "<group>"; };
+		F8E3BF9223341436F86AE379 /* RhythmsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RhythmsView.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		6DCDC519B97AD179C9EC94C9 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				01D67FFAFC785F3623DB44ED /* TonusCore in Frameworks */,
+				2660EB3696F391900926391C /* Sparkle in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		782B1D18AEC8802CD50F2BD6 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3BDD25ADA5873BF729FFC972 /* TonusCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8127ABDD1ECDD1AF3808BFF6 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1A0C4476005249172B58A8DE /* TonusCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		0037E67F66CD8903D590E372 /* contracts */ = {
+			isa = PBXGroup;
+			children = (
+				3C8D8EBC92A97B4A784D7B79 /* chords_seed.json */,
+				02C4BA230E6C8E46DB2B4950 /* i18n */,
+				E94E7E9FE454D0710973787F /* rhythms_seed.json */,
+				75A7F1A1EF80AFDCAF20FE9E /* tunings_seed.json */,
+			);
+			path = contracts;
+			sourceTree = "<group>";
+		};
+		036A25E25F9008A0C2687770 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				A4E4B484C813752D0EF22E5B /* TonusCore */,
+			);
+			name = Packages;
+			sourceTree = "<group>";
+		};
+		0CA7BA9DDEBA09E887DD6ABC /* task-3279 */ = {
+			isa = PBXGroup;
+			children = (
+				11EAB6C78C0422D08CEFA2CF /* assets */,
+				0037E67F66CD8903D590E372 /* contracts */,
+			);
+			name = "task-3279";
+			path = ..;
+			sourceTree = "<group>";
+		};
+		11EAB6C78C0422D08CEFA2CF /* assets */ = {
+			isa = PBXGroup;
+			children = (
+				7FFA82A4D7B6A36C4290AF41 /* audio */,
+			);
+			path = assets;
+			sourceTree = "<group>";
+		};
+		434C0B0BE28386DD3CB588E3 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				2F70A605E2EDDFF21F4E5EFD /* TonusModels.swift */,
+				696C774B35A03E86FE37D443 /* TonusStore.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		7FFA82A4D7B6A36C4290AF41 /* audio */ = {
+			isa = PBXGroup;
+			children = (
+				D3132221BEB705DB4659A065 /* nylon_guitar.tnbank */,
+				EF9C193E3DF38C5EED1F5514 /* steel_guitar.tnbank */,
+			);
+			path = audio;
+			sourceTree = "<group>";
+		};
+		81203F7A045EBE09204A61DF /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				392307631DE3FBC6B58B5A03 /* .gitkeep */,
+				6C70FC544390F9DDB40B96B4 /* Assets.xcassets */,
+				1DBFCCD22D91C0AA01A9163A /* PrivacyInfo.xcprivacy */,
+				F3990ADE68C379F58CEAED86 /* TonusApp.swift */,
+				F9D2DD3AB89473E6BEFA0E83 /* Audio */,
+				9E6D9E710510DB91F9B96E8A /* Components */,
+				BE42EE24343B2D9CEB7FAB15 /* DesignSystem */,
+				434C0B0BE28386DD3CB588E3 /* Models */,
+				C275306869A705F5258F8239 /* Updates */,
+				92435FA456A52C21631AE673 /* Views */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		92435FA456A52C21631AE673 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				8FD4AF32D6D1907DF4EBC4D1 /* ChordDrillView.swift */,
+				D739A1A021CB30E8EE3E93FC /* ChordsView.swift */,
+				A9D1C6DAE1F45DA27436541A /* DebugHudView.swift */,
+				66B454E2B1D37AE68A9A94C2 /* KeyboardShortcutsView.swift */,
+				AE400E5F76F22F0EDF8D99EE /* MetronomeView.swift */,
+				36767CE1747E77F163072C4D /* PatternDrillView.swift */,
+				F8E3BF9223341436F86AE379 /* RhythmsView.swift */,
+				8773EA75E0BF2771C13F4016 /* SettingsView.swift */,
+				AF878B48C05904205139152F /* TonusMenuBarView.swift */,
+				28DD17C9D4FF79DF7AAEA946 /* TonusRootView.swift */,
+				C00E5827C5356FF687F17B4C /* TunerView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		9E6D9E710510DB91F9B96E8A /* Components */ = {
+			isa = PBXGroup;
+			children = (
+				DB8FA83E62A3033493A81675 /* FretboardDiagramView.swift */,
+				9E9E97239D7FDA6A9A4D6A15 /* HeadstockView.swift */,
+				93EF15BF4138C0F8FB7C86FC /* PracticeMixBar.swift */,
+				E65C5EBFB94DE8E12475A5AC /* RightHandTimelineView.swift */,
+				C542235A3C8C87097475E266 /* TunerGaugeView.swift */,
+			);
+			path = Components;
+			sourceTree = "<group>";
+		};
+		AEB8397A14842609BD6BDC33 /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				F20CCCCBAF80F029527BD797 /* .gitkeep */,
+				04F50F052458BA7D97234E58 /* TonusAppTests.swift */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		BE42EE24343B2D9CEB7FAB15 /* DesignSystem */ = {
+			isa = PBXGroup;
+			children = (
+				111DD6CD5150061F56DC27A1 /* AdaptiveGlass.swift */,
+				3BC2EACE0AAE89131425BB8D /* AdaptiveLayout.swift */,
+				7489B77F51DC32BD73148E7B /* TonusTokens.swift */,
+			);
+			path = DesignSystem;
+			sourceTree = "<group>";
+		};
+		C275306869A705F5258F8239 /* Updates */ = {
+			isa = PBXGroup;
+			children = (
+				199F3431886FC08AA2E6D3CF /* TonusUpdater.swift */,
+			);
+			path = Updates;
+			sourceTree = "<group>";
+		};
+		C89B6E1A696EB54AFCBBC3A3 /* Generated */ = {
+			isa = PBXGroup;
+			children = (
+				DF27DE4478E99CB5FEC287D7 /* Localizable.xcstrings */,
+				5B774867B1AC5546A9F775E4 /* SpinaAdaptive.generated.swift */,
+				575253C1574B701A5AFC9527 /* SpinaDefaults.generated.swift */,
+				D9E2E63095B45766E906D999 /* SpinaKernelBridge.generated.swift */,
+				15BCA751FD5F86896012F71A /* SpinaTokens.generated.swift */,
+			);
+			path = Generated;
+			sourceTree = "<group>";
+		};
+		CFEC42EEED37A4F1395800C5 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				BD92E22D3A468C4D3C1CA29B /* Tonus.app */,
+				EBCF37559EE811293AE3FADB /* TonusAppStore.app */,
+				68A3452C84F8A620DA8BB7CB /* TonusIOS.app */,
+				118F490C27B4C83F8B30920B /* TonusTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		D9F06618F32F8CCB188EEC7E = {
+			isa = PBXGroup;
+			children = (
+				C89B6E1A696EB54AFCBBC3A3 /* Generated */,
+				036A25E25F9008A0C2687770 /* Packages */,
+				81203F7A045EBE09204A61DF /* Shared */,
+				0CA7BA9DDEBA09E887DD6ABC /* task-3279 */,
+				AEB8397A14842609BD6BDC33 /* Tests */,
+				CFEC42EEED37A4F1395800C5 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		F9D2DD3AB89473E6BEFA0E83 /* Audio */ = {
+			isa = PBXGroup;
+			children = (
+				C872C43192A4A31C549D9C45 /* DebugSessionRecorder.swift */,
+				B3312C5B8D54469D5E48ED5A /* TonusAudioEngine.swift */,
+			);
+			path = Audio;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		4B290498235675CFCD7E1F51 /* TonusTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D3D9CB66E7D0ED3F1B8C1B48 /* Build configuration list for PBXNativeTarget "TonusTests" */;
+			buildPhases = (
+				31E9CDCC27257B031F0F42F2 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				36E486A5F50F61D6B74E2932 /* PBXTargetDependency */,
+			);
+			name = TonusTests;
+			packageProductDependencies = (
+			);
+			productName = TonusTests;
+			productReference = 118F490C27B4C83F8B30920B /* TonusTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		8DA98CD8C4F94E5B7DEDEB86 /* Tonus */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 1A2A626F08547C6628CC1B39 /* Build configuration list for PBXNativeTarget "Tonus" */;
+			buildPhases = (
+				B01C9D5674F8F4229E3B710E /* Sources */,
+				D5490C016CB177C06B2E7EC2 /* Resources */,
+				6DCDC519B97AD179C9EC94C9 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Tonus;
+			packageProductDependencies = (
+				3CCFABC200391C824E8A54A6 /* TonusCore */,
+				B4A50224495BC886FAB7D431 /* Sparkle */,
+			);
+			productName = Tonus;
+			productReference = BD92E22D3A468C4D3C1CA29B /* Tonus.app */;
+			productType = "com.apple.product-type.application";
+		};
+		A1304D0DDE02E81821676929 /* TonusIOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0F11BABB22F85FAC0BB9E647 /* Build configuration list for PBXNativeTarget "TonusIOS" */;
+			buildPhases = (
+				580964821F1B028CD0FA4DA7 /* Sources */,
+				5231B4647F2E2221135D87AD /* Resources */,
+				782B1D18AEC8802CD50F2BD6 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = TonusIOS;
+			packageProductDependencies = (
+				054C0150471F31B9DBF769C7 /* TonusCore */,
+			);
+			productName = TonusIOS;
+			productReference = 68A3452C84F8A620DA8BB7CB /* TonusIOS.app */;
+			productType = "com.apple.product-type.application";
+		};
+		CB6B5A79ECEBC859C05FDD2C /* TonusAppStore */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 345D10960DEBF35C8DA18F41 /* Build configuration list for PBXNativeTarget "TonusAppStore" */;
+			buildPhases = (
+				0C08C196C317D7B44AEA719C /* Sources */,
+				9B116AD70F29C104FF2320D5 /* Resources */,
+				8127ABDD1ECDD1AF3808BFF6 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = TonusAppStore;
+			packageProductDependencies = (
+				48380776244972BD4C95DD5A /* TonusCore */,
+			);
+			productName = TonusAppStore;
+			productReference = EBCF37559EE811293AE3FADB /* TonusAppStore.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A1512BFC5D6DFBEA3DF8FC6D /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					4B290498235675CFCD7E1F51 = {
+						DevelopmentTeam = G5AR6VCNMA;
+						ProvisioningStyle = Automatic;
+					};
+					8DA98CD8C4F94E5B7DEDEB86 = {
+						DevelopmentTeam = G5AR6VCNMA;
+					};
+					A1304D0DDE02E81821676929 = {
+						DevelopmentTeam = G5AR6VCNMA;
+						ProvisioningStyle = Automatic;
+					};
+					CB6B5A79ECEBC859C05FDD2C = {
+						DevelopmentTeam = G5AR6VCNMA;
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 1285DA40F8F9823736F886A2 /* Build configuration list for PBXProject "Tonus" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				ar,
+				de,
+				en,
+				es,
+				fr,
+				he,
+				hi,
+				id,
+				it,
+				ja,
+				ko,
+				nl,
+				pl,
+				"pt-BR",
+				ru,
+				sv,
+				th,
+				tr,
+				uk,
+				vi,
+				zh,
+				"zh-Hant",
+			);
+			mainGroup = D9F06618F32F8CCB188EEC7E;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				A11B43B8BC366CA798FB6CCA /* XCRemoteSwiftPackageReference "Sparkle" */,
+				A6C09A38D247AC8B4B21F6C9 /* XCLocalSwiftPackageReference "../bindings/swift/TonusCore" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = CFEC42EEED37A4F1395800C5 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				8DA98CD8C4F94E5B7DEDEB86 /* Tonus */,
+				CB6B5A79ECEBC859C05FDD2C /* TonusAppStore */,
+				A1304D0DDE02E81821676929 /* TonusIOS */,
+				4B290498235675CFCD7E1F51 /* TonusTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		5231B4647F2E2221135D87AD /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9874EB40CC6AD5A774F70F13 /* Assets.xcassets in Resources */,
+				4232B91657669862515EB1F3 /* Localizable.xcstrings in Resources */,
+				9E38EEA764A22D3DB384B9FF /* PrivacyInfo.xcprivacy in Resources */,
+				8BC873A5103B5AE14BDC61CE /* chords_seed.json in Resources */,
+				CAEA704044FE882354C3C8FF /* i18n in Resources */,
+				A32D632069C1330FC1E06E27 /* nylon_guitar.tnbank in Resources */,
+				419E68351EDD708982FEF54F /* rhythms_seed.json in Resources */,
+				907DEBBA7A8F06949A354835 /* steel_guitar.tnbank in Resources */,
+				0187BBF209910F9D2A0C40FD /* tunings_seed.json in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9B116AD70F29C104FF2320D5 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				50614A5F43D431D4BCBFA21C /* Assets.xcassets in Resources */,
+				66EA4B47F5E2771EC66B8847 /* Localizable.xcstrings in Resources */,
+				4EED7732A1E8473A8EED0B33 /* PrivacyInfo.xcprivacy in Resources */,
+				6220597B30D4E1359379673A /* chords_seed.json in Resources */,
+				638BCABE579A2B9EBDE1621B /* i18n in Resources */,
+				5C3CBC35D8C616C103A60EC3 /* nylon_guitar.tnbank in Resources */,
+				BA553CD30A1F9164D691D7C1 /* rhythms_seed.json in Resources */,
+				BFE9D0D84B049492274F0E06 /* steel_guitar.tnbank in Resources */,
+				1A845F4E61C18D68907FC5AC /* tunings_seed.json in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D5490C016CB177C06B2E7EC2 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				805F43E1066FAF28BEF5E23A /* Assets.xcassets in Resources */,
+				6BDFBD007B16A04C41C67FEC /* Localizable.xcstrings in Resources */,
+				5092D089AE7DB0ED8ED761E6 /* PrivacyInfo.xcprivacy in Resources */,
+				2E9AABDA0AC441940149D05F /* chords_seed.json in Resources */,
+				342E811B4CA8228AAA5132DF /* i18n in Resources */,
+				8C5A9929CD7C68D773D3AB5B /* nylon_guitar.tnbank in Resources */,
+				A1F8F5A190B31590AEB7CB72 /* rhythms_seed.json in Resources */,
+				179EB3621154163ED73ACB11 /* steel_guitar.tnbank in Resources */,
+				B4266644D82C667F98B4468C /* tunings_seed.json in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		0C08C196C317D7B44AEA719C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				888013A71D026E4E993046B6 /* AdaptiveGlass.swift in Sources */,
+				E205729053C6799B7AD46F75 /* AdaptiveLayout.swift in Sources */,
+				98909936C4A94AAFC0E28F59 /* ChordDrillView.swift in Sources */,
+				80BF55B800AE235EB0444F39 /* ChordsView.swift in Sources */,
+				8CC59EF48167614687683FC2 /* DebugHudView.swift in Sources */,
+				906F46AFB680B689D430ACC1 /* DebugSessionRecorder.swift in Sources */,
+				765F3260A8D986144359386F /* FretboardDiagramView.swift in Sources */,
+				4D84A3D9018FB1044A417925 /* HeadstockView.swift in Sources */,
+				612126D8B778931ABF64C9A4 /* KeyboardShortcutsView.swift in Sources */,
+				D1C3E66F5EC3432A14823157 /* MetronomeView.swift in Sources */,
+				F1A6A67BDC4B63A6D2AD256B /* PatternDrillView.swift in Sources */,
+				31DF41BFAFD51326A69D4129 /* PracticeMixBar.swift in Sources */,
+				6D51E35BCE77643947935759 /* RhythmsView.swift in Sources */,
+				CA5B5A830ACD093F1E0E6226 /* RightHandTimelineView.swift in Sources */,
+				2C383DFC87CA69F710CF77CF /* SettingsView.swift in Sources */,
+				B377A0B8726983822592178D /* SpinaAdaptive.generated.swift in Sources */,
+				FF5BF89289CB1A3E206FFF74 /* SpinaDefaults.generated.swift in Sources */,
+				0677BEB8001B97D2AD6CE913 /* SpinaKernelBridge.generated.swift in Sources */,
+				EE4E16F5B9341A93D2CA237D /* SpinaTokens.generated.swift in Sources */,
+				49AD1305DF579619175E1BBE /* TonusApp.swift in Sources */,
+				16BACC6AE406B64DA7FCB66F /* TonusAudioEngine.swift in Sources */,
+				9AC13F5B76027DEC1D320FBC /* TonusMenuBarView.swift in Sources */,
+				6433B4E3C1E6D801B5BB6652 /* TonusModels.swift in Sources */,
+				23FCF794F5B1634119474A67 /* TonusRootView.swift in Sources */,
+				054015880A37474C5F87B4A7 /* TonusStore.swift in Sources */,
+				9F82F323B31CB3538B2640CA /* TonusTokens.swift in Sources */,
+				B961442BE6DE2F23A39313D0 /* TunerGaugeView.swift in Sources */,
+				0D3185729E5A95AF768EE4F5 /* TunerView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		31E9CDCC27257B031F0F42F2 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				EF164AA77328F71B0BBC8B6E /* TonusAppTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		580964821F1B028CD0FA4DA7 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				45B37D574560098AD6F3B0D3 /* AdaptiveGlass.swift in Sources */,
+				1835B9A0E183206145FC3CA6 /* AdaptiveLayout.swift in Sources */,
+				3FA2A37DC4F31B853A52B88B /* ChordDrillView.swift in Sources */,
+				1F4AB6160B1DF6113B869F51 /* ChordsView.swift in Sources */,
+				F198EE9190CD6AA911E631FB /* DebugHudView.swift in Sources */,
+				5B7FE3808DA0920AC9978E63 /* DebugSessionRecorder.swift in Sources */,
+				6C3C5B022E928B6CA3B92339 /* FretboardDiagramView.swift in Sources */,
+				EB92E4F821C74887FF9AEAC1 /* HeadstockView.swift in Sources */,
+				A2F3A5479026335E06975B89 /* KeyboardShortcutsView.swift in Sources */,
+				E07FCF045EE741AB96E787C8 /* MetronomeView.swift in Sources */,
+				B4D6C72B57825B38C531F738 /* PatternDrillView.swift in Sources */,
+				6C440487BC22B1630B709B7D /* PracticeMixBar.swift in Sources */,
+				828C15A4AE431B3DCEBDED51 /* RhythmsView.swift in Sources */,
+				6857562AB4D865F2FE102F74 /* RightHandTimelineView.swift in Sources */,
+				1C3C29129E678A6CB8F77D32 /* SettingsView.swift in Sources */,
+				53D82D007A72A29931B54722 /* SpinaAdaptive.generated.swift in Sources */,
+				8C74DBD534AD54EA9A408A5C /* SpinaDefaults.generated.swift in Sources */,
+				341CC580975D79699C1E979A /* SpinaKernelBridge.generated.swift in Sources */,
+				955AA204B2EC57C75D8D1A59 /* SpinaTokens.generated.swift in Sources */,
+				0574C7AC129BB35E6187E9EB /* TonusApp.swift in Sources */,
+				E40F972B6008FFC9D4F7F1B3 /* TonusAudioEngine.swift in Sources */,
+				1BDE2223A9A73E9562E85073 /* TonusMenuBarView.swift in Sources */,
+				AB5251913A10CCCFEC4FA0A1 /* TonusModels.swift in Sources */,
+				CFF98CDC3396BB865DD77134 /* TonusRootView.swift in Sources */,
+				747FA4AD88037FA6A4B26D48 /* TonusStore.swift in Sources */,
+				D2FAD9553CB0880942FC004F /* TonusTokens.swift in Sources */,
+				54E5C5D37161BB6ECA188501 /* TunerGaugeView.swift in Sources */,
+				05B4B597B375720D218893C5 /* TunerView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B01C9D5674F8F4229E3B710E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D4744B68D62F86710E40BF0B /* AdaptiveGlass.swift in Sources */,
+				6BE4E992810D6E0892A8A9D9 /* AdaptiveLayout.swift in Sources */,
+				6A6A1EED9303161FEDF7E4F8 /* ChordDrillView.swift in Sources */,
+				1683E97C7454160984EA85CC /* ChordsView.swift in Sources */,
+				BDCB8249DA312796D76385C0 /* DebugHudView.swift in Sources */,
+				45F4DBA7E15C742634116638 /* DebugSessionRecorder.swift in Sources */,
+				14EC866206D192561A02A385 /* FretboardDiagramView.swift in Sources */,
+				68467D0541900D4B62BDA2CC /* HeadstockView.swift in Sources */,
+				A1D30620A3BD7259D8A2D812 /* KeyboardShortcutsView.swift in Sources */,
+				F45DC283AF9C802986AE0703 /* MetronomeView.swift in Sources */,
+				F8B295FFA5E254F47E91B113 /* PatternDrillView.swift in Sources */,
+				32127A109C405BEF7F017410 /* PracticeMixBar.swift in Sources */,
+				B16DA58E4F288A5DDF79475C /* RhythmsView.swift in Sources */,
+				5628B4EE92C314EFCF08EF17 /* RightHandTimelineView.swift in Sources */,
+				D999B70918A6974F3B0EF5EA /* SettingsView.swift in Sources */,
+				0D05DF9EAA6BC12127BF4FD1 /* SpinaAdaptive.generated.swift in Sources */,
+				57738715892555D06A7FC44F /* SpinaDefaults.generated.swift in Sources */,
+				AB2167BC77E70E3AD3372603 /* SpinaKernelBridge.generated.swift in Sources */,
+				BC181772AE70AB7917B14E07 /* SpinaTokens.generated.swift in Sources */,
+				C510EACEA8DB39C067A8BE07 /* TonusApp.swift in Sources */,
+				32DC379BDA49F7570E38F5D0 /* TonusAudioEngine.swift in Sources */,
+				5E34616A0F1DF76BD210FEB7 /* TonusMenuBarView.swift in Sources */,
+				1B0B7CDA2B4C37E190A90FCD /* TonusModels.swift in Sources */,
+				A1CD46628419028F2A661319 /* TonusRootView.swift in Sources */,
+				65C6DF744FF7ADE143169C14 /* TonusStore.swift in Sources */,
+				C77230FC5B2F775409549DFC /* TonusTokens.swift in Sources */,
+				44F6BCDDF5176231E0463EE2 /* TonusUpdater.swift in Sources */,
+				1D058E0130E6C31E2C4912E4 /* TunerGaugeView.swift in Sources */,
+				DF6AF3CBC3A53AC178CC9199 /* TunerView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		36E486A5F50F61D6B74E2932 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 8DA98CD8C4F94E5B7DEDEB86 /* Tonus */;
+			targetProxy = 4B1B967F6B16F7E13E7543E6 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		0F044E57304C056721589716 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = G5AR6VCNMA;
+				ENABLE_HARDENED_RUNTIME = NO;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		23A38F98DCC413AD1F077E4B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.lixiaolai.tonus.tests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Tonus.app/Contents/MacOS/Tonus";
+			};
+			name = Debug;
+		};
+		342725C4FA41F22E4C932E03 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = macOS/Tonus.entitlements;
+				CODE_SIGN_IDENTITY = "";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = macOS/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.lixiaolai.tonus;
+				PRODUCT_NAME = Tonus;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) APP_STORE";
+			};
+			name = Debug;
+		};
+		3CAA3789AC5AB616A497393A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = G5AR6VCNMA;
+				ENABLE_HARDENED_RUNTIME = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		442DC66DA10F9D6162F943CD /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = macOS/Tonus.entitlements;
+				CODE_SIGN_IDENTITY = "";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = macOS/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.lixiaolai.tonus;
+				PRODUCT_NAME = Tonus;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) APP_STORE";
+			};
+			name = Release;
+		};
+		4D8BEA531D61B21DAA17C0C7 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = "macOS/Tonus-Direct.entitlements";
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = NO;
+				INFOPLIST_FILE = "macOS/Info-Direct.plist";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.lixiaolai.tonus;
+				PRODUCT_NAME = Tonus;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		6CA0C15C8DCD79BA4C5A6A9D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = "macOS/Tonus-Direct.entitlements";
+				CODE_SIGN_IDENTITY = "Developer ID Application: XIAOLAI LI (G5AR6VCNMA)";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = "macOS/Info-Direct.plist";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.lixiaolai.tonus;
+				PRODUCT_NAME = Tonus;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		7FB842503A3E7C1B98D2DB62 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.lixiaolai.tonus.tests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Tonus.app/Contents/MacOS/Tonus";
+			};
+			name = Release;
+		};
+		AC29DA254E847D211F565FFE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = iOS/Tonus.entitlements;
+				CODE_SIGN_IDENTITY = "";
+				CODE_SIGN_STYLE = Automatic;
+				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
+				INFOPLIST_FILE = iOS/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.lixiaolai.tonus.ios;
+				PRODUCT_NAME = Tonus;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) APP_STORE";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		DC378B92D607008E08E6CA51 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = iOS/Tonus.entitlements;
+				CODE_SIGN_IDENTITY = "";
+				CODE_SIGN_STYLE = Automatic;
+				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
+				INFOPLIST_FILE = iOS/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.lixiaolai.tonus.ios;
+				PRODUCT_NAME = Tonus;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) APP_STORE";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		0F11BABB22F85FAC0BB9E647 /* Build configuration list for PBXNativeTarget "TonusIOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DC378B92D607008E08E6CA51 /* Debug */,
+				AC29DA254E847D211F565FFE /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		1285DA40F8F9823736F886A2 /* Build configuration list for PBXProject "Tonus" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				3CAA3789AC5AB616A497393A /* Debug */,
+				0F044E57304C056721589716 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		1A2A626F08547C6628CC1B39 /* Build configuration list for PBXNativeTarget "Tonus" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4D8BEA531D61B21DAA17C0C7 /* Debug */,
+				6CA0C15C8DCD79BA4C5A6A9D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		345D10960DEBF35C8DA18F41 /* Build configuration list for PBXNativeTarget "TonusAppStore" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				342725C4FA41F22E4C932E03 /* Debug */,
+				442DC66DA10F9D6162F943CD /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		D3D9CB66E7D0ED3F1B8C1B48 /* Build configuration list for PBXNativeTarget "TonusTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				23A38F98DCC413AD1F077E4B /* Debug */,
+				7FB842503A3E7C1B98D2DB62 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		A6C09A38D247AC8B4B21F6C9 /* XCLocalSwiftPackageReference "../bindings/swift/TonusCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../bindings/swift/TonusCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		A11B43B8BC366CA798FB6CCA /* XCRemoteSwiftPackageReference "Sparkle" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sparkle-project/Sparkle";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.6.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		054C0150471F31B9DBF769C7 /* TonusCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = TonusCore;
+		};
+		3CCFABC200391C824E8A54A6 /* TonusCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = TonusCore;
+		};
+		48380776244972BD4C95DD5A /* TonusCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = TonusCore;
+		};
+		B4A50224495BC886FAB7D431 /* Sparkle */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A11B43B8BC366CA798FB6CCA /* XCRemoteSwiftPackageReference "Sparkle" */;
+			productName = Sparkle;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = A1512BFC5D6DFBEA3DF8FC6D /* Project object */;
+}

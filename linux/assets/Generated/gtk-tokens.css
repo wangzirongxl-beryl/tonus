@@ -1,0 +1,68 @@
+@define-color tonus_emerald_bg #0e1714;
+@define-color tonus_emerald_surface #15211d;
+@define-color tonus_emerald_card #182722;
+@define-color tonus_emerald_border #2c4038;
+@define-color tonus_emerald_fg #e7f0ec;
+@define-color tonus_emerald_muted #9eb3aa;
+@define-color tonus_emerald_accent #1fc78f;
+@define-color tonus_emerald_on_accent #042117;
+
+@define-color tonus_amber_bg #19120d;
+@define-color tonus_amber_surface #231912;
+@define-color tonus_amber_card #2b1f16;
+@define-color tonus_amber_border #4a3728;
+@define-color tonus_amber_fg #f4ece3;
+@define-color tonus_amber_muted #c2b2a2;
+@define-color tonus_amber_accent #e09938;
+@define-color tonus_amber_on_accent #2b1700;
+
+@define-color tonus_paper_bg #f5f3ee;
+@define-color tonus_paper_surface #eae6de;
+@define-color tonus_paper_card #faf8f4;
+@define-color tonus_paper_border #d5cfc3;
+@define-color tonus_paper_fg #1a1c1b;
+@define-color tonus_paper_muted #535049;
+@define-color tonus_paper_accent #057a55;
+@define-color tonus_paper_on_accent #ffffff;
+
+@define-color tonus_cobalt_bg #0c1422;
+@define-color tonus_cobalt_surface #131e30;
+@define-color tonus_cobalt_card #19263c;
+@define-color tonus_cobalt_border #2c4161;
+@define-color tonus_cobalt_fg #e6eef8;
+@define-color tonus_cobalt_muted #a7b8ce;
+@define-color tonus_cobalt_accent #38adf5;
+@define-color tonus_cobalt_on_accent #002036;
+
+@define-color tonus_studio_acoustic #1c1816;
+@define-color tonus_studio_classical #14191b;
+@define-color tonus_studio_minimal #131619;
+@define-color tonus_studio_electric #1a1b1c;
+@define-color tonus_studio_bass #1a1b1c;
+@define-color tonus_studio_ukulele #121518;
+
+/* Tokenized GTK4 spacing, radius & control geometry classes (expanded at runtime for GTK 4.14) */
+:root {
+  --tonus-ctrl-stepper: 44px;
+  --tonus-ctrl-beat: 48px;
+  --tonus-ctrl-slider: 160px;
+  --tonus-ctrl-photo-w: 152px;
+  --tonus-ctrl-photo-h: 204px;
+  --tonus-font-metro-bpm: 48px;
+}
+
+.navigation-sidebar row { border-radius: var(--tonus-radius-xs); margin: var(--tonus-space-xxs) var(--tonus-space-xs); }
+.card { border-radius: var(--tonus-radius-md); }
+.boxed-list { border-radius: var(--tonus-radius-md); }
+.tonus-pad-nav { margin: var(--tonus-space-xs); }
+.tonus-pad-page { margin: var(--tonus-space-xl); }
+window.spina-size-compact .tonus-pad-page, window.spina-size-cover .tonus-pad-page { margin: var(--tonus-space-md); }
+.tonus-pad-foot { margin-top: var(--tonus-space-xs); margin-bottom: var(--tonus-space-xs); }
+.tonus-step-slot { padding: var(--tonus-space-xs) var(--tonus-space-xxs); }
+.tonus-bpm-stepper { min-width: var(--tonus-ctrl-stepper); min-height: var(--tonus-ctrl-stepper); }
+.tonus-beat-btn { min-width: var(--tonus-ctrl-beat); min-height: var(--tonus-ctrl-beat); }
+.tonus-slider-min { min-width: var(--tonus-ctrl-slider); }
+.tonus-photo-min { min-width: var(--tonus-ctrl-photo-w); min-height: var(--tonus-ctrl-photo-h); }
+.tonus-accent-pill { border-radius: var(--tonus-radius-sm); }
+.tonus-metro-bpm { font-size: var(--tonus-font-metro-bpm); font-weight: 700; }
+.tonus-hs-photo-frame { border-radius: var(--tonus-radius-md); }

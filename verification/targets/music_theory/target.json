@@ -1,0 +1,98 @@
+{
+  "target": "music_theory",
+  "crate": "tonus_music_theory",
+  "rattle": "3237c1496bb7566637d2bacf51c67d8c984d4e56",
+  "total_functions": 10,
+  "ensures_clauses": 38,
+  "zero_proof_escapes": true,
+  "oracle_passed": true,
+  "oracle_scenarios_total": 39,
+  "oracle_scenarios_passed": 39,
+  "binary_sha256": "194d4004ce0260831bb6c0490e7a6ccaf8589c1d4aa394c503b0c398a6844506",
+  "vectors_sha256": "a42fe66ec75c784d3a83a241b4e0af3aedba0b4da3de6f879bf26225b2453061",
+  "vector_count": 162,
+  "inputs": {
+    "BUILD.bazel": "32b0c472475b5b293254931d662e6f7c05ee950175fe770c5a090554d436ca6f",
+    "src/main.rt": "7024eb85f796e330eb3a59c9d7e03b6bc367c3af36f22e7e0255818da1c4a9f2",
+    "proofs/Lib.antt": "b510b8cf4edabe0bf22d3006b57470800382f56961590e5572493810c38efc7d"
+  },
+  "negative_controls": [
+    {
+      "id": "nc01_inv_temperament_monotonicity",
+      "invariant": "INV_TEMPERAMENT_MONOTONICITY",
+      "fn": "clamp_a4_mhz",
+      "title": "A4 Calibration Below 415 Hz Unclamped",
+      "setup": "User supplies A4 = 400000 mHz.",
+      "interleaving": "Returns raw a4_mhz instead of clamping to 415000.",
+      "bug_without_proof": "Allows invalid concert pitch calibration outside [415, 466] Hz.",
+      "caught_by_antt": true,
+      "diagnostic": "error: `clamp_a4_mhz` has goals that its tactic doesn't prove"
+    },
+    {
+      "id": "nc02_inv_enharmonic_consistency",
+      "invariant": "INV_ENHARMONIC_CONSISTENCY",
+      "fn": "use_flats_for_spelling",
+      "title": "Eb Standard Emits Sharp Names (C# Instead of Db)",
+      "setup": "AUTO accidental mode with Eb Standard (tuning_is_flat=1, key_sig_neg=0).",
+      "interleaving": "Drops tuning_is_flat == 1 check.",
+      "bug_without_proof": "Flat tunings display incorrect sharps (D#/G#/C#).",
+      "caught_by_antt": true,
+      "diagnostic": "error: `use_flats_for_spelling` has goals that its tactic doesn't prove"
+    },
+    {
+      "id": "nc03_inv_chord_capo_window",
+      "invariant": "INV_CHORD_VOICING_SOUNDNESS",
+      "fn": "voicing_fret_in_window",
+      "title": "Chord Voicing Places Finger Behind Capo",
+      "setup": "Capo at fret 3, candidate voicing uses fret 2 (not muted).",
+      "interleaving": "Returns true for fret < capo_fret.",
+      "bug_without_proof": "Produces physically unplayable chords behind the capo.",
+      "caught_by_antt": true,
+      "diagnostic": "error: `voicing_fret_in_window` has goals that its tactic doesn't prove"
+    },
+    {
+      "id": "nc04_inv_chord_stretch",
+      "invariant": "INV_CHORD_VOICING_SOUNDNESS",
+      "fn": "voicing_stretch_ok",
+      "title": "Chord Solver Allows Impossible Finger Span",
+      "setup": "Frets 1..6 with max_stretch=4.",
+      "interleaving": "Skips span <= max_stretch check.",
+      "bug_without_proof": "Suggests physically unplayable chord diagrams.",
+      "caught_by_antt": true,
+      "diagnostic": "error: `voicing_stretch_ok` has goals that its tactic doesn't prove"
+    },
+    {
+      "id": "nc05_inv_barre_soundness",
+      "invariant": "INV_CHORD_VOICING_SOUNDNESS",
+      "fn": "barre_string_ok",
+      "title": "Barre Spans Over Lower-Fretted String",
+      "setup": "Barre on fret 2 crosses a string fretted at fret 1.",
+      "interleaving": "Drops barre_fret <= string_fret guard.",
+      "bug_without_proof": "Draws impossible barre lines crossing lower fretted notes.",
+      "caught_by_antt": true,
+      "diagnostic": "error: `barre_string_ok` has goals that its tactic doesn't prove"
+    },
+    {
+      "id": "nc06_inv_store_migration_fail_closed",
+      "invariant": "INV_STORE_MIGRATION_LOSSLESS_AND_SAFE",
+      "fn": "store_migrate_status",
+      "title": "Future schema_version=2 Silently Accepted/Downgraded",
+      "setup": "Valid JSON with schema_version=2 loaded by v1 app.",
+      "interleaving": "Returns OK_ALREADY_V1_IDEMPOTENT(1) instead of ERR_SCHEMA_UNSUPPORTED(3).",
+      "bug_without_proof": "Silently corrupts or wipes user data created by newer app versions.",
+      "caught_by_antt": true,
+      "diagnostic": "error: `store_migrate_status` has goals that its tactic doesn't prove"
+    },
+    {
+      "id": "nc07_inv_store_bpm_clamp",
+      "invariant": "INV_STORE_MIGRATION_LOSSLESS_AND_SAFE",
+      "fn": "clamp_bpm_milli",
+      "title": "Out-of-Range BPM Passes Migration Unclamped",
+      "setup": "Legacy v0 JSON contains BPM 400000 mBPM.",
+      "interleaving": "Drops upper clamp at 300000.",
+      "bug_without_proof": "Migrated state violates schema_v1.json maximum BPM bound.",
+      "caught_by_antt": true,
+      "diagnostic": "error: `clamp_bpm_milli` has goals that its tactic doesn't prove"
+    }
+  ]
+}

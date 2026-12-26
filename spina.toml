@@ -1,0 +1,43 @@
+schema_version = 1
+spina_version = "0.3.0"
+app_name = "tonus"
+archetype = "inproc"
+platforms = ["macos", "ios", "android", "windows", "linux", "web"]
+
+[core]
+bridge = "cabi-bytes"
+audio_rt = true
+timeline_diff = "none"
+
+[contracts]
+tokens = "dtcg"
+i18n = "json"
+schema = "json-lossless"
+
+[guards]
+ratchet_file = "spina.ratchet.json"
+leak_patterns_ref = "$LEGION13_ROOT/scripts/secret_patterns.json"
+
+[adaptive]
+enabled = true
+contract = "contracts/adaptive.json"
+compact_height_max = 480
+
+[viewports]
+macos = ["window_compact", "window_standard", "window_wide"]
+ios = ["phone", "fold_cover", "fold_inner", "fold_duo", "tablet"]
+android = ["phone", "fold_cover", "fold_inner", "fold_tabletop", "tablet"]
+windows = ["window_compact", "window_standard", "window_wide"]
+linux = ["window_compact", "window_standard", "window_wide"]
+web = ["mobile", "tablet", "desktop"]
+
+[paths]
+apple = "apple"
+android = "android"
+harmony = "harmony"
+windows = "windows"
+linux = "linux"
+web = "web"
+core = "core"
+core_rt = "core-rt"
+daemon = "daemon"

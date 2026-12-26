@@ -1,0 +1,82 @@
+{
+  "fill": {
+    "linear-gradient": [
+      "srgb:0.10196,0.14118,0.17255,1.00000",
+      "srgb:0.04706,0.07059,0.09412,1.00000"
+    ]
+  },
+  "fill-specializations": [
+    {
+      "appearance": "dark",
+      "value": {
+        "linear-gradient": [
+          "srgb:0.13000,0.14000,0.18000,1.00000",
+          "srgb:0.06000,0.07000,0.10000,1.00000"
+        ]
+      }
+    }
+  ],
+  "groups": [
+    {
+      "layers": [
+        {
+          "glass": true,
+          "image-name": "tonus_pick_fg.png",
+          "name": "Tonus Pick",
+          "position": {
+            "scale": 0.727562917461832,
+            "translation-in-points": [
+              0,
+              0
+            ]
+          }
+        }
+      ],
+      "name": "Tonus Pick",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5872771052003817
+      },
+      "specular": true,
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      }
+    },
+    {
+      "hidden-specializations": [
+        {
+          "appearance": "dark",
+          "value": true
+        },
+        {
+          "appearance": "tinted",
+          "value": true
+        }
+      ],
+      "layers": [
+        {
+          "glass": false,
+          "image-name": "bg_solid.png",
+          "name": "Solid Background"
+        }
+      ],
+      "name": "Background",
+      "shadow": {
+        "kind": "none",
+        "opacity": 0
+      },
+      "specular": false,
+      "translucency": {
+        "enabled": false,
+        "value": 0
+      }
+    }
+  ],
+  "supported-platforms": {
+    "circles": [
+      "watchOS"
+    ],
+    "squares": "shared"
+  }
+}

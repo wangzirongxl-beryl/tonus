@@ -1,0 +1,67 @@
+name: Prune Old Releases
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  prune:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Keep the 2 newest published releases plus any Homebrew-pinned release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          pinned_tag=""
+          tap_status=0
+          tap_err="$(mktemp)"
+          tap_b64="$(gh api "repos/xiaolai/homebrew-tap/contents/Casks/tonus.rb" --jq '.content' 2>"$tap_err")" || tap_status=$?
+          if [ "$tap_status" -eq 0 ]; then
+            if [ -z "$tap_b64" ]; then
+              echo "FAIL: Casks/tonus.rb returned HTTP 200 with empty content." >&2
+              rm -f "$tap_err"
+              exit 1
+            fi
+            cask_body="$(printf '%s' "$tap_b64" | tr -d '\n' | base64 -d)"
+            pinned_ver="$(printf '%s\n' "$cask_body" | python3 -c 'import re, sys; pat = re.compile(r"^\s*version\s+[\"'\'']([0-9A-Za-z._-]+)[\"'\'']\s*(?:#.*)?$"); ms = [m.group(1) for line in sys.stdin if (m := pat.match(line))]; print(ms[0] if len(ms) == 1 else "")')"
+            if [ -z "$pinned_ver" ]; then
+              echo "FAIL: Could not parse pinned version from Casks/tonus.rb; refusing to prune." >&2
+              rm -f "$tap_err"
+              exit 1
+            fi
+            pinned_tag="v${pinned_ver#v}"
+            echo "Protecting Homebrew-pinned release tag: $pinned_tag"
+          elif grep -q "HTTP 404" "$tap_err"; then
+            echo "Casks/tonus.rb not yet published in xiaolai/homebrew-tap; keeping 2 newest releases."
+          else
+            echo "FAIL: Could not verify Homebrew pin status:" >&2
+            cat "$tap_err" >&2
+            rm -f "$tap_err"
+            exit 1
+          fi
+          rm -f "$tap_err"
+
+          all_json="$(gh api --paginate --slurp "repos/$REPO/releases?per_page=100")"
+          tags="$(printf '%s' "$all_json" | jq -r --arg pin "$pinned_tag" '
+            [ .[][] | select(.draft | not) ]
+            | sort_by(.published_at)
+            | reverse
+            | .[2:]
+            | map(select($pin == "" or .tag_name != $pin))
+            | .[].tag_name
+          ')"
+          if [ -z "$tags" ]; then
+            echo "Nothing to prune."
+            exit 0
+          fi
+          while IFS= read -r tag; do
+            [ -z "$tag" ] && continue
+            echo "Pruning older release $tag (preserving git tag)..."
+            gh release delete "$tag" -R "$REPO" --yes
+          done <<< "$tags"

@@ -1,0 +1,294 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tonus.local/contracts/schema_v1.json",
+  "title": "Tonus Persistent User State & Practice Log (v1)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "language",
+    "theme",
+    "headstock_style",
+    "string_material",
+    "preset_id",
+    "tuner",
+    "metronome",
+    "tuned_strings",
+    "custom_tunings",
+    "practice_log"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "description": "Strict persistence version. Loaders MUST fail closed with ERR_SCHEMA_UNSUPPORTED when > 1."
+    },
+    "language": {
+      "type": "string",
+      "enum": ["en", "zh", "zh-Hant", "ja", "ko", "es", "fr", "de", "it", "pt-BR", "ru", "uk", "pl", "nl", "sv", "tr", "ar", "he", "hi", "id", "th", "vi"],
+      "default": "en",
+      "x-spina-owner": "shell"
+    },
+    "theme": {
+      "type": "string",
+      "enum": ["emerald", "amber", "paper", "cobalt", "auto"],
+      "default": "emerald",
+      "x-spina-owner": "shell"
+    },
+    "headstock_style": {
+      "type": "string",
+      "enum": ["acoustic", "electric", "classical", "minimal"],
+      "default": "acoustic",
+      "x-spina-owner": "shell"
+    },
+    "string_material": {
+      "type": "string",
+      "enum": ["steel", "nylon"],
+      "default": "steel",
+      "x-spina-owner": "core"
+    },
+    "left_handed": {
+      "type": "boolean",
+      "default": false,
+      "x-spina-owner": "shell"
+    },
+    "preset_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "default": "guitar-standard",
+      "x-spina-owner": "core"
+    },
+    "input_device_label": {
+      "type": ["string", "null"],
+      "maxLength": 160
+    },
+    "tuner": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "a4_hz",
+        "temperament",
+        "accidental_pref",
+        "tolerance_cents",
+        "noise_gate_rms",
+        "sound_enabled",
+        "chime_blank_ms",
+        "haptics_enabled",
+        "auto_mode"
+      ],
+      "properties": {
+        "a4_hz": {
+          "type": "number",
+          "minimum": 415,
+          "maximum": 466,
+          "default": 440,
+          "x-spina-owner": "core"
+        },
+        "temperament": {
+          "type": "string",
+          "enum": ["equal", "just", "pythagorean", "meantone", "sweetened"],
+          "default": "equal",
+          "x-spina-owner": "core"
+        },
+        "accidental_pref": {
+          "type": "string",
+          "enum": ["auto", "sharps", "flats"],
+          "default": "auto",
+          "x-spina-owner": "core"
+        },
+        "tolerance_cents": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 15.0,
+          "default": 4.0,
+          "x-spina-owner": "core"
+        },
+        "noise_gate_rms": {
+          "type": "number",
+          "minimum": 0.0001,
+          "maximum": 0.05,
+          "default": 0.0040,
+          "x-spina-owner": "core"
+        },
+        "sound_enabled": { "type": "boolean", "default": true, "x-spina-owner": "core" },
+        "chime_blank_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3000,
+          "default": 900,
+          "x-spina-owner": "core"
+        },
+        "haptics_enabled": { "type": "boolean", "default": true, "x-spina-owner": "shell" },
+        "auto_mode": { "type": "boolean", "default": true, "x-spina-owner": "core" },
+        "capo_fret": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 12,
+          "default": 0,
+          "x-spina-owner": "core"
+        },
+        "guitar_volume": { "type": "number", "minimum": 0.0, "maximum": 1.5 }
+      }
+    },
+    "metronome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bpm",
+        "time_sig_num",
+        "time_sig_den",
+        "compound_6_8",
+        "bpm_reference",
+        "subdivision",
+        "swing_bps",
+        "voice",
+        "accents",
+        "trainer_enabled",
+        "trainer_target_bpm",
+        "trainer_step_bpm",
+        "trainer_bars_per_step"
+      ],
+      "properties": {
+        "bpm": { "type": "number", "minimum": 20, "maximum": 300, "default": 100.0, "x-spina-owner": "core" },
+        "time_sig_num": { "type": "integer", "minimum": 1, "maximum": 16 },
+        "time_sig_den": { "type": "integer", "enum": [2, 4, 8, 16] },
+        "compound_6_8": { "type": "boolean" },
+        "bpm_reference": {
+          "type": "string",
+          "enum": ["quarter", "dotted_quarter", "eighth"]
+        },
+        "subdivision": { "type": "integer", "minimum": 1, "maximum": 4 },
+        "swing_bps": { "type": "integer", "minimum": 5000, "maximum": 7500 },
+        "voice": { "type": "string", "enum": ["wood", "digital", "rim"] },
+        "accents": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "items": { "type": "integer", "minimum": 0, "maximum": 3 }
+        },
+        "trainer_enabled": { "type": "boolean" },
+        "trainer_target_bpm": { "type": "number", "minimum": 20, "maximum": 300 },
+        "trainer_step_bpm": { "type": "number", "minimum": 0.5, "maximum": 20 },
+        "trainer_bars_per_step": { "type": "integer", "minimum": 1, "maximum": 64 },
+        "rhythm_preset_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "beat_weights": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "items": { "type": "integer", "minimum": 1, "maximum": 8 }
+        },
+        "beat_subdivisions": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "items": { "type": "integer", "minimum": 1, "maximum": 6 }
+        },
+        "beat_sub_masks": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "items": { "type": "integer", "minimum": 0, "maximum": 63 }
+        },
+        "sub_accent_level": { "type": "integer", "minimum": 0, "maximum": 1 },
+        "poly_enabled": { "type": "boolean" },
+        "poly_pulses": { "type": "integer", "minimum": 1, "maximum": 12 },
+        "poly_span_beats": { "type": "integer", "minimum": 0, "maximum": 16 },
+        "poly_voice": { "type": "integer", "minimum": 0, "maximum": 3 },
+        "gap_play_bars": { "type": "integer", "minimum": 0, "maximum": 16 },
+        "gap_mute_bars": { "type": "integer", "minimum": 0, "maximum": 8 },
+        "metro_volume": { "type": "number", "minimum": 0.0, "maximum": 1.5 },
+        "guitar_volume": { "type": "number", "minimum": 0.0, "maximum": 1.5 }
+      }
+    },
+    "tuned_strings": {
+      "type": "object",
+      "additionalProperties": { "type": "boolean" }
+    },
+    "starred_chords": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 3, "maxLength": 16 }
+    },
+    "custom_tunings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "instrument", "strings"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "instrument": { "type": "string", "enum": ["guitar", "bass", "ukulele", "chromatic"] },
+          "headstock_type": {
+            "type": "string",
+            "enum": ["3x3", "4inline", "5inline", "6inline", "2x2", "none"]
+          },
+          "strings": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 12,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "label", "octave", "midi", "side", "position", "gauge", "string_number"],
+              "properties": {
+                "id": { "type": "string" },
+                "label": { "type": "string" },
+                "octave": { "type": "integer", "minimum": 0, "maximum": 8 },
+                "midi": { "type": "integer", "minimum": 12, "maximum": 108 },
+                "side": { "type": "string", "enum": ["left", "right"] },
+                "position": { "type": "integer", "minimum": 0, "maximum": 11 },
+                "gauge": { "type": "integer", "minimum": 1, "maximum": 8 },
+                "string_number": { "type": "integer", "minimum": 1, "maximum": 12 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "practice_log": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ts_unix_s", "mode", "duration_s"],
+        "properties": {
+          "ts_unix_s": { "type": "integer", "minimum": 0 },
+          "mode": { "type": "string", "enum": ["tuner", "metronome", "chords", "rhythms"] },
+          "duration_s": { "type": "integer", "minimum": 0 },
+          "bpm": { "type": "number", "minimum": 20, "maximum": 300 },
+          "preset_id": { "type": "string" }
+        }
+      }
+    },
+    "trainer_progress": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "preset_progress": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "completed_steps": { "type": "array", "items": { "type": "string" } },
+              "best_bpm": { "type": "number" },
+              "last_practiced_unix_s": { "type": "integer" },
+              "mastery_pct": { "type": "integer", "minimum": 0, "maximum": 100 }
+            }
+          }
+        },
+        "pattern_best_bpm": {
+          "type": "object",
+          "additionalProperties": { "type": "number" }
+        },
+        "chord_pair_best_bpm": {
+          "type": "object",
+          "additionalProperties": { "type": "number" }
+        },
+        "streak_days": { "type": "integer", "minimum": 0 },
+        "last_session_day": { "type": "string", "maxLength": 10 },
+        "total_practice_s": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "app": "tonus",
+  "deepLinkScheme": "tonus",
+  "version": "1.0",
+  "themes": ["emerald", "amber", "paper", "cobalt"],
+  "locales": ["en", "zh", "zh-Hant", "ja", "ko", "es", "fr", "de", "it", "pt-BR", "ru", "uk", "pl", "nl", "sv", "tr", "ar", "he", "hi", "id", "th", "vi"],
+  "routes": [
+    {
+      "id": "tuner",
+      "title": "Tuner",
+      "group": "Primary",
+      "deepLink": "tonus://tuner",
+      "description": "Real-time strobe/needle pitch gauge and procedural headstock.",
+      "platforms": ["macos", "ios", "android", "linux", "windows", "web"],
+      "fixtures": ["resting", "active_pitch_lock", "manual_peg_lock", "bass_b0_lock"]
+    },
+    {
+      "id": "metronome",
+      "title": "Metronome",
+      "group": "Primary",
+      "deepLink": "tonus://metronome",
+      "description": "Zero-drift rational beat accumulator with compound 6/8, swing, and BPM trainer.",
+      "platforms": ["macos", "ios", "android", "linux", "windows", "web"],
+      "fixtures": ["resting", "metronome_mid_beat_trainer_on", "compound_6_8"]
+    },
+    {
+      "id": "chords",
+      "title": "Chords",
+      "group": "Primary",
+      "deepLink": "tonus://chords",
+      "description": "Dynamic chord voicing library with capo, baseFret, barre, and left/right hand support.",
+      "platforms": ["macos", "ios", "android", "linux", "windows", "web"],
+      "fixtures": ["populated", "chord_capo_base_fret", "left_handed"]
+    },
+    {
+      "id": "rhythms",
+      "title": "Rhythms",
+      "group": "Primary",
+      "deepLink": "tonus://rhythms",
+      "description": "Strumming, fingerpicking, and groove pattern playback engine.",
+      "platforms": ["macos", "ios", "android", "linux", "windows", "web"],
+      "fixtures": ["populated", "rhythm_playback", "swing_groove"]
+    },
+    {
+      "id": "settings",
+      "title": "Settings",
+      "group": "System",
+      "deepLink": "tonus://settings",
+      "description": "Language, theme, headstock style, string material, A4, temperament, chime, haptics, and audio routing.",
+      "platforms": ["macos", "ios", "android", "linux", "windows", "web"],
+      "fixtures": ["default", "settings_toggles_on"]
+    }
+  ],
+  "flows": [
+    {
+      "id": "tuner-to-settings",
+      "title": "Open Settings from Tuner",
+      "steps": [
+        {
+          "fromRoute": "tuner",
+          "toRoute": "settings",
+          "action": {"kind": "tap", "target": "nav-settings"},
+          "assertions": ["route == settings"]
+        }
+      ]
+    },
+    {
+      "id": "tuner-to-metronome",
+      "title": "Switch to Metronome",
+      "steps": [
+        {
+          "fromRoute": "tuner",
+          "toRoute": "metronome",
+          "action": {"kind": "tap", "target": "nav-metronome"},
+          "assertions": ["route == metronome"]
+        }
+      ]
+    },
+    {
+      "id": "foldable-posture-check",
+      "title": "Verify Foldable Two-Pane Layout",
+      "steps": [
+        {
+          "fromRoute": "tuner",
+          "toRoute": "tuner",
+          "action": {"kind": "posture", "posture": "unfolded"},
+          "assertions": ["layout == two-pane"]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1617 @@
+import AVFoundation
+import Foundation
+import Synchronization
+import TonusCore
+
+#if os(macOS)
+import AppKit
+import CoreAudio
+#else
+import CoreHaptics
+import UIKit
+#endif
+
+/// Pure C-layout state block heap-allocated once per running session so CoreAudio
+/// render callbacks and mic-tap closures never capture `self` or any Swift class
+/// reference (zero retain cycle, zero ARC retain/release in RT callback, stable lock address).
+private struct TonusRTState {
+    let handlePtr: OpaquePointer
+    let debugPtr: UnsafeMutablePointer<DebugCaptureRTState>
+    let sampleRate: UInt32
+    let tapSampleRate: Double
+    let channels: UInt32
+    let a4MilliHz: UnsafeMutablePointer<Atomic<UInt32>>
+    let manualStringIdx: UnsafeMutablePointer<Atomic<Int32>>
+    let ringBuf: UnsafeMutablePointer<Float>
+    let ringCap: Int
+    let micScratch: UnsafeMutablePointer<Float>
+    let synthStereoScratch: UnsafeMutablePointer<Float>
+    let micCap: Int
+    let writeIdx: UnsafeMutablePointer<Atomic<Int>>
+    let readIdx: UnsafeMutablePointer<Atomic<Int>>
+    let droppedFrames: UnsafeMutablePointer<Atomic<UInt64>>
+    let prefilled: UnsafeMutablePointer<Atomic<Bool>>
+    let latestFrameLock: UnsafeMutablePointer<os_unfair_lock_s>
+    let latestFramePtr: UnsafeMutablePointer<TonusFrameSnapshot>
+    let latestDebugPtr: UnsafeMutablePointer<TonusDebugSnapshot>
+    let latestTrainerPtr: UnsafeMutablePointer<TonusTrainerFrameSnapshot>
+    let latestStreamPtr: UnsafeMutablePointer<TonusAudioStreamInfo>
+    let trainerHistoryCap: Int
+    let trainerHistoryFrames: UnsafeMutablePointer<UInt64>
+    let trainerHistorySnaps: UnsafeMutablePointer<TonusTrainerFrameSnapshot>
+    let trainerHistoryWriteIdx: UnsafeMutablePointer<Int>
+    let trainerHistoryCount: UnsafeMutablePointer<Int>
+    let rtRenderedFrames: UnsafeMutablePointer<Atomic<UInt64>>
+    let outputLatencyFrames: UnsafeMutablePointer<Atomic<UInt64>>
+
+    static func allocate(
+        handlePtr: OpaquePointer,
+        debugPtr: UnsafeMutablePointer<DebugCaptureRTState>,
+        sampleRate: UInt32,
+        tapSampleRate: Double,
+        channels: UInt32,
+        a4MilliHz: UInt32,
+        manualStringIdx: Int32,
+        outputLatencyFrames initialLatencyFrames: UInt64 = 0,
+        ringCap: Int = 32_768,
+        micCap: Int = 4096,
+        historyCap: Int = TonusMetrics.trainerHistoryCap
+    ) -> UnsafeMutablePointer<TonusRTState> {
+        let ring = UnsafeMutablePointer<Float>.allocate(capacity: ringCap)
+        ring.initialize(repeating: 0, count: ringCap)
+        let scratch = UnsafeMutablePointer<Float>.allocate(capacity: micCap)
+        scratch.initialize(repeating: 0, count: micCap)
+        let stereoScratch = UnsafeMutablePointer<Float>.allocate(capacity: micCap * 2)
+        stereoScratch.initialize(repeating: 0, count: micCap * 2)
+        let a4 = UnsafeMutablePointer<Atomic<UInt32>>.allocate(capacity: 1)
+        a4.initialize(to: Atomic<UInt32>(a4MilliHz))
+        let ms = UnsafeMutablePointer<Atomic<Int32>>.allocate(capacity: 1)
+        ms.initialize(to: Atomic<Int32>(manualStringIdx))
+        let w = UnsafeMutablePointer<Atomic<Int>>.allocate(capacity: 1)
+        w.initialize(to: Atomic<Int>(0))
+        let r = UnsafeMutablePointer<Atomic<Int>>.allocate(capacity: 1)
+        r.initialize(to: Atomic<Int>(0))
+        let d = UnsafeMutablePointer<Atomic<UInt64>>.allocate(capacity: 1)
+        d.initialize(to: Atomic<UInt64>(0))
+        let pf = UnsafeMutablePointer<Atomic<Bool>>.allocate(capacity: 1)
+        pf.initialize(to: Atomic<Bool>(false))
+        let fl = UnsafeMutablePointer<os_unfair_lock_s>.allocate(capacity: 1)
+        fl.initialize(to: os_unfair_lock_s())
+        let fp = UnsafeMutablePointer<TonusFrameSnapshot>.allocate(capacity: 1)
+        fp.initialize(to: .empty)
+        let dp = UnsafeMutablePointer<TonusDebugSnapshot>.allocate(capacity: 1)
+        dp.initialize(to: .empty)
+        let tp = UnsafeMutablePointer<TonusTrainerFrameSnapshot>.allocate(capacity: 1)
+        tp.initialize(to: .empty)
+        let sp = UnsafeMutablePointer<TonusAudioStreamInfo>.allocate(capacity: 1)
+        sp.initialize(to: TonusAudioStreamInfo(
+            sampleRate: sampleRate,
+            tapSampleRate: tapSampleRate,
+            channels: channels,
+            lastBufferFrames: 0,
+            lastPeakDb: -80,
+            droppedInputFrames: 0
+        ))
+        let thf = UnsafeMutablePointer<UInt64>.allocate(capacity: historyCap)
+        thf.initialize(repeating: 0, count: historyCap)
+        let ths = UnsafeMutablePointer<TonusTrainerFrameSnapshot>.allocate(capacity: historyCap)
+        ths.initialize(repeating: .empty, count: historyCap)
+        let thw = UnsafeMutablePointer<Int>.allocate(capacity: 1)
+        thw.initialize(to: 0)
+        let thc = UnsafeMutablePointer<Int>.allocate(capacity: 1)
+        thc.initialize(to: 0)
+        let rfc = UnsafeMutablePointer<Atomic<UInt64>>.allocate(capacity: 1)
+        rfc.initialize(to: Atomic<UInt64>(0))
+        let olf = UnsafeMutablePointer<Atomic<UInt64>>.allocate(capacity: 1)
+        olf.initialize(to: Atomic<UInt64>(initialLatencyFrames))
+
+        let ptr = UnsafeMutablePointer<TonusRTState>.allocate(capacity: 1)
+        ptr.initialize(to: TonusRTState(
+            handlePtr: handlePtr,
+            debugPtr: debugPtr,
+            sampleRate: sampleRate,
+            tapSampleRate: tapSampleRate,
+            channels: channels,
+            a4MilliHz: a4,
+            manualStringIdx: ms,
+            ringBuf: ring,
+            ringCap: ringCap,
+            micScratch: scratch,
+            synthStereoScratch: stereoScratch,
+            micCap: micCap,
+            writeIdx: w,
+            readIdx: r,
+            droppedFrames: d,
+            prefilled: pf,
+            latestFrameLock: fl,
+            latestFramePtr: fp,
+            latestDebugPtr: dp,
+            latestTrainerPtr: tp,
+            latestStreamPtr: sp,
+            trainerHistoryCap: historyCap,
+            trainerHistoryFrames: thf,
+            trainerHistorySnaps: ths,
+            trainerHistoryWriteIdx: thw,
+            trainerHistoryCount: thc,
+            rtRenderedFrames: rfc,
+            outputLatencyFrames: olf
+        ))
+        return ptr
+    }
+
+    static func deallocate(_ ptr: UnsafeMutablePointer<TonusRTState>) {
+        let s = ptr.pointee
+        s.a4MilliHz.deinitialize(count: 1)
+        s.a4MilliHz.deallocate()
+        s.manualStringIdx.deinitialize(count: 1)
+        s.manualStringIdx.deallocate()
+        s.ringBuf.deallocate()
+        s.micScratch.deallocate()
+        s.synthStereoScratch.deallocate()
+        s.writeIdx.deinitialize(count: 1)
+        s.writeIdx.deallocate()
+        s.readIdx.deinitialize(count: 1)
+        s.readIdx.deallocate()
+        s.droppedFrames.deinitialize(count: 1)
+        s.droppedFrames.deallocate()
+        s.prefilled.deinitialize(count: 1)
+        s.prefilled.deallocate()
+        s.latestFrameLock.deallocate()
+        s.latestFramePtr.deinitialize(count: 1)
+        s.latestFramePtr.deallocate()
+        s.latestDebugPtr.deinitialize(count: 1)
+        s.latestDebugPtr.deallocate()
+        s.latestTrainerPtr.deinitialize(count: 1)
+        s.latestTrainerPtr.deallocate()
+        s.latestStreamPtr.deinitialize(count: 1)
+        s.latestStreamPtr.deallocate()
+        s.trainerHistoryFrames.deallocate()
+        s.trainerHistorySnaps.deinitialize(count: s.trainerHistoryCap)
+        s.trainerHistorySnaps.deallocate()
+        s.trainerHistoryWriteIdx.deallocate()
+        s.trainerHistoryCount.deallocate()
+        s.rtRenderedFrames.deinitialize(count: 1)
+        s.rtRenderedFrames.deallocate()
+        s.outputLatencyFrames.deinitialize(count: 1)
+        s.outputLatencyFrames.deallocate()
+        ptr.deinitialize(count: 1)
+        ptr.deallocate()
+    }
+}
+
+public enum TonusAudioEngineError: Error, Sendable, Equatable, LocalizedError {
+    case invalidInputFormat
+    case converterInitFailed
+    case formatInitFailed
+
+    public var errorDescription: String? {
+        switch self {
+        case .invalidInputFormat:
+            "No active audio input device or invalid microphone format."
+        case .converterInitFailed:
+            "Failed to initialize audio sample-rate converter."
+        case .formatInitFailed:
+            "Failed to initialize audio render format."
+        }
+    }
+}
+
+public struct MacAudioInputDevice: Sendable, Equatable {
+    public let deviceID: UInt32
+    public let uid: String
+    public let name: String
+    public let isDefault: Bool
+
+    public init(deviceID: UInt32, uid: String, name: String, isDefault: Bool) {
+        self.deviceID = deviceID
+        self.uid = uid
+        self.name = name
+        self.isDefault = isDefault
+    }
+}
+
+/// Real-time audio bridge calling `TonusEngineHandle.processBlockRTSnapshotRaw` directly on
+/// the CoreAudio/AVAudioEngine callback thread (zero blocking locks, zero ARC, zero retain cycles).
+/// Handles sample-rate conversion via `AVAudioConverter`, bounded non-overwriting SPSC ring
+/// buffering, full output-buffer chunking/zeroing, failed-start rollback, and route/config changes.
+public final class TonusAudioEngine: @unchecked Sendable {
+    public let debugRecorder = DebugSessionRecorder()
+    private let engine = AVAudioEngine()
+    private let lifecycleLockPtr: UnsafeMutablePointer<os_unfair_lock_s>
+    private var coreHandle: TonusEngineHandle?
+    private var sourceNode: AVAudioSourceNode?
+    private var rtState: UnsafeMutablePointer<TonusRTState>?
+    private var activeRuntime: TonusRuntimeParams?
+    private var activeMetroAdvanced: TonusMetronomeAdvancedParams = .init()
+    private var activeMix: TonusMixParams = .init()
+    private var outputOnlyActive = false
+    private var inputTapInstalled = false
+    private var observers: [NSObjectProtocol] = []
+    #if os(macOS)
+    private var devicesListenerBlock: AudioObjectPropertyListenerBlock?
+    private var defaultInputListenerBlock: AudioObjectPropertyListenerBlock?
+    private var defaultOutputListenerBlock: AudioObjectPropertyListenerBlock?
+    #endif
+    private let errorLockPtr: UnsafeMutablePointer<os_unfair_lock_s>
+    private var lastErrorStorage: String?
+    private var steelBankLoadedStorage = false
+    private var nylonBankLoadedStorage = false
+
+    public var sampleBankStatus: (steel: Bool, nylon: Bool) {
+        os_unfair_lock_lock(errorLockPtr)
+        defer { os_unfair_lock_unlock(errorLockPtr) }
+        return (steelBankLoadedStorage, nylonBankLoadedStorage)
+    }
+
+    public var isRunning: Bool {
+        os_unfair_lock_lock(lifecycleLockPtr)
+        defer { os_unfair_lock_unlock(lifecycleLockPtr) }
+        return engine.isRunning
+    }
+    public var isOutputOnly: Bool {
+        os_unfair_lock_lock(lifecycleLockPtr)
+        defer { os_unfair_lock_unlock(lifecycleLockPtr) }
+        return engine.isRunning && outputOnlyActive
+    }
+    public var onConfigurationChange: (@Sendable () -> Void)?
+
+    public var lastError: String? {
+        os_unfair_lock_lock(errorLockPtr)
+        defer { os_unfair_lock_unlock(errorLockPtr) }
+        return lastErrorStorage
+    }
+
+    public var droppedInputFrames: UInt64 {
+        os_unfair_lock_lock(lifecycleLockPtr)
+        defer { os_unfair_lock_unlock(lifecycleLockPtr) }
+        guard let rt = rtState else { return 0 }
+        return rt.pointee.droppedFrames.pointee.load(ordering: .relaxed)
+    }
+
+    public init() {
+        let lp = UnsafeMutablePointer<os_unfair_lock_s>.allocate(capacity: 1)
+        lp.initialize(to: os_unfair_lock_s())
+        self.errorLockPtr = lp
+        let lcp = UnsafeMutablePointer<os_unfair_lock_s>.allocate(capacity: 1)
+        lcp.initialize(to: os_unfair_lock_s())
+        self.lifecycleLockPtr = lcp
+        registerObservers()
+    }
+
+    deinit {
+        #if os(macOS)
+        unregisterMacAudioDeviceListeners()
+        #endif
+        for tok in observers {
+            NotificationCenter.default.removeObserver(tok)
+        }
+        observers.removeAll()
+        stop()
+        lifecycleLockPtr.deallocate()
+        errorLockPtr.deallocate()
+    }
+
+    private func recordError(_ error: Error, context: String) {
+        os_unfair_lock_lock(errorLockPtr)
+        lastErrorStorage = "\(context): \(error)"
+        os_unfair_lock_unlock(errorLockPtr)
+    }
+
+    private func registerObservers() {
+        let cfgObs = NotificationCenter.default.addObserver(
+            forName: .AVAudioEngineConfigurationChange,
+            object: engine,
+            queue: .main
+        ) { [weak self] _ in
+            guard let self else { return }
+            self.stop()
+            self.onConfigurationChange?()
+        }
+        observers.append(cfgObs)
+
+        #if os(iOS)
+        let routeObs = NotificationCenter.default.addObserver(
+            forName: AVAudioSession.routeChangeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            guard let self else { return }
+            os_unfair_lock_lock(self.lifecycleLockPtr)
+            if var rt = self.activeRuntime, let handle = self.coreHandle {
+                rt.routeIsSpeaker = Self.currentRouteIsSpeaker()
+                self.activeRuntime = rt
+                do {
+                    try handle.setConfig(rt)
+                } catch {
+                    self.recordError(error, context: "routeChange.setConfig")
+                }
+            }
+            self.refreshOutputLatencyLocked()
+            os_unfair_lock_unlock(self.lifecycleLockPtr)
+            self.onConfigurationChange?()
+        }
+        observers.append(routeObs)
+
+        let intObs = NotificationCenter.default.addObserver(
+            forName: AVAudioSession.interruptionNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] note in
+            guard let self,
+                  let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+                  let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
+            if type == .began {
+                self.stop()
+                self.onConfigurationChange?()
+            }
+        }
+        observers.append(intObs)
+        #else
+        registerMacAudioDeviceListeners()
+        #endif
+    }
+
+    #if os(macOS)
+    private func registerMacAudioDeviceListeners() {
+        let sysObj = AudioObjectID(kAudioObjectSystemObject)
+        var devicesAddr = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyDevices,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        let devBlock: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
+            self?.onConfigurationChange?()
+        }
+        if AudioObjectAddPropertyListenerBlock(sysObj, &devicesAddr, DispatchQueue.main, devBlock) == noErr {
+            devicesListenerBlock = devBlock
+        }
+
+        var defaultInputAddr = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyDefaultInputDevice,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        let defBlock: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
+            self?.onConfigurationChange?()
+        }
+        if AudioObjectAddPropertyListenerBlock(sysObj, &defaultInputAddr, DispatchQueue.main, defBlock) == noErr {
+            defaultInputListenerBlock = defBlock
+        }
+
+        var defaultOutputAddr = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyDefaultOutputDevice,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        let defOutBlock: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
+            guard let self else { return }
+            os_unfair_lock_lock(self.lifecycleLockPtr)
+            self.refreshOutputLatencyLocked()
+            os_unfair_lock_unlock(self.lifecycleLockPtr)
+        }
+        if AudioObjectAddPropertyListenerBlock(sysObj, &defaultOutputAddr, DispatchQueue.main, defOutBlock) == noErr {
+            defaultOutputListenerBlock = defOutBlock
+        }
+    }
+
+    private func unregisterMacAudioDeviceListeners() {
+        let sysObj = AudioObjectID(kAudioObjectSystemObject)
+        if let block = devicesListenerBlock {
+            var devicesAddr = AudioObjectPropertyAddress(
+                mSelector: kAudioHardwarePropertyDevices,
+                mScope: kAudioObjectPropertyScopeGlobal,
+                mElement: kAudioObjectPropertyElementMain
+            )
+            AudioObjectRemovePropertyListenerBlock(sysObj, &devicesAddr, DispatchQueue.main, block)
+            devicesListenerBlock = nil
+        }
+        if let block = defaultInputListenerBlock {
+            var defaultInputAddr = AudioObjectPropertyAddress(
+                mSelector: kAudioHardwarePropertyDefaultInputDevice,
+                mScope: kAudioObjectPropertyScopeGlobal,
+                mElement: kAudioObjectPropertyElementMain
+            )
+            AudioObjectRemovePropertyListenerBlock(sysObj, &defaultInputAddr, DispatchQueue.main, block)
+            defaultInputListenerBlock = nil
+        }
+        if let block = defaultOutputListenerBlock {
+            var defaultOutputAddr = AudioObjectPropertyAddress(
+                mSelector: kAudioHardwarePropertyDefaultOutputDevice,
+                mScope: kAudioObjectPropertyScopeGlobal,
+                mElement: kAudioObjectPropertyElementMain
+            )
+            AudioObjectRemovePropertyListenerBlock(sysObj, &defaultOutputAddr, DispatchQueue.main, block)
+            defaultOutputListenerBlock = nil
+        }
+    }
+    #endif
+
+    public func readSnapshot() -> TonusFrameSnapshot {
+        os_unfair_lock_lock(lifecycleLockPtr)
+        defer { os_unfair_lock_unlock(lifecycleLockPtr) }
+        guard let rt = rtState else { return .empty }
+        os_unfair_lock_lock(rt.pointee.latestFrameLock)
+        let snap = rt.pointee.latestFramePtr.pointee
+        os_unfair_lock_unlock(rt.pointee.latestFrameLock)
+        return snap
+    }
+
+    public func setCapoDetectMode(_ enabled: Bool) {
+        os_unfair_lock_lock(lifecycleLockPtr)
+        defer { os_unfair_lock_unlock(lifecycleLockPtr) }
+        guard let handle = coreHandle else { return }
+        do {
+            try handle.setCapoDetectMode(enabled)
+        } catch {
+            recordError(error, context: "setCapoDetectMode")
+        }
+    }
+
+    public func resetCapoDetector() {
+        os_unfair_lock_lock(lifecycleLockPtr)
+        defer { os_unfair_lock_unlock(lifecycleLockPtr) }
+        guard let handle = coreHandle else { return }
+        do {
+            try handle.resetCapoDetector()
+        } catch {
+            recordError(error, context: "resetCapoDetector")
+        }
+    }
+
+    public func readCapoEstimate() -> TonusCapoEstimateSnapshot {
+        os_unfair_lock_lock(lifecycleLockPtr)
+        defer { os_unfair_lock_unlock(lifecycleLockPtr) }
+        guard let handle = coreHandle else { return .empty }
+        return handle.readCapoEstimate()
+    }
+
+    public func readTrainerFrame() -> TonusTrainerFrameSnapshot {
+        os_unfair_lock_lock(lifecycleLockPtr)
+        defer { os_unfair_lock_unlock(lifecycleLockPtr) }
+        guard let rt = rtState else { return .empty }
+        let latFrames = rt.pointee.outputLatencyFrames.pointee.load(ordering: .relaxed)
+        os_unfair_lock_lock(rt.pointee.latestFrameLock)
+        let latest = rt.pointee.latestTrainerPtr.pointee
+        let count = rt.pointee.trainerHistoryCount.pointee
+        let cap = rt.pointee.trainerHistoryCap
+        let writeIdx = rt.pointee.trainerHistoryWriteIdx.pointee
+        let latestRenderFrame = rt.pointee.rtRenderedFrames.pointee.load(ordering: .acquiring)
+        var chosen = latest
+        if latest.playing && latFrames > 0 && count > 0 && cap > 0 {
+            let targetFrame = latestRenderFrame > latFrames ? (latestRenderFrame - latFrames) : 0
+            // Walk backward from newest entry to find the snapshot heard at the speaker/headphones now.
+            var found = false
+            for age in 0..<count {
+                let idx = (writeIdx - 1 - age + cap) % cap
+                let entryFrame = rt.pointee.trainerHistoryFrames[idx]
+                if entryFrame <= targetFrame {
+                    chosen = rt.pointee.trainerHistorySnaps[idx]
+                    found = true
+                    break
+                }
+            }
+            if !found {
+                let oldestIdx = (writeIdx - count + cap) % cap
+                chosen = rt.pointee.trainerHistorySnaps[oldestIdx]
+            }
+        }
+        os_unfair_lock_unlock(rt.pointee.latestFrameLock)
+        return chosen
+    }
+
+    public func updateMix(_ params: TonusMixParams) {
+        os_unfair_lock_lock(lifecycleLockPtr)
+        defer { os_unfair_lock_unlock(lifecycleLockPtr) }
+        activeMix = params
+        guard let handle = coreHandle else { return }
+        do {
+            try handle.setMix(params)
+        } catch {
+            recordError(error, context: "setMix")
+        }
+    }
+
+    private func refreshOutputLatencyLocked() {
+        guard let rt = rtState else { return }
+        let updated = computeOutputLatencyFrames(sampleRate: rt.pointee.sampleRate)
+        rt.pointee.outputLatencyFrames.pointee.store(updated, ordering: .relaxed)
+    }
+
+    private func computeOutputLatencyFrames(sampleRate: UInt32) -> UInt64 {
+        var secs = engine.outputNode.presentationLatency
+        #if os(iOS)
+        if !secs.isFinite || secs <= 0.0001 {
+            let session = AVAudioSession.sharedInstance()
+            secs = session.outputLatency + session.ioBufferDuration
+        }
+        #elseif os(macOS)
+        if !secs.isFinite || secs <= 0.0001 {
+            var defaultAddr = AudioObjectPropertyAddress(
+                mSelector: kAudioHardwarePropertyDefaultOutputDevice,
+                mScope: kAudioObjectPropertyScopeGlobal,
+                mElement: kAudioObjectPropertyElementMain
+            )
+            var devID = AudioDeviceID(kAudioObjectUnknown)
+            var devSize = UInt32(MemoryLayout<AudioDeviceID>.size)
+            if AudioObjectGetPropertyData(
+                AudioObjectID(kAudioObjectSystemObject),
+                &defaultAddr,
+                0,
+                nil,
+                &devSize,
+                &devID
+            ) == noErr, devID != AudioDeviceID(kAudioObjectUnknown) {
+                var lat: UInt32 = 0
+                var safety: UInt32 = 0
+                var bufFrames: UInt32 = 0
+                var streamLat: UInt32 = 0
+                var deviceSR: Float64 = 0
+                var sz = UInt32(MemoryLayout<UInt32>.size)
+                var latAddr = AudioObjectPropertyAddress(
+                    mSelector: kAudioDevicePropertyLatency,
+                    mScope: kAudioDevicePropertyScopeOutput,
+                    mElement: kAudioObjectPropertyElementMain
+                )
+                AudioObjectGetPropertyData(devID, &latAddr, 0, nil, &sz, &lat)
+                var safAddr = AudioObjectPropertyAddress(
+                    mSelector: kAudioDevicePropertySafetyOffset,
+                    mScope: kAudioDevicePropertyScopeOutput,
+                    mElement: kAudioObjectPropertyElementMain
+                )
+                sz = UInt32(MemoryLayout<UInt32>.size)
+                AudioObjectGetPropertyData(devID, &safAddr, 0, nil, &sz, &safety)
+                var bufAddr = AudioObjectPropertyAddress(
+                    mSelector: kAudioDevicePropertyBufferFrameSize,
+                    mScope: kAudioObjectPropertyScopeGlobal,
+                    mElement: kAudioObjectPropertyElementMain
+                )
+                sz = UInt32(MemoryLayout<UInt32>.size)
+                AudioObjectGetPropertyData(devID, &bufAddr, 0, nil, &sz, &bufFrames)
+                var streamsAddr = AudioObjectPropertyAddress(
+                    mSelector: kAudioDevicePropertyStreams,
+                    mScope: kAudioDevicePropertyScopeOutput,
+                    mElement: kAudioObjectPropertyElementMain
+                )
+                var streamsSize: UInt32 = 0
+                if AudioObjectGetPropertyDataSize(devID, &streamsAddr, 0, nil, &streamsSize) == noErr,
+                   streamsSize >= UInt32(MemoryLayout<AudioStreamID>.size) {
+                    let streamCount = Int(streamsSize) / MemoryLayout<AudioStreamID>.size
+                    var streamIDs = [AudioStreamID](repeating: 0, count: streamCount)
+                    if AudioObjectGetPropertyData(devID, &streamsAddr, 0, nil, &streamsSize, &streamIDs) == noErr {
+                        var sLatAddr = AudioObjectPropertyAddress(
+                            mSelector: kAudioStreamPropertyLatency,
+                            mScope: kAudioObjectPropertyScopeGlobal,
+                            mElement: kAudioObjectPropertyElementMain
+                        )
+                        for sID in streamIDs {
+                            var sLat: UInt32 = 0
+                            var sSz = UInt32(MemoryLayout<UInt32>.size)
+                            if AudioObjectGetPropertyData(sID, &sLatAddr, 0, nil, &sSz, &sLat) == noErr {
+                                streamLat = max(streamLat, sLat)
+                            }
+                        }
+                    }
+                }
+                var srAddr = AudioObjectPropertyAddress(
+                    mSelector: kAudioDevicePropertyNominalSampleRate,
+                    mScope: kAudioObjectPropertyScopeGlobal,
+                    mElement: kAudioObjectPropertyElementMain
+                )
+                var srSz = UInt32(MemoryLayout<Float64>.size)
+                _ = AudioObjectGetPropertyData(devID, &srAddr, 0, nil, &srSz, &deviceSR)
+                let effSR = (deviceSR.isFinite && deviceSR >= 8000) ? deviceSR : Double(max(8000, sampleRate))
+                let totalFrames = Double(lat) + Double(safety) + Double(bufFrames) + Double(streamLat)
+                secs = totalFrames / effSR
+            }
+        }
+        #endif
+        if !secs.isFinite || secs < 0 { secs = 0 }
+        let clamped = min(TonusMetrics.maxOutputLatencySeconds, secs)
+        return UInt64((clamped * Double(sampleRate)).rounded())
+    }
+
+    public func readTelemetry() -> (TonusFrameSnapshot, TonusDebugSnapshot, TonusAudioStreamInfo) {
+        os_unfair_lock_lock(lifecycleLockPtr)
+        defer { os_unfair_lock_unlock(lifecycleLockPtr) }
+        guard let rt = rtState else { return (.empty, .empty, .empty) }
+        os_unfair_lock_lock(rt.pointee.latestFrameLock)
+        let snap = rt.pointee.latestFramePtr.pointee
+        let dbg = rt.pointee.latestDebugPtr.pointee
+        var stream = rt.pointee.latestStreamPtr.pointee
+        os_unfair_lock_unlock(rt.pointee.latestFrameLock)
+        stream.droppedInputFrames = rt.pointee.droppedFrames.pointee.load(ordering: .relaxed)
+        return (snap, dbg, stream)
+    }
+
+    public func updateRuntime(_ params: TonusRuntimeParams) {
+        os_unfair_lock_lock(lifecycleLockPtr)
+        defer { os_unfair_lock_unlock(lifecycleLockPtr) }
+        activeRuntime = params
+        if let rt = rtState {
+            rt.pointee.a4MilliHz.pointee.store(params.a4MilliHz, ordering: .relaxed)
+            rt.pointee.manualStringIdx.pointee.store(params.manualStringIndex, ordering: .relaxed)
+        }
+        guard let handle = coreHandle else { return }
+        do {
+            try handle.setConfig(params)
+        } catch {
+            recordError(error, context: "setConfig")
+        }
+    }
+
+    public func updateMetronome(_ params: TonusMetronomeParams) {
+        os_unfair_lock_lock(lifecycleLockPtr)
+        defer { os_unfair_lock_unlock(lifecycleLockPtr) }
+        guard let handle = coreHandle else { return }
+        do {
+            try handle.configureMetronome(params)
+        } catch {
+            recordError(error, context: "configureMetronome")
+        }
+    }
+
+    public func updateMetronomeAdvanced(_ params: TonusMetronomeAdvancedParams) {
+        os_unfair_lock_lock(lifecycleLockPtr)
+        defer { os_unfair_lock_unlock(lifecycleLockPtr) }
+        guard let handle = coreHandle else {
+            activeMetroAdvanced = params
+            return
+        }
+        do {
+            try handle.configureMetronomeAdvanced(params)
+            activeMetroAdvanced = params
+        } catch {
+            recordError(error, context: "configureMetronomeAdvanced")
+        }
+    }
+
+    @discardableResult
+    public func metronomeTransport(_ cmd: TonusMetroCommand) -> Bool {
+        os_unfair_lock_lock(lifecycleLockPtr)
+        defer { os_unfair_lock_unlock(lifecycleLockPtr) }
+        guard let handle = coreHandle else { return true }
+        do {
+            try handle.metronomeTransport(cmd)
+            return true
+        } catch {
+            recordError(error, context: "metronomeTransport")
+            return false
+        }
+    }
+
+    public func triggerPluck(midi: Int32, material: TonusMaterialKind) {
+        os_unfair_lock_lock(lifecycleLockPtr)
+        defer { os_unfair_lock_unlock(lifecycleLockPtr) }
+        guard let handle = coreHandle else { return }
+        do {
+            try handle.triggerPluck(midiOrFreqMilliHz: UInt32(max(0, midi)), material: material)
+        } catch {
+            recordError(error, context: "triggerPluck")
+        }
+    }
+
+    public func triggerChuck() {
+        os_unfair_lock_lock(lifecycleLockPtr)
+        defer { os_unfair_lock_unlock(lifecycleLockPtr) }
+        guard let handle = coreHandle else { return }
+        do {
+            try handle.triggerChuck()
+        } catch {
+            recordError(error, context: "triggerChuck")
+        }
+    }
+
+    public func triggerChord(
+        midis: [Int32],
+        direction: UInt8 = 0,
+        velocity: Float = 0.85,
+        spreadMs: Float = 0.0,
+        material: TonusMaterialKind,
+        dampPrev: Bool = true
+    ) {
+        os_unfair_lock_lock(lifecycleLockPtr)
+        defer { os_unfair_lock_unlock(lifecycleLockPtr) }
+        guard let handle = coreHandle else { return }
+        do {
+            try handle.triggerChord(
+                midis: midis,
+                direction: direction,
+                velocity: velocity,
+                spreadMs: spreadMs,
+                material: material,
+                dampPrev: dampPrev
+            )
+        } catch {
+            recordError(error, context: "triggerChord")
+        }
+    }
+
+    public func stopStrings(fadeMs: Float = 22.0) {
+        os_unfair_lock_lock(lifecycleLockPtr)
+        defer { os_unfair_lock_unlock(lifecycleLockPtr) }
+        guard let handle = coreHandle else { return }
+        do {
+            try handle.stopStrings(fadeMs: fadeMs)
+        } catch {
+            recordError(error, context: "stopStrings")
+        }
+    }
+
+    public func triggerStringPluck(
+        midi: Int32,
+        stringIndex: Int8,
+        velocity: Float = 0.85,
+        material: TonusMaterialKind
+    ) {
+        os_unfair_lock_lock(lifecycleLockPtr)
+        defer { os_unfair_lock_unlock(lifecycleLockPtr) }
+        guard let handle = coreHandle else { return }
+        do {
+            try handle.triggerStringPluck(midi: midi, stringIndex: stringIndex, velocity: velocity, material: material)
+        } catch {
+            recordError(error, context: "triggerStringPluck")
+        }
+    }
+
+    public func configureTrainer(_ params: TonusTrainerParams) {
+        os_unfair_lock_lock(lifecycleLockPtr)
+        defer { os_unfair_lock_unlock(lifecycleLockPtr) }
+        guard let handle = coreHandle else { return }
+        do {
+            try handle.configureTrainer(params)
+        } catch {
+            recordError(error, context: "configureTrainer")
+        }
+    }
+
+    @discardableResult
+    public func trainerTransport(_ cmd: UInt32) -> Bool {
+        os_unfair_lock_lock(lifecycleLockPtr)
+        defer { os_unfair_lock_unlock(lifecycleLockPtr) }
+        guard let handle = coreHandle else { return true }
+        do {
+            try handle.trainerTransport(cmd)
+            return true
+        } catch {
+            recordError(error, context: "trainerTransport")
+            return false
+        }
+    }
+
+    private func loadBundledSampleBanks(into handle: TonusEngineHandle) {
+        var steelOK = false
+        var nylonOK = false
+        let specs: [(String, TonusMaterialKind)] = [
+            ("steel_guitar", .steel),
+            ("nylon_guitar", .nylon),
+        ]
+        for (name, material) in specs {
+            guard let url = Bundle.main.url(forResource: name, withExtension: "tnbank")
+                ?? Bundle.main.url(forResource: name, withExtension: "tnbank", subdirectory: "audio")
+            else {
+                recordError(
+                    NSError(
+                        domain: "com.lixiaolai.tonus.audio",
+                        code: -2,
+                        userInfo: [NSLocalizedDescriptionKey: "Missing bundled sample bank: \(name).tnbank"]
+                    ),
+                    context: "loadSampleBank.\(name).missing"
+                )
+                continue
+            }
+            do {
+                let data = try Data(contentsOf: url)
+                try handle.loadSampleBank(data: data, material: material)
+                let verified = handle.hasSampleBank(material: material)
+                if material == .steel {
+                    steelOK = verified
+                } else {
+                    nylonOK = verified
+                }
+            } catch {
+                recordError(error, context: "loadSampleBank.\(name)")
+            }
+        }
+        os_unfair_lock_lock(errorLockPtr)
+        steelBankLoadedStorage = steelOK
+        nylonBankLoadedStorage = nylonOK
+        os_unfair_lock_unlock(errorLockPtr)
+    }
+
+    public static func currentRouteIsSpeaker() -> Bool {
+        #if os(iOS)
+        let outputs = AVAudioSession.sharedInstance().currentRoute.outputs
+        return outputs.contains { $0.portType == .builtInSpeaker || $0.portType == .builtInReceiver }
+        #else
+        var defaultAddr = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyDefaultOutputDevice,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var devID = AudioDeviceID(kAudioObjectUnknown)
+        var devSize = UInt32(MemoryLayout<AudioDeviceID>.size)
+        guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &defaultAddr, 0, nil, &devSize, &devID) == noErr,
+              devID != AudioDeviceID(kAudioObjectUnknown) else {
+            return true
+        }
+        var transportAddr = AudioObjectPropertyAddress(
+            mSelector: kAudioDevicePropertyTransportType,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var transport: UInt32 = 0
+        var transportSize = UInt32(MemoryLayout<UInt32>.size)
+        guard AudioObjectGetPropertyData(devID, &transportAddr, 0, nil, &transportSize, &transport) == noErr else {
+            return true
+        }
+        // Default to speaker on macOS (covers built-in, monitor/HDMI/DP, USB, dock, and desktop speakers).
+        // Only disable chime mic blanking when confirmed wired headphones are attached on built-in output.
+        if transport != kAudioDeviceTransportTypeBuiltIn {
+            return true
+        }
+        var srcAddr = AudioObjectPropertyAddress(
+            mSelector: kAudioDevicePropertyDataSource,
+            mScope: kAudioDevicePropertyScopeOutput,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var src: UInt32 = 0
+        var srcSize = UInt32(MemoryLayout<UInt32>.size)
+        if AudioObjectGetPropertyData(devID, &srcAddr, 0, nil, &srcSize, &src) == noErr {
+            // 'hdpn' = 0x6864706e (wired headphones)
+            return src != 0x6864_706e
+        }
+        return true
+        #endif
+    }
+
+    public static func resolveMacInputDeviceID(
+        requestedId: String?,
+        available: [MacAudioInputDevice]
+    ) -> UInt32? {
+        guard let requested = requestedId?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !requested.isEmpty else {
+            return nil
+        }
+        if let byUID = available.first(where: { $0.uid == requested }) {
+            return byUID.deviceID
+        }
+        if let rawID = UInt32(requested),
+           let byDeviceID = available.first(where: { $0.deviceID == rawID }) {
+            return byDeviceID.deviceID
+        }
+        return nil
+    }
+
+    #if os(macOS)
+    private static func defaultMacInputDeviceID() -> AudioDeviceID {
+        var defaultAddr = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyDefaultInputDevice,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var devID = AudioDeviceID(kAudioObjectUnknown)
+        var devSize = UInt32(MemoryLayout<AudioDeviceID>.size)
+        guard AudioObjectGetPropertyData(
+            AudioObjectID(kAudioObjectSystemObject),
+            &defaultAddr,
+            0,
+            nil,
+            &devSize,
+            &devID
+        ) == noErr else {
+            return AudioDeviceID(kAudioObjectUnknown)
+        }
+        return devID
+    }
+
+    private static func copyStringProperty(
+        deviceID: AudioDeviceID,
+        selector: AudioObjectPropertySelector
+    ) -> String? {
+        var addr = AudioObjectPropertyAddress(
+            mSelector: selector,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var cfStr: Unmanaged<CFString>?
+        var size = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
+        guard AudioObjectGetPropertyData(deviceID, &addr, 0, nil, &size, &cfStr) == noErr,
+              let value = cfStr?.takeRetainedValue() as String? else {
+            return nil
+        }
+        return value
+    }
+
+    public static func availableMacInputDevices() -> [MacAudioInputDevice] {
+        var propAddr = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyDevices,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var dataSize: UInt32 = 0
+        guard AudioObjectGetPropertyDataSize(AudioObjectID(kAudioObjectSystemObject), &propAddr, 0, nil, &dataSize) == noErr else {
+            return []
+        }
+        let count = Int(dataSize) / MemoryLayout<AudioDeviceID>.size
+        var deviceIDs = [AudioDeviceID](repeating: 0, count: count)
+        guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &propAddr, 0, nil, &dataSize, &deviceIDs) == noErr else {
+            return []
+        }
+        let defaultID = defaultMacInputDeviceID()
+        var result: [MacAudioInputDevice] = []
+        for devID in deviceIDs {
+            var streamAddr = AudioObjectPropertyAddress(
+                mSelector: kAudioDevicePropertyStreams,
+                mScope: kAudioObjectPropertyScopeInput,
+                mElement: kAudioObjectPropertyElementMain
+            )
+            var streamSize: UInt32 = 0
+            guard AudioObjectGetPropertyDataSize(devID, &streamAddr, 0, nil, &streamSize) == noErr,
+                  streamSize > 0 else {
+                continue
+            }
+            guard let name = copyStringProperty(deviceID: devID, selector: kAudioObjectPropertyName) else {
+                continue
+            }
+            let uid = copyStringProperty(deviceID: devID, selector: kAudioDevicePropertyDeviceUID) ?? String(devID)
+            result.append(MacAudioInputDevice(
+                deviceID: UInt32(devID),
+                uid: uid,
+                name: name,
+                isDefault: devID == defaultID
+            ))
+        }
+        result.sort { lhs, rhs in
+            if lhs.isDefault != rhs.isDefault {
+                return lhs.isDefault
+            }
+            return false
+        }
+        return result
+    }
+
+    @discardableResult
+    private func applySelectedInputDevice(_ inputDeviceId: String?) -> Bool {
+        let available = Self.availableMacInputDevices()
+        guard let resolvedID = Self.resolveMacInputDeviceID(requestedId: inputDeviceId, available: available) else {
+            if let requested = inputDeviceId, !requested.isEmpty {
+                recordError(
+                    NSError(
+                        domain: "com.lixiaolai.tonus.audio",
+                        code: -1,
+                        userInfo: [NSLocalizedDescriptionKey: "Stale input device '\(requested)' not found; falling back to default input."]
+                    ),
+                    context: "resolveInputDevice.fallbackDefault"
+                )
+            }
+            return false
+        }
+        if let match = available.first(where: { $0.deviceID == resolvedID }), match.isDefault {
+            return false
+        }
+        let inputNode = engine.inputNode
+        guard let unit = inputNode.audioUnit else {
+            return false
+        }
+        var devID = AudioDeviceID(resolvedID)
+        let status = AudioUnitSetProperty(
+            unit,
+            kAudioOutputUnitProperty_CurrentDevice,
+            kAudioUnitScope_Global,
+            0,
+            &devID,
+            UInt32(MemoryLayout<AudioDeviceID>.size)
+        )
+        if status != noErr {
+            recordError(
+                NSError(domain: NSOSStatusErrorDomain, code: Int(status)),
+                context: "setInputDevice.fallbackDefault"
+            )
+            engine.reset()
+            return false
+        }
+        return true
+    }
+    #endif
+
+    /// Converts raw AVAudioSession camelCase port tokens (e.g. "MicrophoneBuiltIn") into
+    /// human-readable device names without altering normal user-facing labels.
+    public static func humanReadableInputPortName(_ raw: String) -> String {
+        switch raw.trimmingCharacters(in: .whitespacesAndNewlines) {
+        case "MicrophoneBuiltIn": return "Built-in Microphone"
+        case "MicrophoneWired": return "Wired Microphone"
+        case "HeadsetMic": return "Headset Microphone"
+        case "BluetoothHFP", "BluetoothA2DP": return "Bluetooth Microphone"
+        case "USBAudio": return "USB Audio Input"
+        case "CarAudio": return "Car Audio"
+        case "AirPlay": return "AirPlay"
+        default: return raw
+        }
+    }
+
+    public static func listInputDevices() -> [AudioInputDeviceOption] {
+        #if os(macOS)
+        return availableMacInputDevices().map { AudioInputDeviceOption(id: $0.uid, name: $0.name) }
+        #else
+        let inputs = AVAudioSession.sharedInstance().availableInputs ?? []
+        return inputs.map { dev in
+            AudioInputDeviceOption(id: dev.uid, name: humanReadableInputPortName(dev.portName))
+        }
+        #endif
+    }
+
+    public static func triggerInTuneHaptic() {
+        #if os(iOS)
+        let generator = UINotificationFeedbackGenerator()
+        generator.notificationOccurred(.success)
+        #elseif os(macOS)
+        NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
+        #endif
+    }
+
+    private static func selectSupportedSampleRate(for inputRate: Double) -> UInt32 {
+        if inputRate >= 72_000 { return 96_000 }
+        if inputRate <= 46_000 { return 44_100 }
+        return 48_000
+    }
+
+    /// Start synth/sequencer/metronome output ONLY — does NOT touch `inputNode` or prompt
+    /// for microphone permission so Chords, Demo, and Practice drills play even when mic is off/denied.
+    public func startOutputOnly(
+        initialRuntime: TonusRuntimeParams,
+        initialMetro: TonusMetronomeParams
+    ) throws {
+        os_unfair_lock_lock(lifecycleLockPtr)
+        defer { os_unfair_lock_unlock(lifecycleLockPtr) }
+        if engine.isRunning { return }
+        stopLocked()
+
+        do {
+            #if os(iOS)
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.playback, mode: .default, options: [])
+            try session.setPreferredSampleRate(48_000)
+            try session.setActive(true)
+            #endif
+
+            let supportedSR: UInt32 = 48_000
+            guard let renderFormat = AVAudioFormat(standardFormatWithSampleRate: Double(supportedSR), channels: 2) else {
+                throw TonusAudioEngineError.formatInitFailed
+            }
+
+            var rtParams = initialRuntime
+            rtParams.routeIsSpeaker = Self.currentRouteIsSpeaker()
+            let handle = try TonusEngineHandle(
+                sampleRateHz: supportedSR,
+                maxBlockFrames: 4096,
+                a4MilliHz: rtParams.a4MilliHz,
+                instrument: rtParams.instrument,
+                stringMaterial: rtParams.stringMaterial,
+                temperament: rtParams.temperament,
+                routeIsSpeaker: rtParams.routeIsSpeaker
+            )
+            try handle.setConfig(rtParams)
+            try handle.setMix(activeMix)
+            try handle.configureMetronome(initialMetro)
+            try handle.configureMetronomeAdvanced(activeMetroAdvanced)
+            loadBundledSampleBanks(into: handle)
+            self.activeRuntime = rtParams
+            self.coreHandle = handle
+            self.outputOnlyActive = true
+
+            let latFrames = computeOutputLatencyFrames(sampleRate: supportedSR)
+            let statePtr = TonusRTState.allocate(
+                handlePtr: handle.rawHandle,
+                debugPtr: debugRecorder.rtStatePtr,
+                sampleRate: supportedSR,
+                tapSampleRate: Double(supportedSR),
+                channels: 1,
+                a4MilliHz: rtParams.a4MilliHz,
+                manualStringIdx: rtParams.manualStringIndex,
+                outputLatencyFrames: latFrames
+            )
+            self.rtState = statePtr
+
+            let node = Self.makeSourceNode(format: renderFormat, statePtr: statePtr)
+            self.sourceNode = node
+            engine.attach(node)
+            engine.connect(node, to: engine.mainMixerNode, format: renderFormat)
+
+            engine.prepare()
+            try engine.start()
+            refreshOutputLatencyLocked()
+        } catch {
+            recordError(error, context: "startOutputOnly")
+            stopLocked()
+            throw error
+        }
+    }
+
+    #if os(macOS)
+    private static func probeMacInputFormat(deviceID: AudioDeviceID) -> (sampleRate: Double, channels: UInt32)? {
+        guard deviceID != AudioDeviceID(kAudioObjectUnknown) else { return nil }
+        var srAddr = AudioObjectPropertyAddress(
+            mSelector: kAudioDevicePropertyNominalSampleRate,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var sampleRate: Float64 = 0
+        var srSize = UInt32(MemoryLayout<Float64>.size)
+        guard AudioObjectGetPropertyData(deviceID, &srAddr, 0, nil, &srSize, &sampleRate) == noErr,
+              sampleRate.isFinite, sampleRate > 0 else {
+            return nil
+        }
+        var cfgAddr = AudioObjectPropertyAddress(
+            mSelector: kAudioDevicePropertyStreamConfiguration,
+            mScope: kAudioObjectPropertyScopeInput,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var cfgSize: UInt32 = 0
+        guard AudioObjectGetPropertyDataSize(deviceID, &cfgAddr, 0, nil, &cfgSize) == noErr,
+              cfgSize >= UInt32(MemoryLayout<AudioBufferList>.size) else {
+            return nil
+        }
+        let raw = UnsafeMutableRawPointer.allocate(
+            byteCount: Int(cfgSize),
+            alignment: MemoryLayout<AudioBufferList>.alignment
+        )
+        defer { raw.deallocate() }
+        guard AudioObjectGetPropertyData(deviceID, &cfgAddr, 0, nil, &cfgSize, raw) == noErr else {
+            return nil
+        }
+        let ablPtr = raw.assumingMemoryBound(to: AudioBufferList.self)
+        var channels: UInt32 = 0
+        for buf in UnsafeMutableAudioBufferListPointer(ablPtr) {
+            channels &+= buf.mNumberChannels
+        }
+        guard channels > 0 else { return nil }
+        return (sampleRate, channels)
+    }
+
+    private static func validateInputBeforeTeardown(inputDeviceId: String?) throws {
+        let available = availableMacInputDevices()
+        let probed: (sampleRate: Double, channels: UInt32)
+        if let resolvedID = resolveMacInputDeviceID(requestedId: inputDeviceId, available: available),
+           let custom = probeMacInputFormat(deviceID: AudioDeviceID(resolvedID)) {
+            probed = custom
+        } else if let fallback = probeMacInputFormat(deviceID: defaultMacInputDeviceID()) {
+            probed = fallback
+        } else {
+            throw TonusAudioEngineError.invalidInputFormat
+        }
+        let supportedSR = selectSupportedSampleRate(for: probed.sampleRate)
+        guard AVAudioFormat(standardFormatWithSampleRate: Double(supportedSR), channels: 1) != nil,
+              AVAudioFormat(standardFormatWithSampleRate: Double(supportedSR), channels: 2) != nil else {
+            throw TonusAudioEngineError.formatInitFailed
+        }
+    }
+    #else
+    private static func validateInputBeforeTeardown(inputDeviceId: String?) throws {
+        guard AVAudioSession.sharedInstance().isInputAvailable else {
+            throw TonusAudioEngineError.invalidInputFormat
+        }
+    }
+    #endif
+
+    public func start(
+        initialRuntime: TonusRuntimeParams,
+        initialMetro: TonusMetronomeParams,
+        inputDeviceId: String? = nil
+    ) throws {
+        os_unfair_lock_lock(lifecycleLockPtr)
+        defer { os_unfair_lock_unlock(lifecycleLockPtr) }
+        if engine.isRunning && !outputOnlyActive { return }
+
+        // Validate input device/format BEFORE tearing down any running output-only session.
+        do {
+            try Self.validateInputBeforeTeardown(inputDeviceId: inputDeviceId)
+        } catch {
+            recordError(error, context: "start.prevalidate")
+            throw error
+        }
+
+        // Guarantee clean state before wiring nodes (and cleanly promote output-only -> full-duplex)
+        stopLocked()
+
+        do {
+            #if os(iOS)
+            let session = AVAudioSession.sharedInstance()
+            // Avoid .allowBluetooth HFP fallback (8/16 kHz destroys tuning accuracy)
+            try session.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker])
+            try session.setPreferredSampleRate(48_000)
+            if let uid = inputDeviceId, !uid.isEmpty,
+               let match = session.availableInputs?.first(where: { $0.uid == uid }) {
+                try session.setPreferredInput(match)
+            }
+            try session.setActive(true)
+            #endif
+
+            #if os(macOS)
+            let usedCustomDevice = applySelectedInputDevice(inputDeviceId)
+            var inputNode = engine.inputNode
+            var inputFormat = inputNode.outputFormat(forBus: 0)
+            if usedCustomDevice && (inputFormat.channelCount == 0 || inputFormat.sampleRate <= 0) {
+                recordError(
+                    TonusAudioEngineError.invalidInputFormat,
+                    context: "inputFormat.fallbackDefault"
+                )
+                engine.reset()
+                inputTapInstalled = false
+                inputNode = engine.inputNode
+                inputFormat = inputNode.outputFormat(forBus: 0)
+            }
+            #else
+            let inputNode = engine.inputNode
+            let inputFormat = inputNode.outputFormat(forBus: 0)
+            #endif
+            guard inputFormat.channelCount > 0, inputFormat.sampleRate > 0 else {
+                throw TonusAudioEngineError.invalidInputFormat
+            }
+
+            let supportedSR = Self.selectSupportedSampleRate(for: inputFormat.sampleRate)
+            guard let micFormat = AVAudioFormat(standardFormatWithSampleRate: Double(supportedSR), channels: 1),
+                  let renderFormat = AVAudioFormat(standardFormatWithSampleRate: Double(supportedSR), channels: 2) else {
+                throw TonusAudioEngineError.formatInitFailed
+            }
+
+            let converter: AVAudioConverter?
+            let needsConversion = abs(inputFormat.sampleRate - Double(supportedSR)) > 1.0 || inputFormat.channelCount != 1
+            if needsConversion {
+                guard let conv = AVAudioConverter(from: inputFormat, to: micFormat) else {
+                    throw TonusAudioEngineError.converterInitFailed
+                }
+                conv.sampleRateConverterQuality = AVAudioQuality.high.rawValue
+                converter = conv
+            } else {
+                converter = nil
+            }
+
+            var rtParams = initialRuntime
+            rtParams.routeIsSpeaker = Self.currentRouteIsSpeaker()
+            let handle = try TonusEngineHandle(
+                sampleRateHz: supportedSR,
+                maxBlockFrames: 4096,
+                a4MilliHz: rtParams.a4MilliHz,
+                instrument: rtParams.instrument,
+                stringMaterial: rtParams.stringMaterial,
+                temperament: rtParams.temperament,
+                routeIsSpeaker: rtParams.routeIsSpeaker
+            )
+            try handle.setConfig(rtParams)
+            try handle.setMix(activeMix)
+            try handle.configureMetronome(initialMetro)
+            try handle.configureMetronomeAdvanced(activeMetroAdvanced)
+            // Decode CC0 steel/nylon .tnbank acoustic guitar banks off-RT before engine.start().
+            loadBundledSampleBanks(into: handle)
+            self.activeRuntime = rtParams
+            self.coreHandle = handle
+            self.outputOnlyActive = false
+
+            let latFrames = computeOutputLatencyFrames(sampleRate: supportedSR)
+            let statePtr = TonusRTState.allocate(
+                handlePtr: handle.rawHandle,
+                debugPtr: debugRecorder.rtStatePtr,
+                sampleRate: supportedSR,
+                tapSampleRate: inputFormat.sampleRate,
+                channels: inputFormat.channelCount,
+                a4MilliHz: rtParams.a4MilliHz,
+                manualStringIdx: rtParams.manualStringIndex,
+                outputLatencyFrames: latFrames
+            )
+            self.rtState = statePtr
+            debugRecorder.syncSampleRateIfEmpty(supportedSR)
+
+            Self.installMicTap(
+                on: inputNode,
+                inputFormat: inputFormat,
+                targetFormat: micFormat,
+                converter: converter,
+                statePtr: statePtr
+            )
+            self.inputTapInstalled = true
+
+            let node = Self.makeSourceNode(format: renderFormat, statePtr: statePtr)
+            self.sourceNode = node
+            engine.attach(node)
+            engine.connect(node, to: engine.mainMixerNode, format: renderFormat)
+
+            engine.prepare()
+            try engine.start()
+            refreshOutputLatencyLocked()
+        } catch {
+            recordError(error, context: "start")
+            stopLocked()
+            throw error
+        }
+    }
+
+    public func stop() {
+        os_unfair_lock_lock(lifecycleLockPtr)
+        defer { os_unfair_lock_unlock(lifecycleLockPtr) }
+        stopLocked()
+    }
+
+    private func stopLocked() {
+        if inputTapInstalled {
+            engine.inputNode.removeTap(onBus: 0)
+            inputTapInstalled = false
+        }
+        if engine.isRunning {
+            engine.stop()
+        }
+        if let node = sourceNode {
+            engine.detach(node)
+            sourceNode = nil
+        }
+        outputOnlyActive = false
+        #if os(iOS)
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        #endif
+        if let ptr = rtState {
+            TonusRTState.deallocate(ptr)
+            rtState = nil
+        }
+        coreHandle = nil
+        os_unfair_lock_lock(errorLockPtr)
+        steelBankLoadedStorage = false
+        nylonBankLoadedStorage = false
+        os_unfair_lock_unlock(errorLockPtr)
+    }
+
+    /// Writes `samples` into the bounded SPSC ring buffer without overwriting unread data.
+    /// Any excess samples increment `droppedFrames`.
+    private nonisolated static func pushSamples(
+        _ samples: UnsafePointer<Float>,
+        count: Int,
+        statePtr: UnsafeMutablePointer<TonusRTState>
+    ) {
+        let state = statePtr.pointee
+        let cap = state.ringCap
+        let ring = state.ringBuf
+        var w = state.writeIdx.pointee.load(ordering: .relaxed)
+        let r = state.readIdx.pointee.load(ordering: .acquiring)
+        let used = (w - r + cap) % cap
+        let free = (cap - 1) - used
+        let toWrite = min(count, free)
+        if toWrite < count {
+            state.droppedFrames.pointee.wrappingAdd(UInt64(count - toWrite), ordering: .relaxed)
+        }
+        for i in 0..<toWrite {
+            ring[w] = samples[i]
+            w += 1
+            if w >= cap { w = 0 }
+        }
+        state.writeIdx.pointee.store(w, ordering: .releasing)
+    }
+
+    /// Captures ONLY `statePtr` (raw pointer) + `converter` — zero `self` retain cycle.
+    private nonisolated static func installMicTap(
+        on inputNode: AVAudioInputNode,
+        inputFormat: AVAudioFormat,
+        targetFormat: AVAudioFormat,
+        converter: AVAudioConverter?,
+        statePtr: UnsafeMutablePointer<TonusRTState>
+    ) {
+        inputNode.removeTap(onBus: 0)
+        let ratio = targetFormat.sampleRate / max(1.0, inputFormat.sampleRate)
+        let maxOutFrames = AVAudioFrameCount(max(8192, Int((inputFormat.sampleRate * 0.25 * ratio).rounded(.up))))
+        let convertedBuffer = converter != nil ? AVAudioPCMBuffer(pcmFormat: targetFormat, frameCapacity: maxOutFrames) : nil
+
+        inputNode.installTap(onBus: 0, bufferSize: 512, format: inputFormat) { buffer, _ in
+            guard abs(buffer.format.sampleRate - inputFormat.sampleRate) <= 1.0 else {
+                return
+            }
+            if let conv = converter, let outBuf = convertedBuffer {
+                var err: NSError?
+                var consumed = false
+                for _ in 0..<8 {
+                    outBuf.frameLength = 0
+                    let status = conv.convert(to: outBuf, error: &err) { _, outStatus in
+                        if consumed {
+                            outStatus.pointee = .noDataNow
+                            return nil
+                        }
+                        consumed = true
+                        outStatus.pointee = .haveData
+                        return buffer
+                    }
+                    if status == .error || err != nil {
+                        break
+                    }
+                    if let ch = outBuf.floatChannelData?[0], outBuf.frameLength > 0 {
+                        Self.pushSamples(ch, count: Int(outBuf.frameLength), statePtr: statePtr)
+                    } else {
+                        break
+                    }
+                    if status != .haveData {
+                        break
+                    }
+                }
+            } else if let ch = buffer.floatChannelData?[0], buffer.frameLength > 0 {
+                Self.pushSamples(ch, count: Int(buffer.frameLength), statePtr: statePtr)
+            }
+        }
+    }
+
+    /// Captures ONLY `statePtr` (raw pointer) — zero `self` reference, zero ARC retain/release,
+    /// zero blocking locks, 1024-frame startup prefill, and `process_synth_only` on underrun so
+    /// capture jitter never zero-pads or corrupts microphone DSP state.
+    private nonisolated static func makeSourceNode(
+        format: AVAudioFormat,
+        statePtr: UnsafeMutablePointer<TonusRTState>
+    ) -> AVAudioSourceNode {
+        AVAudioSourceNode(format: format) { _, _, frameCount, audioBufferList -> OSStatus in
+            let state = statePtr.pointee
+            let totalFrames = Int(frameCount)
+            let abl = UnsafeMutableAudioBufferListPointer(audioBufferList)
+            let outLPtr = abl.first?.mData?.assumingMemoryBound(to: Float.self)
+            let outRPtr = abl.count > 1 ? abl[1].mData?.assumingMemoryBound(to: Float.self) : nil
+
+            let cap = state.ringCap
+            let ring = state.ringBuf
+            let scratch = state.micScratch
+            let stereoScratch = state.synthStereoScratch
+            let micCap = state.micCap
+
+            var r = state.readIdx.pointee.load(ordering: .relaxed)
+            let w = state.writeIdx.pointee.load(ordering: .acquiring)
+            var avail = (w - r + cap) % cap
+
+            var snap = TonusFrameSnapshot.empty
+            var dbg = TonusDebugSnapshot.empty
+            var gotSnapshot = false
+            var lastChunkFrames: UInt32 = 0
+            var lastPeakDb: Float = -80
+
+            // Wait for 1024 frames of initial capture prefill before feeding the DSP pipeline.
+            var ready = state.prefilled.pointee.load(ordering: .acquiring)
+            if !ready {
+                if avail >= 1024 {
+                    state.prefilled.pointee.store(true, ordering: .releasing)
+                    ready = true
+                }
+            }
+
+            let nowMs = Int64(Date().timeIntervalSince1970 * 1000.0)
+            var offset = 0
+            while offset < totalFrames {
+                let chunk = min(totalFrames - offset, micCap)
+                let dstStereo = (outLPtr != nil) ? stereoScratch : nil
+                let ok: Bool
+                if ready && avail >= chunk {
+                    var peakAbs: Float = 0
+                    for i in 0..<chunk {
+                        let sample = ring[r]
+                        scratch[i] = sample
+                        let a = abs(sample)
+                        if a > peakAbs { peakAbs = a }
+                        r += 1
+                        if r >= cap { r = 0 }
+                    }
+                    avail -= chunk
+                    lastChunkFrames = UInt32(chunk)
+                    lastPeakDb = peakAbs > 1e-5 ? max(-80, min(0, 20.0 * log10(peakAbs))) : -80
+                    ok = TonusEngineHandle.processBlockStereoRTSnapshotRaw(
+                        handlePtr: state.handlePtr,
+                        micIn: scratch,
+                        frameCount: chunk,
+                        synthOutStereo: dstStereo,
+                        outSnapshot: &snap
+                    )
+                    if ok {
+                        _ = TonusEngineHandle.readDebugSnapshotRaw(handlePtr: state.handlePtr, outDebug: &dbg)
+                        let rec = DebugTelemetryRecord(
+                            tsMs: nowMs,
+                            frameIdx: snap.frameIndex,
+                            sampleRate: state.sampleRate,
+                            tapSampleRate: state.tapSampleRate,
+                            channels: state.channels,
+                            bufferFrames: UInt32(chunk),
+                            rmsDb: snap.db,
+                            peakDb: lastPeakDb,
+                            rawHz: dbg.rawHz,
+                            smoothedHz: dbg.smoothedHz,
+                            confidence: snap.confidence,
+                            rawConfidence: dbg.rawConfidence,
+                            detectedMidi: snap.detectedMidi,
+                            matchedStringIndex: snap.matchedStringIndex,
+                            targetHz: snap.targetFrequencyHz,
+                            cents: snap.cents,
+                            signalState: snap.signalState.rawValue,
+                            inTune: snap.inTune,
+                            decayFrozen: snap.decayFrozen,
+                            micBlankActive: snap.micBlankActive,
+                            gateState: dbg.gateState,
+                            rejectReason: dbg.rejectReason,
+                            hopRan: dbg.hopRan,
+                            envSlowRms: dbg.envSlowRms,
+                            noiseFloorRms: dbg.noiseFloorRms,
+                            inharmonicityB: dbg.inharmonicityB,
+                            a4RefHz: Double(state.a4MilliHz.pointee.load(ordering: .relaxed)) * 0.001,
+                            manualStringIndex: state.manualStringIdx.pointee.load(ordering: .relaxed)
+                        )
+                        DebugCaptureRTState.pushBlockRT(state.debugPtr, samples: scratch, sampleCount: chunk, record: rec)
+                    }
+                } else {
+                    // Underrun or startup prefill: keep unread ring samples intact and advance synth only.
+                    ok = TonusEngineHandle.processSynthOnlyStereoRTSnapshotRaw(
+                        handlePtr: state.handlePtr,
+                        frameCount: chunk,
+                        synthOutStereo: dstStereo,
+                        outSnapshot: &snap
+                    )
+                    if ok {
+                        _ = TonusEngineHandle.readDebugSnapshotRaw(handlePtr: state.handlePtr, outDebug: &dbg)
+                    }
+                }
+                if ok {
+                    gotSnapshot = true
+                    if let lDst = outLPtr {
+                        if let rDst = outRPtr {
+                            for i in 0..<chunk {
+                                lDst[offset + i] = stereoScratch[i * 2]
+                                rDst[offset + i] = stereoScratch[i * 2 + 1]
+                            }
+                        } else {
+                            for i in 0..<chunk {
+                                lDst[offset + i] = 0.5 * (stereoScratch[i * 2] + stereoScratch[i * 2 + 1])
+                            }
+                        }
+                    }
+                } else {
+                    if let lDst = outLPtr {
+                        for i in 0..<chunk { lDst[offset + i] = 0 }
+                    }
+                    if let rDst = outRPtr {
+                        for i in 0..<chunk { rDst[offset + i] = 0 }
+                    }
+                }
+                offset += chunk
+            }
+            state.readIdx.pointee.store(r, ordering: .releasing)
+
+            // Zero any extra channels beyond stereo L/R if supplied by the host
+            if abl.count > 2 {
+                for chIdx in 2..<abl.count {
+                    if let extraPtr = abl[chIdx].mData?.assumingMemoryBound(to: Float.self) {
+                        for i in 0..<totalFrames { extraPtr[i] = 0 }
+                    }
+                }
+            }
+
+            // Unconditionally advance RT frame counter so trylock contention never skews latency lookup.
+            let curFrame = state.rtRenderedFrames.pointee.load(ordering: .relaxed) &+ UInt64(totalFrames)
+            state.rtRenderedFrames.pointee.store(curFrame, ordering: .releasing)
+
+            if gotSnapshot && os_unfair_lock_trylock(state.latestFrameLock) {
+                state.latestFramePtr.pointee = snap
+                state.latestDebugPtr.pointee = dbg
+                var tf = state.latestTrainerPtr.pointee
+                if TonusEngineHandle.readTrainerFrameRaw(handlePtr: state.handlePtr, outFrame: &tf) {
+                    state.latestTrainerPtr.pointee = tf
+                    let wIdx = state.trainerHistoryWriteIdx.pointee
+                    let cap = state.trainerHistoryCap
+                    state.trainerHistoryFrames[wIdx] = curFrame
+                    state.trainerHistorySnaps[wIdx] = tf
+                    state.trainerHistoryWriteIdx.pointee = (wIdx + 1) % cap
+                    let cnt = state.trainerHistoryCount.pointee
+                    if cnt < cap {
+                        state.trainerHistoryCount.pointee = cnt + 1
+                    }
+                }
+                if lastChunkFrames > 0 {
+                    state.latestStreamPtr.pointee = TonusAudioStreamInfo(
+                        sampleRate: state.sampleRate,
+                        tapSampleRate: state.tapSampleRate,
+                        channels: state.channels,
+                        lastBufferFrames: lastChunkFrames,
+                        lastPeakDb: lastPeakDb,
+                        droppedInputFrames: 0
+                    )
+                }
+                os_unfair_lock_unlock(state.latestFrameLock)
+            }
+            return noErr
+        }
+    }
+}

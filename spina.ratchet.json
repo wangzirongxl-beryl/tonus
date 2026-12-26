@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "store_files": {
+    "apple/Shared/Models/TonusStore.swift": 693
+  },
+  "store_aggregates": {
+    "android:TonusStore": 744,
+    "apple:TonusStore": 693
+  },
+  "go_files": {}
+}

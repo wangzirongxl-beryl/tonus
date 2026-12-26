@@ -1,0 +1,739 @@
+{
+  "schema_version": 1,
+  "progression_loop": [
+    "C",
+    "G",
+    "Am",
+    "F"
+  ],
+  "rhythm_chords": [
+    {
+      "id": "C",
+      "label": "C",
+      "midi": [
+        48,
+        52,
+        55,
+        60,
+        64
+      ]
+    },
+    {
+      "id": "G",
+      "label": "G",
+      "midi": [
+        43,
+        47,
+        50,
+        55,
+        59,
+        67
+      ]
+    },
+    {
+      "id": "Am",
+      "label": "Am",
+      "midi": [
+        45,
+        52,
+        57,
+        60,
+        64
+      ]
+    },
+    {
+      "id": "F",
+      "label": "F",
+      "midi": [
+        41,
+        48,
+        53,
+        57,
+        60,
+        65
+      ]
+    },
+    {
+      "id": "Em",
+      "label": "Em",
+      "midi": [
+        40,
+        47,
+        52,
+        55,
+        59,
+        64
+      ]
+    },
+    {
+      "id": "D",
+      "label": "D",
+      "midi": [
+        50,
+        57,
+        62,
+        66
+      ]
+    }
+  ],
+  "patterns": [
+    {
+      "id": "folk-island",
+      "category": "strum",
+      "name": {
+        "zh": "民谣万能扫弦 (Island)",
+        "en": "Island Strum",
+        "ja": "アイランド・ストローク",
+        "es": "Rasgueo Universal"
+      },
+      "subtitle": {
+        "zh": "下 ~ 下 上 ~ 上 下 上",
+        "en": "D ~ D U ~ U D U",
+        "ja": "D ~ D U ~ U D U",
+        "es": "↓ ~ ↓ ↑ ~ ↑ ↓ ↑"
+      },
+      "time_sig_num": 4,
+      "time_sig_den": 4,
+      "compound_6_8": false,
+      "bpm_reference": "quarter",
+      "bpm": 96,
+      "swing_bps": 5000,
+      "steps": [
+        {
+          "label": "1",
+          "type": "D",
+          "accent": true
+        },
+        {
+          "label": "&",
+          "type": "~"
+        },
+        {
+          "label": "2",
+          "type": "D"
+        },
+        {
+          "label": "&",
+          "type": "U"
+        },
+        {
+          "label": "3",
+          "type": "~"
+        },
+        {
+          "label": "&",
+          "type": "U",
+          "accent": true
+        },
+        {
+          "label": "4",
+          "type": "D"
+        },
+        {
+          "label": "&",
+          "type": "U"
+        }
+      ]
+    },
+    {
+      "id": "pop-basic-8",
+      "category": "strum",
+      "name": {
+        "zh": "流行八分切音",
+        "en": "Pop Backbeat Chuck",
+        "ja": "ポップ 8ビート・ミュート",
+        "es": "Pop con Apagado"
+      },
+      "subtitle": {
+        "zh": "2、4 拍加入轻快切音",
+        "en": "Percussive chuck on beats 2 & 4",
+        "ja": "2・4拍にミュートを配置",
+        "es": "Apagado en tiempos 2 y 4"
+      },
+      "time_sig_num": 4,
+      "time_sig_den": 4,
+      "compound_6_8": false,
+      "bpm_reference": "quarter",
+      "bpm": 104,
+      "swing_bps": 5000,
+      "steps": [
+        {
+          "label": "1",
+          "type": "D",
+          "accent": true
+        },
+        {
+          "label": "&",
+          "type": "U"
+        },
+        {
+          "label": "2",
+          "type": "X",
+          "accent": true
+        },
+        {
+          "label": "&",
+          "type": "U"
+        },
+        {
+          "label": "3",
+          "type": "D"
+        },
+        {
+          "label": "&",
+          "type": "U"
+        },
+        {
+          "label": "4",
+          "type": "X",
+          "accent": true
+        },
+        {
+          "label": "&",
+          "type": "U"
+        }
+      ]
+    },
+    {
+      "id": "rock-drive",
+      "category": "strum",
+      "name": {
+        "zh": "摇滚推动扫弦",
+        "en": "Driving Rock 8ths",
+        "ja": "ドライビング・ロック",
+        "es": "Rock Impulsivo"
+      },
+      "subtitle": {
+        "zh": "强力八分下扫推进",
+        "en": "Steady accented eighth drive",
+        "ja": "力強い8分ダウン中心",
+        "es": "Corcheas acentuadas constantes"
+      },
+      "time_sig_num": 4,
+      "time_sig_den": 4,
+      "compound_6_8": false,
+      "bpm_reference": "quarter",
+      "bpm": 118,
+      "swing_bps": 5000,
+      "steps": [
+        {
+          "label": "1",
+          "type": "D",
+          "accent": true
+        },
+        {
+          "label": "&",
+          "type": "D"
+        },
+        {
+          "label": "2",
+          "type": "D"
+        },
+        {
+          "label": "&",
+          "type": "U"
+        },
+        {
+          "label": "3",
+          "type": "D",
+          "accent": true
+        },
+        {
+          "label": "&",
+          "type": "D"
+        },
+        {
+          "label": "4",
+          "type": "D"
+        },
+        {
+          "label": "&",
+          "type": "U"
+        }
+      ]
+    },
+    {
+      "id": "waltz-34",
+      "category": "strum",
+      "name": {
+        "zh": "华尔兹三拍子",
+        "en": "Acoustic Waltz",
+        "ja": "ワルツ 3拍子",
+        "es": "Vals Acústico"
+      },
+      "subtitle": {
+        "zh": "根音下扫＋两拍轻扫",
+        "en": "Bass down + two light strums",
+        "ja": "ベース＋軽い2ストローク",
+        "es": "Bajo + dos rasgueos suaves"
+      },
+      "time_sig_num": 3,
+      "time_sig_den": 4,
+      "compound_6_8": false,
+      "bpm_reference": "quarter",
+      "bpm": 112,
+      "swing_bps": 5000,
+      "steps": [
+        {
+          "label": "1",
+          "type": "D",
+          "accent": true
+        },
+        {
+          "label": "&",
+          "type": "~"
+        },
+        {
+          "label": "2",
+          "type": "D"
+        },
+        {
+          "label": "&",
+          "type": "U"
+        },
+        {
+          "label": "3",
+          "type": "D"
+        },
+        {
+          "label": "&",
+          "type": "U"
+        }
+      ]
+    },
+    {
+      "id": "pick-5323",
+      "category": "pick",
+      "name": {
+        "zh": "经典 5323-1323 分解",
+        "en": "Classic Arpeggio",
+        "ja": "定番アルペジオ 5323",
+        "es": "Arpegio Clásico"
+      },
+      "subtitle": {
+        "zh": "抒情民谣必备右手模板",
+        "en": "P – i – m – i – a – i – m – i",
+        "ja": "バラード定番の指弾き型",
+        "es": "Patrón esencial de balada"
+      },
+      "time_sig_num": 4,
+      "time_sig_den": 4,
+      "compound_6_8": false,
+      "bpm_reference": "quarter",
+      "bpm": 82,
+      "swing_bps": 5000,
+      "steps": [
+        {
+          "label": "1",
+          "type": "P",
+          "accent": true,
+          "strings": [
+            1
+          ]
+        },
+        {
+          "label": "&",
+          "type": "i",
+          "strings": [
+            3
+          ]
+        },
+        {
+          "label": "2",
+          "type": "m",
+          "strings": [
+            4
+          ]
+        },
+        {
+          "label": "&",
+          "type": "i",
+          "strings": [
+            3
+          ]
+        },
+        {
+          "label": "3",
+          "type": "a",
+          "accent": true,
+          "strings": [
+            5
+          ]
+        },
+        {
+          "label": "&",
+          "type": "i",
+          "strings": [
+            3
+          ]
+        },
+        {
+          "label": "4",
+          "type": "m",
+          "strings": [
+            4
+          ]
+        },
+        {
+          "label": "&",
+          "type": "i",
+          "strings": [
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pick-travis",
+      "category": "pick",
+      "name": {
+        "zh": "Travis 指弹律动",
+        "en": "Travis Picking",
+        "ja": "トラヴィス・ピッキング",
+        "es": "Travis Picking"
+      },
+      "subtitle": {
+        "zh": "拇指交替低音搭配旋律弦",
+        "en": "Alternating bass thumb groove",
+        "ja": "親指オルタネイトベース",
+        "es": "Bajo alternado con pulgar"
+      },
+      "time_sig_num": 4,
+      "time_sig_den": 4,
+      "compound_6_8": false,
+      "bpm_reference": "quarter",
+      "bpm": 92,
+      "swing_bps": 5000,
+      "steps": [
+        {
+          "label": "1",
+          "type": "P",
+          "accent": true,
+          "strings": [
+            1,
+            4
+          ]
+        },
+        {
+          "label": "&",
+          "type": "i",
+          "strings": [
+            3
+          ]
+        },
+        {
+          "label": "2",
+          "type": "P",
+          "strings": [
+            2
+          ]
+        },
+        {
+          "label": "&",
+          "type": "a",
+          "strings": [
+            5
+          ]
+        },
+        {
+          "label": "3",
+          "type": "P",
+          "accent": true,
+          "strings": [
+            1
+          ]
+        },
+        {
+          "label": "&",
+          "type": "m",
+          "strings": [
+            4
+          ]
+        },
+        {
+          "label": "4",
+          "type": "P",
+          "strings": [
+            2
+          ]
+        },
+        {
+          "label": "&",
+          "type": "i",
+          "strings": [
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pick-68-ballad",
+      "category": "pick",
+      "name": {
+        "zh": "6/8 抒情摇曳分解",
+        "en": "6/8 Slow Ballad",
+        "ja": "6/8 バラード分散",
+        "es": "Balada 6/8"
+      },
+      "subtitle": {
+        "zh": "温柔起伏的六拍复合分解",
+        "en": "Compound [3,3] rolling arpeggio",
+        "ja": "揺れる[3,3]複合アルペジオ",
+        "es": "Arpegio compuesto [3,3]"
+      },
+      "time_sig_num": 6,
+      "time_sig_den": 8,
+      "compound_6_8": true,
+      "macro_grouping": [
+        3,
+        3
+      ],
+      "bpm_reference": "dotted_quarter",
+      "bpm": 58,
+      "swing_bps": 5000,
+      "steps": [
+        {
+          "label": "1",
+          "type": "P",
+          "accent": true,
+          "macro_accent": "primary",
+          "strings": [
+            0
+          ]
+        },
+        {
+          "label": "2",
+          "type": "i",
+          "strings": [
+            3
+          ]
+        },
+        {
+          "label": "3",
+          "type": "m",
+          "strings": [
+            4
+          ]
+        },
+        {
+          "label": "4",
+          "type": "a",
+          "accent": true,
+          "macro_accent": "secondary",
+          "strings": [
+            5
+          ]
+        },
+        {
+          "label": "5",
+          "type": "m",
+          "strings": [
+            4
+          ]
+        },
+        {
+          "label": "6",
+          "type": "i",
+          "strings": [
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "groove-blues",
+      "category": "groove",
+      "name": {
+        "zh": "布鲁斯摇摆 (Shuffle)",
+        "en": "Blues Shuffle",
+        "ja": "ブルース・シャッフル",
+        "es": "Blues Shuffle"
+      },
+      "subtitle": {
+        "zh": "带摇摆感的反拍跳跃",
+        "en": "Swung eighth-note bounce",
+        "ja": "跳ねるスウィング8ビート",
+        "es": "Ritmo con swing marcado"
+      },
+      "time_sig_num": 4,
+      "time_sig_den": 4,
+      "compound_6_8": false,
+      "bpm_reference": "quarter",
+      "bpm": 100,
+      "swing_bps": 6600,
+      "steps": [
+        {
+          "label": "1",
+          "type": "D",
+          "accent": true
+        },
+        {
+          "label": "&",
+          "type": "U"
+        },
+        {
+          "label": "2",
+          "type": "X",
+          "accent": true
+        },
+        {
+          "label": "&",
+          "type": "U"
+        },
+        {
+          "label": "3",
+          "type": "D",
+          "accent": true
+        },
+        {
+          "label": "&",
+          "type": "U"
+        },
+        {
+          "label": "4",
+          "type": "X",
+          "accent": true
+        },
+        {
+          "label": "&",
+          "type": "U"
+        }
+      ]
+    },
+    {
+      "id": "groove-reggae",
+      "category": "groove",
+      "name": {
+        "zh": "雷鬼反拍 (Skank)",
+        "en": "Reggae Offbeat",
+        "ja": "レゲエ・オフビート",
+        "es": "Reggae Contratiempo"
+      },
+      "subtitle": {
+        "zh": "空出正拍，强调轻快反拍",
+        "en": "Crisp chords on the '&' beats",
+        "ja": "裏拍を軽快に刻む",
+        "es": "Acentos en el contratiempo"
+      },
+      "time_sig_num": 4,
+      "time_sig_den": 4,
+      "compound_6_8": false,
+      "bpm_reference": "quarter",
+      "bpm": 86,
+      "swing_bps": 5000,
+      "steps": [
+        {
+          "label": "1",
+          "type": "-"
+        },
+        {
+          "label": "&",
+          "type": "U",
+          "accent": true
+        },
+        {
+          "label": "2",
+          "type": "X"
+        },
+        {
+          "label": "&",
+          "type": "U"
+        },
+        {
+          "label": "3",
+          "type": "-"
+        },
+        {
+          "label": "&",
+          "type": "U",
+          "accent": true
+        },
+        {
+          "label": "4",
+          "type": "X"
+        },
+        {
+          "label": "&",
+          "type": "U"
+        }
+      ]
+    },
+    {
+      "id": "groove-bossa",
+      "category": "groove",
+      "name": {
+        "zh": "巴萨诺瓦 (Bossa)",
+        "en": "Bossa Nova Feel",
+        "ja": "ボサノバ",
+        "es": "Bossa Nova"
+      },
+      "subtitle": {
+        "zh": "慵懒切分拉丁律动",
+        "en": "Syncopated Brazilian groove",
+        "ja": "心地よいシンコペーション",
+        "es": "Síncopa brasileña suave"
+      },
+      "time_sig_num": 4,
+      "time_sig_den": 4,
+      "compound_6_8": false,
+      "bpm_reference": "quarter",
+      "bpm": 112,
+      "swing_bps": 5000,
+      "steps": [
+        {
+          "label": "1",
+          "type": "P",
+          "accent": true,
+          "strings": [
+            1
+          ]
+        },
+        {
+          "label": "&",
+          "type": "m",
+          "strings": [
+            3,
+            4
+          ]
+        },
+        {
+          "label": "2",
+          "type": "-"
+        },
+        {
+          "label": "&",
+          "type": "a",
+          "accent": true,
+          "strings": [
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "label": "3",
+          "type": "P",
+          "strings": [
+            2
+          ]
+        },
+        {
+          "label": "&",
+          "type": "-"
+        },
+        {
+          "label": "4",
+          "type": "m",
+          "strings": [
+            3,
+            4
+          ]
+        },
+        {
+          "label": "&",
+          "type": "-"
+        }
+      ]
+    }
+  ]
+}

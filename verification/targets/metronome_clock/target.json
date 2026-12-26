@@ -1,0 +1,98 @@
+{
+  "target": "metronome_clock",
+  "crate": "tonus_metronome_clock",
+  "rattle": "3237c1496bb7566637d2bacf51c67d8c984d4e56",
+  "total_functions": 11,
+  "ensures_clauses": 39,
+  "zero_proof_escapes": true,
+  "oracle_passed": true,
+  "oracle_scenarios_total": 47,
+  "oracle_scenarios_passed": 47,
+  "binary_sha256": "f26f6b213de4e28754751a8f24fc0fb78dc33bc1ca0a0fe713c351575d42aaff",
+  "vectors_sha256": "07c7b7803fbb036189c93d67f47fb1b0975ac317be3ee5860336f9ba7f347d8e",
+  "vector_count": 362,
+  "inputs": {
+    "BUILD.bazel": "f8f3c20a35cc4c39146d3608424682ce615d66fa662114969e990175f3118a1f",
+    "src/main.rt": "f1a4d1bccb83dc2c975e6d7cca33933ffbbe5b0fad19e74fc935ff91a24fa5c6",
+    "proofs/Lib.antt": "b510b8cf4edabe0bf22d3006b57470800382f56961590e5572493810c38efc7d"
+  },
+  "negative_controls": [
+    {
+      "id": "nc01_inv_zero_secular_drift",
+      "invariant": "INV_ZERO_SECULAR_DRIFT",
+      "fn": "bresenham_step_period",
+      "title": "Truncating Remainder Causes Secular Tempo Drift",
+      "setup": "Accumulating integer floor(sr*60/bpm) drops fractional samples every beat.",
+      "interleaving": "Drops +1 carry branch in bresenham_step_period.",
+      "bug_without_proof": "Drifts hundreds to thousands of samples across 10,000 beats.",
+      "caught_by_antt": true,
+      "diagnostic": "error: `bresenham_step_period` has goals that its tactic doesn't prove"
+    },
+    {
+      "id": "nc02_inv_bresenham_rem_bound",
+      "invariant": "INV_ZERO_SECULAR_DRIFT",
+      "fn": "bresenham_next_rem",
+      "title": "Unbounded Remainder Overflows Denominator",
+      "setup": "rem + period_rem >= den.",
+      "interleaving": "Omits subtracting den when carry triggers.",
+      "bug_without_proof": "Accumulator grows monotonically and corrupts beat spacing.",
+      "caught_by_antt": true,
+      "diagnostic": "error: `bresenham_next_rem` has goals that its tactic doesn't prove"
+    },
+    {
+      "id": "nc03_inv_swing_sum_preservation",
+      "invariant": "INV_SWING_SUM_PRESERVATION",
+      "fn": "swing_odd_frames",
+      "title": "Uncoupled Swing Odd Slot Alters Tempo",
+      "setup": "Swung eighth pair at 66% swing.",
+      "interleaving": "Replaces exact complement beat_frames - even with beat_frames / 2.",
+      "bug_without_proof": "Swing speeds up or slows down the entire bar.",
+      "caught_by_antt": true,
+      "diagnostic": "error: `swing_odd_frames` has goals that its tactic doesn't prove"
+    },
+    {
+      "id": "nc04_inv_compound_6_8_grouping",
+      "invariant": "INV_COMPOUND_6_8_GROUPING",
+      "fn": "compound_6_8_accent",
+      "title": "Compound 6/8 Loses Secondary Macro-Beat Accent",
+      "setup": "Compound 6/8 mode at slot 3 (second dotted-quarter pulse).",
+      "interleaving": "Returns weak(0) instead of secondary macro accent(1).",
+      "bug_without_proof": "6/8 feels like 6 flat beats instead of [3,3].",
+      "caught_by_antt": true,
+      "diagnostic": "error: `compound_6_8_accent` has goals that its tactic doesn't prove"
+    },
+    {
+      "id": "nc05_inv_trainer_ramp_bounded",
+      "invariant": "INV_TRAINER_RAMP_BOUNDED",
+      "fn": "trainer_next_bpm",
+      "title": "BPM Trainer Overshoots Target Tempo",
+      "setup": "cur=139 BPM, target=140 BPM, step=+2 BPM at bar boundary.",
+      "interleaving": "Removes clamp to target_bpm_milli.",
+      "bug_without_proof": "Tempo ramps past target and breaks max BPM invariant.",
+      "caught_by_antt": true,
+      "diagnostic": "error: `trainer_next_bpm` has goals that its tactic doesn't prove"
+    },
+    {
+      "id": "nc06_inv_live_bpm_phase_continuity",
+      "invariant": "INV_LIVE_BPM_PHASE_CONTINUITY",
+      "fn": "rescale_phase_rem",
+      "title": "Mid-Beat BPM Change Leaves Unscaled Remainder Out of Bounds",
+      "setup": "old_rem=750, old_den=1000, new_den=500.",
+      "interleaving": "Keeps old_rem >= new_den instead of proportional rescale.",
+      "bug_without_proof": "Fires spurious double-click or breaks phase bound invariant.",
+      "caught_by_antt": true,
+      "diagnostic": "error: `rescale_phase_rem` has goals that its tactic doesn't prove"
+    },
+    {
+      "id": "nc07_inv_stop_reset_clean",
+      "invariant": "INV_STOP_RESET_CLEAN",
+      "fn": "transport_next_running",
+      "title": "STOP Fails to Halt Running Metronome",
+      "setup": "Running=1 receives STOP(1).",
+      "interleaving": "Drops cmd == 1 halt condition.",
+      "bug_without_proof": "Ghost clicks continue emitting after pressing Stop.",
+      "caught_by_antt": true,
+      "diagnostic": "error: `transport_next_running` has goals that its tactic doesn't prove"
+    }
+  ]
+}

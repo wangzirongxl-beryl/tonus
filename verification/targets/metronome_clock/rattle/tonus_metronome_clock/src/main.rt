@@ -1,0 +1,256 @@
+// Tonus `metronome_clock` Formal State-Machine Contracts (Rattle T2_FORMAL, Stage 1)
+//
+// Exact integer/rational arithmetic (zero IEEE-754 rounding drift):
+//   - bpm_milli: 20_000..300_000 (milli-BPM)
+//   - swing_bps: 5_000..7_500 (50.00% straight .. 75.00% dotted-eighth swing)
+//   - compound 6/8 macro accent enum: 0 = weak, 1 = secondary macro (slot 3), 2 = primary (slot 0)
+//   - bpm_reference enum: 0 = QUARTER, 1 = DOTTED_QUARTER, 2 = EIGHTH
+//   - transport cmd enum: 0 = START, 1 = STOP, 2 = RESET
+
+// 1. Bresenham exact rational remainder update (INV_ZERO_SECULAR_DRIFT)
+#[total]
+pub fn bresenham_next_rem(rem: u64, period_rem: u64, den: u64) -> u64
+    requires { (0 < den) × (den ≤ 100000000) × (rem < den) × (period_rem < den) }
+    ensures { result < den }
+    ensures { (rem + period_rem) < den → result ≡ (rem + period_rem) }
+    ensures { den ≤ (rem + period_rem) → result ≡ ((rem + period_rem) - den) }
+{
+    let sum = rem + period_rem;
+    if den <= sum { sum - den } else { sum }
+}
+
+// 2. Bresenham exact carry bit (INV_ZERO_SECULAR_DRIFT)
+#[total]
+pub fn bresenham_next_carry(rem: u64, period_rem: u64, den: u64) -> u64
+    requires { (0 < den) × (den ≤ 100000000) × (rem < den) × (period_rem < den) }
+    ensures { result ≤ 1 }
+    ensures { (rem + period_rem) < den → result ≡ 0 }
+    ensures { den ≤ (rem + period_rem) → result ≡ 1 }
+{
+    let sum = rem + period_rem;
+    if den <= sum { 1 } else { 0 }
+}
+
+// 3. Bresenham step period emission (conserves rational sum identically over 10k+ beats)
+#[total]
+pub fn bresenham_step_period(period_int: u64, rem: u64, period_rem: u64, den: u64) -> u64
+    requires { (period_int ≤ 100000000) × (0 < den) × (den ≤ 100000000) × (rem < den) × (period_rem < den) }
+    ensures { (rem + period_rem) < den → result ≡ period_int }
+    ensures { den ≤ (rem + period_rem) → result ≡ (period_int + 1) }
+    ensures { period_int ≤ result }
+    ensures { result ≤ (period_int + 1) }
+{
+    let sum = rem + period_rem;
+    if den <= sum { period_int + 1 } else { period_int }
+}
+
+// 4. Swing even slot duration (INV_SWING_SUM_PRESERVATION)
+#[total]
+pub fn swing_even_frames(beat_frames: u64, swing_bps: u64) -> u64
+    requires { (beat_frames ≤ 100000000) × (5000 ≤ swing_bps) × (swing_bps ≤ 7500) }
+    ensures { result ≡ ((beat_frames * swing_bps) / 10000) }
+    ensures { result ≤ beat_frames }
+{
+    (beat_frames * swing_bps) / 10000
+}
+
+// 5. Swing odd slot complement (guarantees even + odd == beat_frames exactly!)
+#[total]
+pub fn swing_odd_frames(beat_frames: u64, swing_bps: u64) -> u64
+    requires { (beat_frames ≤ 100000000) × (5000 ≤ swing_bps) × (swing_bps ≤ 7500) }
+    ensures { (((beat_frames * swing_bps) / 10000) + result) ≡ beat_frames }
+    ensures { result ≤ beat_frames }
+{
+    let even = swing_even_frames(beat_frames, swing_bps);
+    beat_frames - even
+}
+
+// 6. Compound 6/8 [3,3] macro-beat accent partition (INV_COMPOUND_6_8_GROUPING)
+#[total]
+pub fn compound_6_8_accent(slot: u64, compound_mode: u64) -> u64
+    ensures { slot ≡ 0 → result ≡ 2 }
+    ensures { (compound_mode ≡ 1) × (slot ≡ 3) → result ≡ 1 }
+    ensures { (compound_mode ≡ 0) × (0 < slot) → result ≡ 0 }
+    ensures { (compound_mode ≡ 1) × (slot ≡ 1) → result ≡ 0 }
+    ensures { (compound_mode ≡ 1) × (slot ≡ 2) → result ≡ 0 }
+    ensures { (compound_mode ≡ 1) × (slot ≡ 4) → result ≡ 0 }
+    ensures { (compound_mode ≡ 1) × (slot ≡ 5) → result ≡ 0 }
+    ensures { result ≤ 2 }
+{
+    if slot == 0 {
+        2
+    } else if (compound_mode == 1) & (slot == 3) {
+        1
+    } else {
+        0
+    }
+}
+
+// 7. Compound 6/8 macro-beat count per bar (INV_COMPOUND_6_8_GROUPING)
+#[total]
+pub fn compound_6_8_beats_per_bar(compound_mode: u64, bpm_ref: u64) -> u64
+    ensures { (compound_mode ≡ 1) × (bpm_ref ≡ 1) → result ≡ 2 }
+    ensures { (compound_mode ≡ 1) × (bpm_ref ≡ 2) → result ≡ 6 }
+    ensures { compound_mode ≡ 0 → result ≡ 6 }
+{
+    if (compound_mode == 1) & (bpm_ref == 1) {
+        2
+    } else {
+        6
+    }
+}
+
+// 8. Bounded bar-aligned BPM trainer ramp (INV_TRAINER_RAMP_BOUNDED)
+#[total]
+pub fn trainer_next_bpm(
+    cur_bpm_milli: u64,
+    target_bpm_milli: u64,
+    step_bpm_milli: u64,
+    bar_count: u64,
+    bars_per_step: u64,
+    sub: u64,
+    beat: u64,
+    enabled: u64
+) -> u64
+    requires {
+        (20000 ≤ cur_bpm_milli) × (cur_bpm_milli ≤ 300000) ×
+        (20000 ≤ target_bpm_milli) × (target_bpm_milli ≤ 300000) ×
+        (step_bpm_milli ≤ 50000) × (0 < bars_per_step)
+    }
+    ensures { enabled ≡ 0 → result ≡ cur_bpm_milli }
+    ensures { 0 < sub → result ≡ cur_bpm_milli }
+    ensures { 0 < beat → result ≡ cur_bpm_milli }
+    ensures { bar_count ≡ 0 → result ≡ cur_bpm_milli }
+    ensures { (enabled ≡ 1) × (sub ≡ 0) × (beat ≡ 0) × (0 < bar_count) × ((bar_count % bars_per_step) ≡ 0) × (cur_bpm_milli ≤ target_bpm_milli) → (cur_bpm_milli ≤ result) × (result ≤ target_bpm_milli) }
+    ensures { (20000 ≤ result) × (result ≤ 300000) }
+{
+    if (enabled == 1) & (sub == 0) & (beat == 0) & (0 < bar_count) & ((bar_count % bars_per_step) == 0) {
+        if cur_bpm_milli < target_bpm_milli {
+            let next = cur_bpm_milli + step_bpm_milli;
+            if target_bpm_milli < next { target_bpm_milli } else { next }
+        } else {
+            cur_bpm_milli
+        }
+    } else {
+        cur_bpm_milli
+    }
+}
+
+// 9. Mid-beat BPM change proportional phase rescale (INV_LIVE_BPM_PHASE_CONTINUITY)
+#[total]
+pub fn rescale_phase_rem(old_rem: u64, old_den: u64, new_den: u64) -> u64
+    requires {
+        (0 < old_den) × (old_den ≤ 100000000) ×
+        (old_rem < old_den) ×
+        (0 < new_den) × (new_den ≤ 100000000)
+    }
+    ensures { result ≡ ((old_rem * new_den) / old_den) }
+    ensures { result < new_den }
+{
+    (old_rem * new_den) / old_den
+}
+
+// 10. Clean transport state transition (INV_STOP_RESET_CLEAN)
+#[total]
+pub fn transport_next_running(running: u64, cmd: u64) -> u64
+    ensures { cmd ≡ 0 → result ≡ 1 }
+    ensures { cmd ≡ 1 → result ≡ 0 }
+    ensures { cmd ≡ 2 → result ≡ 0 }
+    ensures { result ≤ 1 }
+{
+    if cmd == 0 { 1 }
+    else if (cmd == 1) | (cmd == 2) { 0 }
+    else if running == 1 { 1 }
+    else { 0 }
+}
+
+// 11. Immediate event silence on STOP / RESET (INV_STOP_RESET_CLEAN)
+#[total]
+pub fn reset_counter_value(cmd: u64, current: u64) -> u64
+    ensures { cmd ≡ 2 → result ≡ 0 }
+    ensures { cmd ≢ 2 → result ≡ current }
+{
+    if cmd == 2 { 0 } else { current }
+}
+
+#[unconfined]
+fn main() {
+    loop {
+        let mut line = String::new();
+        if std::io::stdin().read_line(&mut line).unwrap() == 0 { break; }
+        let mut fields = line.split_whitespace();
+        let tag_opt = fields.next();
+        if tag_opt.is_none() { continue; }
+        let tag: u64 = tag_opt.unwrap().parse().unwrap();
+        if tag == 1 {
+            let a: u64 = fields.next().unwrap().parse().unwrap();
+            let b: u64 = fields.next().unwrap().parse().unwrap();
+            let c: u64 = fields.next().unwrap().parse().unwrap();
+            if (0 < c) & (c <= 100000000) & (a < c) & (b < c) {
+                println!("{}", bresenham_next_rem(a, b, c));
+            }
+        } else if tag == 2 {
+            let a: u64 = fields.next().unwrap().parse().unwrap();
+            let b: u64 = fields.next().unwrap().parse().unwrap();
+            let c: u64 = fields.next().unwrap().parse().unwrap();
+            if (0 < c) & (c <= 100000000) & (a < c) & (b < c) {
+                println!("{}", bresenham_next_carry(a, b, c));
+            }
+        } else if tag == 3 {
+            let a: u64 = fields.next().unwrap().parse().unwrap();
+            let b: u64 = fields.next().unwrap().parse().unwrap();
+            let c: u64 = fields.next().unwrap().parse().unwrap();
+            let d: u64 = fields.next().unwrap().parse().unwrap();
+            if (a <= 100000000) & (0 < d) & (d <= 100000000) & (b < d) & (c < d) {
+                println!("{}", bresenham_step_period(a, b, c, d));
+            }
+        } else if tag == 4 {
+            let a: u64 = fields.next().unwrap().parse().unwrap();
+            let b: u64 = fields.next().unwrap().parse().unwrap();
+            if (a <= 100000000) & (5000 <= b) & (b <= 7500) {
+                println!("{}", swing_even_frames(a, b));
+            }
+        } else if tag == 5 {
+            let a: u64 = fields.next().unwrap().parse().unwrap();
+            let b: u64 = fields.next().unwrap().parse().unwrap();
+            if (a <= 100000000) & (5000 <= b) & (b <= 7500) {
+                println!("{}", swing_odd_frames(a, b));
+            }
+        } else if tag == 6 {
+            let a: u64 = fields.next().unwrap().parse().unwrap();
+            let b: u64 = fields.next().unwrap().parse().unwrap();
+            println!("{}", compound_6_8_accent(a, b));
+        } else if tag == 7 {
+            let a: u64 = fields.next().unwrap().parse().unwrap();
+            let b: u64 = fields.next().unwrap().parse().unwrap();
+            println!("{}", compound_6_8_beats_per_bar(a, b));
+        } else if tag == 8 {
+            let a: u64 = fields.next().unwrap().parse().unwrap();
+            let b: u64 = fields.next().unwrap().parse().unwrap();
+            let c: u64 = fields.next().unwrap().parse().unwrap();
+            let d: u64 = fields.next().unwrap().parse().unwrap();
+            let e: u64 = fields.next().unwrap().parse().unwrap();
+            let f: u64 = fields.next().unwrap().parse().unwrap();
+            let g: u64 = fields.next().unwrap().parse().unwrap();
+            let h: u64 = fields.next().unwrap().parse().unwrap();
+            if (20000 <= a) & (a <= 300000) & (20000 <= b) & (b <= 300000) & (c <= 50000) & (0 < e) {
+                println!("{}", trainer_next_bpm(a, b, c, d, e, f, g, h));
+            }
+        } else if tag == 9 {
+            let a: u64 = fields.next().unwrap().parse().unwrap();
+            let b: u64 = fields.next().unwrap().parse().unwrap();
+            let c: u64 = fields.next().unwrap().parse().unwrap();
+            if (0 < b) & (b <= 100000000) & (a < b) & (0 < c) & (c <= 100000000) {
+                println!("{}", rescale_phase_rem(a, b, c));
+            }
+        } else if tag == 10 {
+            let a: u64 = fields.next().unwrap().parse().unwrap();
+            let b: u64 = fields.next().unwrap().parse().unwrap();
+            println!("{}", transport_next_running(a, b));
+        } else if tag == 11 {
+            let a: u64 = fields.next().unwrap().parse().unwrap();
+            let b: u64 = fields.next().unwrap().parse().unwrap();
+            println!("{}", reset_counter_value(a, b));
+        }
+    }
+}

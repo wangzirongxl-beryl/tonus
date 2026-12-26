@@ -1,0 +1,6 @@
+load("//bazel:rules.bzl", "rattle_binary")
+
+rattle_binary(
+    name = "tonus_music_theory",
+    deps = ["//library/std"],
+)

@@ -1,0 +1,243 @@
+// Tonus `music_theory` Formal State-Machine Contracts (Rattle T2_FORMAL, Stage 1)
+//
+// Fixed-point integer units:
+//   - frequencies: milli-Hz (mHz), A4 clamped to [415_000, 466_000]
+//   - bpm_milli: clamped to [20_000, 300_000]
+//   - accidental_pref: 0 = AUTO, 1 = SHARPS, 2 = FLATS
+//   - store_migrate_status:
+//       0 = OK_MIGRATED_V0_TO_V1
+//       1 = OK_ALREADY_V1_IDEMPOTENT
+//       2 = ERR_SCHEMA_INVALID
+//       3 = ERR_SCHEMA_UNSUPPORTED
+
+// 1. ET octave doubling invariant (INV_TEMPERAMENT_MONOTONICITY)
+#[total]
+pub fn et_octave_freq(base_mhz: u64) -> u64
+    requires { base_mhz ≤ 100000000 }
+    ensures { result ≡ (base_mhz * 2) }
+    ensures { 0 < base_mhz → base_mhz < result }
+{
+    base_mhz * 2
+}
+
+// 2. A4 calibration bounds clamp [415 Hz, 466 Hz] (INV_TEMPERAMENT_MONOTONICITY)
+#[total]
+pub fn clamp_a4_mhz(a4_mhz: u64) -> u64
+    ensures { (415000 ≤ result) × (result ≤ 466000) }
+    ensures { a4_mhz < 415000 → result ≡ 415000 }
+    ensures { 466000 < a4_mhz → result ≡ 466000 }
+    ensures { (415000 ≤ a4_mhz) × (a4_mhz ≤ 466000) → result ≡ a4_mhz }
+{
+    if a4_mhz < 415000 { 415000 }
+    else if 466000 < a4_mhz { 466000 }
+    else { a4_mhz }
+}
+
+// 3. Strict pitch monotonicity check (INV_TEMPERAMENT_MONOTONICITY)
+#[total]
+pub fn temperament_strict_order(f1_mhz: u64, f2_mhz: u64, m1: u64, m2: u64) -> bool
+    ensures { m1 < m2 → (result ≡ true ↔ f1_mhz < f2_mhz) }
+    ensures { m2 ≤ m1 → result ≡ true }
+{
+    if m1 < m2 { f1_mhz < f2_mhz } else { true }
+}
+
+// 4. Context-aware enharmonic flat/sharp selector (INV_ENHARMONIC_CONSISTENCY)
+#[total]
+pub fn use_flats_for_spelling(
+    acc_pref: u64,
+    key_sig_neg: u64,
+    tuning_is_flat: u64
+) -> bool
+    ensures { acc_pref ≡ 1 → result ≡ false }
+    ensures { acc_pref ≡ 2 → result ≡ true }
+    ensures { (acc_pref ≡ 0) × (key_sig_neg ≡ 1) → result ≡ true }
+    ensures { (acc_pref ≡ 0) × (tuning_is_flat ≡ 1) → result ≡ true }
+    ensures { (acc_pref ≡ 0) × (key_sig_neg ≡ 0) × (tuning_is_flat ≡ 0) → result ≡ false }
+{
+    if acc_pref == 1 {
+        false
+    } else if acc_pref == 2 {
+        true
+    } else {
+        (key_sig_neg == 1) | (tuning_is_flat == 1)
+    }
+}
+
+// 5. Pitch-class bijection modulo 12 (INV_ENHARMONIC_CONSISTENCY)
+#[total]
+pub fn spell_pc_index(midi: u64) -> u64
+    ensures { result ≡ (midi % 12) }
+    ensures { result < 12 }
+{
+    midi % 12
+}
+
+// 6. Capo & baseFret window constraint (INV_CHORD_VOICING_SOUNDNESS)
+#[total]
+pub fn voicing_fret_in_window(
+    fret: u64,
+    is_muted: u64,
+    capo_fret: u64,
+    base_fret: u64
+) -> bool
+    requires { (capo_fret ≤ 12) × (base_fret ≤ 24) × (fret ≤ 30) }
+    ensures { is_muted ≡ 1 → result ≡ true }
+    ensures { (is_muted ≡ 0) × (fret < capo_fret) → result ≡ false }
+    ensures { (is_muted ≡ 0) × (fret ≡ capo_fret) → result ≡ true }
+    ensures { (is_muted ≡ 0) × (capo_fret < fret) × (base_fret ≤ 1) × (4 < (fret - capo_fret)) → result ≡ false }
+    ensures { (is_muted ≡ 0) × (capo_fret < fret) × (1 < base_fret) × ((fret - capo_fret) < base_fret) → result ≡ false }
+    ensures { (is_muted ≡ 0) × (capo_fret < fret) × (1 < base_fret) × ((base_fret + 4) < (fret - capo_fret)) → result ≡ false }
+{
+    if is_muted == 1 {
+        true
+    } else if fret < capo_fret {
+        false
+    } else {
+        let rel = fret - capo_fret;
+        if rel == 0 {
+            true
+        } else if base_fret <= 1 {
+            rel <= 4
+        } else {
+            (base_fret <= rel) & (rel <= (base_fret + 4))
+        }
+    }
+}
+
+// 7. Fretted finger-span constraint (INV_CHORD_VOICING_SOUNDNESS)
+#[total]
+pub fn voicing_stretch_ok(
+    min_fretted: u64,
+    max_fretted: u64,
+    max_stretch: u64,
+    has_fretted: u64
+) -> bool
+    ensures { has_fretted ≡ 0 → result ≡ true }
+    ensures { (has_fretted ≡ 1) × (max_fretted < min_fretted) → result ≡ false }
+    ensures { (has_fretted ≡ 1) × (min_fretted ≤ max_fretted) × (max_stretch < (max_fretted - min_fretted)) → result ≡ false }
+    ensures { (has_fretted ≡ 1) × (min_fretted ≤ max_fretted) × ((max_fretted - min_fretted) ≤ max_stretch) → result ≡ true }
+{
+    if has_fretted == 0 {
+        true
+    } else if max_fretted < min_fretted {
+        false
+    } else {
+        (max_fretted - min_fretted) <= max_stretch
+    }
+}
+
+// 8. Contiguous barre-span validity (INV_CHORD_VOICING_SOUNDNESS)
+#[total]
+pub fn barre_string_ok(
+    in_barre_span: u64,
+    string_muted: u64,
+    string_fret: u64,
+    barre_fret: u64
+) -> bool
+    ensures { in_barre_span ≡ 0 → result ≡ true }
+    ensures { (in_barre_span ≡ 1) × (string_muted ≡ 1) → result ≡ false }
+    ensures { (in_barre_span ≡ 1) × (string_fret < barre_fret) → result ≡ false }
+    ensures { (in_barre_span ≡ 1) × (string_muted ≡ 0) × (barre_fret ≤ string_fret) → result ≡ true }
+{
+    if in_barre_span == 0 {
+        true
+    } else {
+        (string_muted == 0) & (barre_fret <= string_fret)
+    }
+}
+
+// 9. Fail-closed versioned persistence migration gate (INV_STORE_MIGRATION_LOSSLESS_AND_SAFE)
+#[total]
+pub fn store_migrate_status(schema_version: u64, json_valid: u64) -> u64
+    ensures { json_valid ≡ 0 → result ≡ 2 }
+    ensures { (json_valid ≡ 1) × (1 < schema_version) → result ≡ 3 }
+    ensures { (json_valid ≡ 1) × (schema_version ≡ 1) → result ≡ 1 }
+    ensures { (json_valid ≡ 1) × (schema_version ≡ 0) → result ≡ 0 }
+    ensures { result ≤ 3 }
+{
+    if json_valid == 0 {
+        2
+    } else if 1 < schema_version {
+        3
+    } else if schema_version == 1 {
+        1
+    } else {
+        0
+    }
+}
+
+// 10. BPM migration clamp [20 BPM, 300 BPM] (INV_STORE_MIGRATION_LOSSLESS_AND_SAFE)
+#[total]
+pub fn clamp_bpm_milli(bpm_milli: u64) -> u64
+    ensures { (20000 ≤ result) × (result ≤ 300000) }
+    ensures { bpm_milli < 20000 → result ≡ 20000 }
+    ensures { 300000 < bpm_milli → result ≡ 300000 }
+    ensures { (20000 ≤ bpm_milli) × (bpm_milli ≤ 300000) → result ≡ bpm_milli }
+{
+    if bpm_milli < 20000 { 20000 }
+    else if 300000 < bpm_milli { 300000 }
+    else { bpm_milli }
+}
+
+#[unconfined]
+fn main() {
+    loop {
+        let mut line = String::new();
+        if std::io::stdin().read_line(&mut line).unwrap() == 0 { break; }
+        let mut fields = line.split_whitespace();
+        let tag_opt = fields.next();
+        if tag_opt.is_none() { continue; }
+        let tag: u64 = tag_opt.unwrap().parse().unwrap();
+        if tag == 1 {
+            let a: u64 = fields.next().unwrap().parse().unwrap();
+            if a <= 100000000 {
+                println!("{}", et_octave_freq(a));
+            }
+        } else if tag == 2 {
+            let a: u64 = fields.next().unwrap().parse().unwrap();
+            println!("{}", clamp_a4_mhz(a));
+        } else if tag == 3 {
+            let a: u64 = fields.next().unwrap().parse().unwrap();
+            let b: u64 = fields.next().unwrap().parse().unwrap();
+            let c: u64 = fields.next().unwrap().parse().unwrap();
+            let d: u64 = fields.next().unwrap().parse().unwrap();
+            println!("{}", temperament_strict_order(a, b, c, d) as u64);
+        } else if tag == 4 {
+            let a: u64 = fields.next().unwrap().parse().unwrap();
+            let b: u64 = fields.next().unwrap().parse().unwrap();
+            let c: u64 = fields.next().unwrap().parse().unwrap();
+            println!("{}", use_flats_for_spelling(a, b, c) as u64);
+        } else if tag == 5 {
+            let a: u64 = fields.next().unwrap().parse().unwrap();
+            println!("{}", spell_pc_index(a));
+        } else if tag == 6 {
+            let a: u64 = fields.next().unwrap().parse().unwrap();
+            let b: u64 = fields.next().unwrap().parse().unwrap();
+            let c: u64 = fields.next().unwrap().parse().unwrap();
+            let d: u64 = fields.next().unwrap().parse().unwrap();
+            if (c <= 12) & (d <= 24) & (a <= 30) {
+                println!("{}", voicing_fret_in_window(a, b, c, d) as u64);
+            }
+        } else if tag == 7 {
+            let a: u64 = fields.next().unwrap().parse().unwrap();
+            let b: u64 = fields.next().unwrap().parse().unwrap();
+            let c: u64 = fields.next().unwrap().parse().unwrap();
+            let d: u64 = fields.next().unwrap().parse().unwrap();
+            println!("{}", voicing_stretch_ok(a, b, c, d) as u64);
+        } else if tag == 8 {
+            let a: u64 = fields.next().unwrap().parse().unwrap();
+            let b: u64 = fields.next().unwrap().parse().unwrap();
+            let c: u64 = fields.next().unwrap().parse().unwrap();
+            let d: u64 = fields.next().unwrap().parse().unwrap();
+            println!("{}", barre_string_ok(a, b, c, d) as u64);
+        } else if tag == 9 {
+            let a: u64 = fields.next().unwrap().parse().unwrap();
+            let b: u64 = fields.next().unwrap().parse().unwrap();
+            println!("{}", store_migrate_status(a, b));
+        } else if tag == 10 {
+            let a: u64 = fields.next().unwrap().parse().unwrap();
+            println!("{}", clamp_bpm_milli(a));
+        }
+    }
+}

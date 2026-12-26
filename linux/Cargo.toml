@@ -1,0 +1,20 @@
+[package]
+name = "tonus-linux"
+version = "1.0.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+gtk4 = { version = "0.9", features = ["v4_14"] }
+libadwaita = { version = "0.7", features = ["v1_5"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tonus-dsp = { path = "../core/tonus-dsp" }
+tonus-rt = { path = "../core-rt" }
+tonus-theory = { path = "../core/tonus-theory" }
+tonus-store = { path = "../core/tonus-store" }
+tonus-app = { path = "../core/tonus-app" }
+
+[build-dependencies]
+pkg-config = "0.3"
+cc = "1.1"

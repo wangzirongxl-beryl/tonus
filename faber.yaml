@@ -1,0 +1,91 @@
+version: 1
+project:
+  id: "tonus"
+  name: "Tonus"
+platforms:
+  macos: {minOS: "26.0", targetOS: "26.0"}
+  ios: {minOS: "26.0", targetOS: "26.0"}
+  android: {minSdk: 28, targetSdk: 37, compileSdk: 37, material: "1.14"}
+  linux: {gtk: "4.14", libadwaita: "1.5"}
+  windows: {minOS: "10.0.19041", targetOS: "10.0.26100", winAppSDK: "1.6"}
+  web: {baseline: "2026", wcag: "2.2"}
+token_prefixes:
+  - "tonus"
+exclude:
+  - "verification/**"
+targets:
+  web:
+    platform: web
+    app: "http://127.0.0.1:5173"
+    posture: desktop
+    viewport: [1440, 900]
+  macos:
+    platform: macos
+    app: "/Applications/Tonus.app"
+    posture: desktop
+    viewport: [1120, 740]
+  ios:
+    platform: ios
+    app: "com.lixiaolai.tonus"
+    posture: phone
+    viewport: [393, 852]
+  android:
+    platform: android
+    app: "com.lixiaolai.tonus"
+    posture: phone
+    viewport: [412, 915]
+  linux:
+    platform: linux
+    app: "com.lixiaolai.tonus"
+    posture: desktop
+    viewport: [1140, 740]
+  windows:
+    platform: windows
+    app: "Tonus.App"
+    posture: desktop
+    viewport: [1120, 740]
+routes:
+  tuner:
+    title: "Tuner"
+    web: {open: "/tuner"}
+  metronome:
+    title: "Metronome"
+    web: {open: "/metronome"}
+  chords:
+    title: "Chords"
+    web: {open: "/chords"}
+  rhythms:
+    title: "Rhythms"
+    web: {open: "/rhythms"}
+  settings:
+    title: "Settings"
+    web: {open: "/settings"}
+fixtures:
+  resting:
+    web: {ready: "main"}
+  active_pitch_lock:
+    web: {ready: "main"}
+  manual_peg_lock:
+    web: {ready: "main"}
+  bass_b0_lock:
+    web: {ready: "main"}
+  metronome_mid_beat_trainer_on:
+    web: {ready: "main"}
+  compound_6_8:
+    web: {ready: "main"}
+  chord_capo_base_fret:
+    web: {ready: "main"}
+  left_handed:
+    web: {ready: "main"}
+  rhythm_playback:
+    web: {ready: "main"}
+  settings_toggles_on:
+    web: {ready: "main"}
+matrix:
+  tuner_light_en: {target: "web", route: "tuner", fixture: "resting", theme: light, locale: "en"}
+  tuner_dark_zh: {target: "web", route: "tuner", fixture: "active_pitch_lock", theme: dark, locale: "zh"}
+  tuner_bass_b0_ja: {target: "web", route: "tuner", fixture: "bass_b0_lock", theme: dark, locale: "ja"}
+  metronome_trainer_en: {target: "web", route: "metronome", fixture: "metronome_mid_beat_trainer_on", theme: dark, locale: "en"}
+  chords_capo_es: {target: "web", route: "chords", fixture: "chord_capo_base_fret", theme: light, locale: "es"}
+  rhythms_playback_zh: {target: "web", route: "rhythms", fixture: "rhythm_playback", theme: dark, locale: "zh"}
+  settings_toggles_on_en: {target: "web", route: "settings", fixture: "settings_toggles_on", theme: dark, locale: "en"}

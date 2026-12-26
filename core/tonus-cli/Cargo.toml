@@ -1,0 +1,13 @@
+[package]
+name = "tonus-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+tonus-dsp = { path = "../tonus-dsp" }
+tonus-theory = { path = "../tonus-theory" }
+tonus-store = { path = "../tonus-store" }
+
+[lints]
+workspace = true

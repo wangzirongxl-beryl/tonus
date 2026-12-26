@@ -1,0 +1,10 @@
+language = "C"
+pragma_once = false
+include_guard = "TONUS_H"
+cpp_compat = true
+tab_width = 4
+style = "both"
+
+[export]
+include = ["TonusEngine"]
+prefix = ""

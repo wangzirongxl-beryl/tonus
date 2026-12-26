@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Tonus
+GenericName=Instrument Tuner
+Comment=Precision tuner, metronome, chord library, and rhythm trainer
+Exec=tonus-linux
+Icon=com.lixiaolai.tonus
+Terminal=false
+Type=Application
+Categories=AudioVideo;Audio;Music;
+StartupNotify=true

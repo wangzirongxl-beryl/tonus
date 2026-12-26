@@ -1,0 +1,35 @@
+{
+  "abi_version": 1,
+  "contract_sha256": "f38c27f5425e396d7f09b842551d81dedb7a5c26174c8efae94d555258aac0dd",
+  "core_sha256": "9a03b0cff31b21a652e1382e16affa57e82a10c2eb11167d5401113fbc12f15b",
+  "platforms": {
+    "ios": {
+      "target": "aarch64-apple-ios",
+      "artifact_path": "generated/artifacts/ios.dylib",
+      "artifact_sha256": "0358c350da243d777fcb63989239166ef353f52ee539182f652b8684d2928469",
+      "symbols": [
+        "spina_kernel_abi_version",
+        "spina_kernel_open",
+        "spina_kernel_dispatch",
+        "spina_kernel_snapshot",
+        "spina_kernel_poll_effects",
+        "spina_kernel_close",
+        "spina_buf_free"
+      ]
+    },
+    "macos": {
+      "target": "aarch64-apple-darwin",
+      "artifact_path": "generated/artifacts/macos.dylib",
+      "artifact_sha256": "01af991acc503f6b8e7a6b640f09addd7200b2d4489c3c77223ea15728e74058",
+      "symbols": [
+        "spina_kernel_abi_version",
+        "spina_kernel_open",
+        "spina_kernel_dispatch",
+        "spina_kernel_snapshot",
+        "spina_kernel_poll_effects",
+        "spina_kernel_close",
+        "spina_buf_free"
+      ]
+    }
+  }
+}

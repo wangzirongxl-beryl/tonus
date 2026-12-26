@@ -1,0 +1,13 @@
+{
+  "app": "tonus",
+  "commands": [
+    "tonus_engine_set_config",
+    "tonus_engine_process_block",
+    "tonus_engine_trigger_pluck",
+    "tonus_metro_configure",
+    "tonus_metro_transport",
+    "tonus_theory_spell_note",
+    "tonus_theory_solve_chords",
+    "tonus_store_migrate_json"
+  ]
+}

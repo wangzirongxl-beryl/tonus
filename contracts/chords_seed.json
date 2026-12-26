@@ -1,0 +1,650 @@
+{
+  "schema_version": 1,
+  "chords": [
+    {
+      "id": "C",
+      "name": "C",
+      "root_pc": 0,
+      "quality": "major",
+      "category": "major",
+      "pitch_classes": [
+        0,
+        4,
+        7
+      ],
+      "required_pitch_classes": [
+        0,
+        4
+      ],
+      "frets": [
+        -1,
+        3,
+        2,
+        0,
+        1,
+        0
+      ],
+      "fingers": [
+        0,
+        3,
+        2,
+        0,
+        1,
+        0
+      ],
+      "base_fret": 1,
+      "tip": {
+        "zh": "入门最常用和弦之一，注意避开 6 弦。",
+        "en": "Essential open chord; mute or avoid the 6th string.",
+        "ja": "定番のオープンコード。6弦をミュートします。",
+        "es": "Acorde abierto esencial; evita la 6ª cuerda."
+      }
+    },
+    {
+      "id": "G",
+      "name": "G",
+      "root_pc": 7,
+      "quality": "major",
+      "category": "major",
+      "pitch_classes": [
+        7,
+        11,
+        2
+      ],
+      "required_pitch_classes": [
+        7,
+        11
+      ],
+      "frets": [
+        3,
+        2,
+        0,
+        0,
+        0,
+        3
+      ],
+      "fingers": [
+        2,
+        1,
+        0,
+        0,
+        0,
+        3
+      ],
+      "base_fret": 1,
+      "tip": {
+        "zh": "饱满明亮，民谣扫弦的核心和弦。",
+        "en": "Full and resonant core strumming chord.",
+        "ja": "明るく力強いストロークの定番コード。",
+        "es": "Acorde brillante y lleno para rasgueo."
+      }
+    },
+    {
+      "id": "D",
+      "name": "D",
+      "root_pc": 2,
+      "quality": "major",
+      "category": "major",
+      "pitch_classes": [
+        2,
+        6,
+        9
+      ],
+      "required_pitch_classes": [
+        2,
+        6
+      ],
+      "frets": [
+        -1,
+        -1,
+        0,
+        2,
+        3,
+        2
+      ],
+      "fingers": [
+        0,
+        0,
+        0,
+        1,
+        3,
+        2
+      ],
+      "base_fret": 1,
+      "tip": {
+        "zh": "只弹奏 4 到 1 弦，手指呈三角排列。",
+        "en": "Strum strings 4–1 with a compact triangle shape.",
+        "ja": "4弦から1弦を三角形のフォームで弾きます。",
+        "es": "Rasguea de la 4ª a la 1ª cuerda en triángulo."
+      }
+    },
+    {
+      "id": "A",
+      "name": "A",
+      "root_pc": 9,
+      "quality": "major",
+      "category": "major",
+      "pitch_classes": [
+        9,
+        1,
+        4
+      ],
+      "required_pitch_classes": [
+        9,
+        1
+      ],
+      "frets": [
+        -1,
+        0,
+        2,
+        2,
+        2,
+        0
+      ],
+      "fingers": [
+        0,
+        0,
+        1,
+        2,
+        3,
+        0
+      ],
+      "base_fret": 1,
+      "tip": {
+        "zh": "三根手指紧凑排在 2 品，注意留出 1 弦空弦空间。",
+        "en": "Cluster three fingers on fret 2 while leaving the high E open.",
+        "ja": "2フレットに3指をまとめ、1弦の開放を残します。",
+        "es": "Agrupa tres dedos en el traste 2 dejando la 1ª al aire."
+      }
+    },
+    {
+      "id": "E",
+      "name": "E",
+      "root_pc": 4,
+      "quality": "major",
+      "category": "major",
+      "pitch_classes": [
+        4,
+        8,
+        11
+      ],
+      "required_pitch_classes": [
+        4,
+        8
+      ],
+      "frets": [
+        0,
+        2,
+        2,
+        1,
+        0,
+        0
+      ],
+      "fingers": [
+        0,
+        2,
+        3,
+        1,
+        0,
+        0
+      ],
+      "base_fret": 1,
+      "tip": {
+        "zh": "六根弦全部共鸣，音色厚实开放。",
+        "en": "All six strings ring for a thick open voicing.",
+        "ja": "全6弦が響く厚みのあるオープンフォーム。",
+        "es": "Las seis cuerdas suenan con gran resonancia."
+      }
+    },
+    {
+      "id": "F",
+      "name": "F",
+      "root_pc": 5,
+      "quality": "major",
+      "category": "major",
+      "pitch_classes": [
+        5,
+        9,
+        0
+      ],
+      "required_pitch_classes": [
+        5,
+        9
+      ],
+      "frets": [
+        1,
+        3,
+        3,
+        2,
+        1,
+        1
+      ],
+      "fingers": [
+        1,
+        3,
+        4,
+        2,
+        1,
+        1
+      ],
+      "base_fret": 1,
+      "barre": {
+        "fret": 1,
+        "from_string": 0,
+        "to_string": 5
+      },
+      "tip": {
+        "zh": "经典 1 品大横按，食指侧边贴近品丝更省力。",
+        "en": "Classic 1st-fret barre; roll the index slightly toward the fret wire.",
+        "ja": "1フレット定番バレー。人差し指の側面をフレットに寄せます。",
+        "es": "Cejilla clásica en el traste 1 cerca del traste metálico."
+      }
+    },
+    {
+      "id": "Am",
+      "name": "Am",
+      "root_pc": 9,
+      "quality": "minor",
+      "category": "minor",
+      "pitch_classes": [
+        9,
+        0,
+        4
+      ],
+      "required_pitch_classes": [
+        9,
+        0
+      ],
+      "frets": [
+        -1,
+        0,
+        2,
+        2,
+        1,
+        0
+      ],
+      "fingers": [
+        0,
+        0,
+        2,
+        3,
+        1,
+        0
+      ],
+      "base_fret": 1,
+      "tip": {
+        "zh": "柔和忧郁，与 C、F、G 组成万能流行进行。",
+        "en": "Warm minor staple pairing naturally with C, F, and G.",
+        "ja": "C・F・Gと相性抜群の定番マイナーコード。",
+        "es": "Acorde menor esencial junto a C, F y G."
+      }
+    },
+    {
+      "id": "Em",
+      "name": "Em",
+      "root_pc": 4,
+      "quality": "minor",
+      "category": "minor",
+      "pitch_classes": [
+        4,
+        7,
+        11
+      ],
+      "required_pitch_classes": [
+        4,
+        7
+      ],
+      "frets": [
+        0,
+        2,
+        2,
+        0,
+        0,
+        0
+      ],
+      "fingers": [
+        0,
+        2,
+        3,
+        0,
+        0,
+        0
+      ],
+      "base_fret": 1,
+      "tip": {
+        "zh": "吉他上最容易按的和弦，仅需两指。",
+        "en": "Simplest two-finger open chord on guitar.",
+        "ja": "2本指だけで押さえられる最も簡単なコード。",
+        "es": "El acorde más fácil de la guitarra con dos dedos."
+      }
+    },
+    {
+      "id": "Dm",
+      "name": "Dm",
+      "root_pc": 2,
+      "quality": "minor",
+      "category": "minor",
+      "pitch_classes": [
+        2,
+        5,
+        9
+      ],
+      "required_pitch_classes": [
+        2,
+        5
+      ],
+      "frets": [
+        -1,
+        -1,
+        0,
+        2,
+        3,
+        1
+      ],
+      "fingers": [
+        0,
+        0,
+        0,
+        2,
+        3,
+        1
+      ],
+      "base_fret": 1,
+      "tip": {
+        "zh": "从 4 弦空弦开始弹奏，常用于抒情分解。",
+        "en": "Strum from the open 4th string; ideal for ballads.",
+        "ja": "4弦開放から弾き、バラードに最適です。",
+        "es": "Toca desde la 4ª cuerda al aire; ideal para baladas."
+      }
+    },
+    {
+      "id": "Bm",
+      "name": "Bm",
+      "root_pc": 11,
+      "quality": "minor",
+      "category": "minor",
+      "pitch_classes": [
+        11,
+        2,
+        6
+      ],
+      "required_pitch_classes": [
+        11,
+        2
+      ],
+      "frets": [
+        -1,
+        2,
+        4,
+        4,
+        3,
+        2
+      ],
+      "fingers": [
+        0,
+        1,
+        3,
+        4,
+        2,
+        1
+      ],
+      "base_fret": 1,
+      "barre": {
+        "fret": 2,
+        "from_string": 1,
+        "to_string": 5
+      },
+      "tip": {
+        "zh": "2 品横按和弦，食指压住 5 至 1 弦即可。",
+        "en": "2nd-fret minor barre spanning strings 5 through 1.",
+        "ja": "2フレットで5弦から1弦をバレーします。",
+        "es": "Cejilla menor en el traste 2 de la 5ª a la 1ª cuerda."
+      }
+    },
+    {
+      "id": "G7",
+      "name": "G7",
+      "root_pc": 7,
+      "quality": "dom7",
+      "category": "seventh",
+      "pitch_classes": [
+        7,
+        11,
+        2,
+        5
+      ],
+      "required_pitch_classes": [
+        7,
+        11,
+        5
+      ],
+      "frets": [
+        3,
+        2,
+        0,
+        0,
+        0,
+        1
+      ],
+      "fingers": [
+        3,
+        2,
+        0,
+        0,
+        0,
+        1
+      ],
+      "base_fret": 1,
+      "tip": {
+        "zh": "强烈的解决倾向，常在回到 C 和弦前使用。",
+        "en": "Strong dominant pull resolving cleanly to C.",
+        "ja": "Cへ強く解決するドミナント7th。",
+        "es": "Fuerte tensión dominante que resuelve en C."
+      }
+    },
+    {
+      "id": "C7",
+      "name": "C7",
+      "root_pc": 0,
+      "quality": "dom7",
+      "category": "seventh",
+      "pitch_classes": [
+        0,
+        4,
+        7,
+        10
+      ],
+      "required_pitch_classes": [
+        0,
+        4,
+        10
+      ],
+      "frets": [
+        -1,
+        3,
+        2,
+        3,
+        1,
+        0
+      ],
+      "fingers": [
+        0,
+        3,
+        2,
+        4,
+        1,
+        0
+      ],
+      "base_fret": 1,
+      "tip": {
+        "zh": "在 C 和弦基础上小指按住 3 弦 3 品。",
+        "en": "Add pinky on string 3 fret 3 to an open C shape.",
+        "ja": "Cの形に小指で3弦3フレットを加えます。",
+        "es": "Añade el meñique en la 3ª cuerda traste 3."
+      }
+    },
+    {
+      "id": "E7",
+      "name": "E7",
+      "root_pc": 4,
+      "quality": "dom7",
+      "category": "seventh",
+      "pitch_classes": [
+        4,
+        8,
+        11,
+        2
+      ],
+      "required_pitch_classes": [
+        4,
+        8,
+        2
+      ],
+      "frets": [
+        0,
+        2,
+        0,
+        1,
+        0,
+        0
+      ],
+      "fingers": [
+        0,
+        2,
+        0,
+        1,
+        0,
+        0
+      ],
+      "base_fret": 1,
+      "tip": {
+        "zh": "布鲁斯风味十足，非常易于转换。",
+        "en": "Bluesy open dominant voicing with fast transitions.",
+        "ja": "ブルース感があり押さえ替えも容易です。",
+        "es": "Sonido blues muy fácil de cambiar."
+      }
+    },
+    {
+      "id": "A7",
+      "name": "A7",
+      "root_pc": 9,
+      "quality": "dom7",
+      "category": "seventh",
+      "pitch_classes": [
+        9,
+        1,
+        4,
+        7
+      ],
+      "required_pitch_classes": [
+        9,
+        1,
+        7
+      ],
+      "frets": [
+        -1,
+        0,
+        2,
+        0,
+        2,
+        0
+      ],
+      "fingers": [
+        0,
+        0,
+        2,
+        0,
+        3,
+        0
+      ],
+      "base_fret": 1,
+      "tip": {
+        "zh": "清脆明亮的属七和弦，常见于民谣过门。",
+        "en": "Crisp open turnaround seventh chord.",
+        "ja": "フォークの経過和音に最適な明るい7th。",
+        "es": "Séptima brillante muy común en folk."
+      }
+    },
+    {
+      "id": "Dsus4",
+      "name": "Dsus4",
+      "root_pc": 2,
+      "quality": "sus4",
+      "category": "open",
+      "pitch_classes": [
+        2,
+        7,
+        9
+      ],
+      "required_pitch_classes": [
+        2,
+        7,
+        9
+      ],
+      "frets": [
+        -1,
+        -1,
+        0,
+        2,
+        3,
+        3
+      ],
+      "fingers": [
+        0,
+        0,
+        0,
+        1,
+        2,
+        3
+      ],
+      "base_fret": 1,
+      "tip": {
+        "zh": "与 D 和弦交替弹奏，轻松营造层次感。",
+        "en": "Alternate with D major for effortless lift.",
+        "ja": "Dと交互に弾くと豊かな動きが生まれます。",
+        "es": "Alterna con D para crear movimiento."
+      }
+    },
+    {
+      "id": "Cadd9",
+      "name": "Cadd9",
+      "root_pc": 0,
+      "quality": "add9",
+      "category": "open",
+      "pitch_classes": [
+        0,
+        4,
+        7,
+        2
+      ],
+      "required_pitch_classes": [
+        0,
+        4,
+        2
+      ],
+      "frets": [
+        -1,
+        3,
+        2,
+        0,
+        3,
+        0
+      ],
+      "fingers": [
+        0,
+        2,
+        1,
+        0,
+        3,
+        0
+      ],
+      "base_fret": 1,
+      "tip": {
+        "zh": "保留 2 弦 3 品与 G 和弦衔接，留出 1 弦空弦共鸣。",
+        "en": "Anchor string 2 fret 3 when moving to G and leave the high E open.",
+        "ja": "2弦3フレットを残してGへ移行し、1弦は開放で響かせます。",
+        "es": "Mantén la 2ª en traste 3 hacia G y deja la 1ª al aire."
+      }
+    }
+  ]
+}

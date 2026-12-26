@@ -1,0 +1,1815 @@
+{
+  "schema": "tonus-music-theory-vectors.v1",
+  "target": "music_theory",
+  "vector_count": 162,
+  "vectors": [
+    {
+      "id": "mt-0001",
+      "tag": 1,
+      "action": "et_octave_freq",
+      "inputs": [
+        30868
+      ],
+      "expected": 61736
+    },
+    {
+      "id": "mt-0002",
+      "tag": 1,
+      "action": "et_octave_freq",
+      "inputs": [
+        82407
+      ],
+      "expected": 164814
+    },
+    {
+      "id": "mt-0003",
+      "tag": 1,
+      "action": "et_octave_freq",
+      "inputs": [
+        440000
+      ],
+      "expected": 880000
+    },
+    {
+      "id": "mt-0004",
+      "tag": 1,
+      "action": "et_octave_freq",
+      "inputs": [
+        880000
+      ],
+      "expected": 1760000
+    },
+    {
+      "id": "mt-0005",
+      "tag": 2,
+      "action": "clamp_a4_mhz",
+      "inputs": [
+        400000
+      ],
+      "expected": 415000
+    },
+    {
+      "id": "mt-0006",
+      "tag": 2,
+      "action": "clamp_a4_mhz",
+      "inputs": [
+        414999
+      ],
+      "expected": 415000
+    },
+    {
+      "id": "mt-0007",
+      "tag": 2,
+      "action": "clamp_a4_mhz",
+      "inputs": [
+        415000
+      ],
+      "expected": 415000
+    },
+    {
+      "id": "mt-0008",
+      "tag": 2,
+      "action": "clamp_a4_mhz",
+      "inputs": [
+        440000
+      ],
+      "expected": 440000
+    },
+    {
+      "id": "mt-0009",
+      "tag": 2,
+      "action": "clamp_a4_mhz",
+      "inputs": [
+        442000
+      ],
+      "expected": 442000
+    },
+    {
+      "id": "mt-0010",
+      "tag": 2,
+      "action": "clamp_a4_mhz",
+      "inputs": [
+        466000
+      ],
+      "expected": 466000
+    },
+    {
+      "id": "mt-0011",
+      "tag": 2,
+      "action": "clamp_a4_mhz",
+      "inputs": [
+        466001
+      ],
+      "expected": 466000
+    },
+    {
+      "id": "mt-0012",
+      "tag": 2,
+      "action": "clamp_a4_mhz",
+      "inputs": [
+        480000
+      ],
+      "expected": 466000
+    },
+    {
+      "id": "mt-0013",
+      "tag": 3,
+      "action": "temperament_strict_order",
+      "inputs": [
+        82407,
+        87307,
+        40,
+        41
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0014",
+      "tag": 3,
+      "action": "temperament_strict_order",
+      "inputs": [
+        87307,
+        82407,
+        40,
+        41
+      ],
+      "expected": 0
+    },
+    {
+      "id": "mt-0015",
+      "tag": 3,
+      "action": "temperament_strict_order",
+      "inputs": [
+        440000,
+        440000,
+        69,
+        69
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0016",
+      "tag": 3,
+      "action": "temperament_strict_order",
+      "inputs": [
+        440000,
+        440000,
+        69,
+        70
+      ],
+      "expected": 0
+    },
+    {
+      "id": "mt-0017",
+      "tag": 4,
+      "action": "use_flats_for_spelling",
+      "inputs": [
+        0,
+        0,
+        0
+      ],
+      "expected": 0
+    },
+    {
+      "id": "mt-0018",
+      "tag": 4,
+      "action": "use_flats_for_spelling",
+      "inputs": [
+        0,
+        0,
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0019",
+      "tag": 4,
+      "action": "use_flats_for_spelling",
+      "inputs": [
+        0,
+        1,
+        0
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0020",
+      "tag": 4,
+      "action": "use_flats_for_spelling",
+      "inputs": [
+        0,
+        1,
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0021",
+      "tag": 4,
+      "action": "use_flats_for_spelling",
+      "inputs": [
+        1,
+        0,
+        0
+      ],
+      "expected": 0
+    },
+    {
+      "id": "mt-0022",
+      "tag": 4,
+      "action": "use_flats_for_spelling",
+      "inputs": [
+        1,
+        0,
+        1
+      ],
+      "expected": 0
+    },
+    {
+      "id": "mt-0023",
+      "tag": 4,
+      "action": "use_flats_for_spelling",
+      "inputs": [
+        1,
+        1,
+        0
+      ],
+      "expected": 0
+    },
+    {
+      "id": "mt-0024",
+      "tag": 4,
+      "action": "use_flats_for_spelling",
+      "inputs": [
+        1,
+        1,
+        1
+      ],
+      "expected": 0
+    },
+    {
+      "id": "mt-0025",
+      "tag": 4,
+      "action": "use_flats_for_spelling",
+      "inputs": [
+        2,
+        0,
+        0
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0026",
+      "tag": 4,
+      "action": "use_flats_for_spelling",
+      "inputs": [
+        2,
+        0,
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0027",
+      "tag": 4,
+      "action": "use_flats_for_spelling",
+      "inputs": [
+        2,
+        1,
+        0
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0028",
+      "tag": 4,
+      "action": "use_flats_for_spelling",
+      "inputs": [
+        2,
+        1,
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0029",
+      "tag": 5,
+      "action": "spell_pc_index",
+      "inputs": [
+        23
+      ],
+      "expected": 11
+    },
+    {
+      "id": "mt-0030",
+      "tag": 5,
+      "action": "spell_pc_index",
+      "inputs": [
+        26
+      ],
+      "expected": 2
+    },
+    {
+      "id": "mt-0031",
+      "tag": 5,
+      "action": "spell_pc_index",
+      "inputs": [
+        29
+      ],
+      "expected": 5
+    },
+    {
+      "id": "mt-0032",
+      "tag": 5,
+      "action": "spell_pc_index",
+      "inputs": [
+        32
+      ],
+      "expected": 8
+    },
+    {
+      "id": "mt-0033",
+      "tag": 5,
+      "action": "spell_pc_index",
+      "inputs": [
+        35
+      ],
+      "expected": 11
+    },
+    {
+      "id": "mt-0034",
+      "tag": 5,
+      "action": "spell_pc_index",
+      "inputs": [
+        38
+      ],
+      "expected": 2
+    },
+    {
+      "id": "mt-0035",
+      "tag": 5,
+      "action": "spell_pc_index",
+      "inputs": [
+        41
+      ],
+      "expected": 5
+    },
+    {
+      "id": "mt-0036",
+      "tag": 5,
+      "action": "spell_pc_index",
+      "inputs": [
+        44
+      ],
+      "expected": 8
+    },
+    {
+      "id": "mt-0037",
+      "tag": 5,
+      "action": "spell_pc_index",
+      "inputs": [
+        47
+      ],
+      "expected": 11
+    },
+    {
+      "id": "mt-0038",
+      "tag": 5,
+      "action": "spell_pc_index",
+      "inputs": [
+        50
+      ],
+      "expected": 2
+    },
+    {
+      "id": "mt-0039",
+      "tag": 5,
+      "action": "spell_pc_index",
+      "inputs": [
+        53
+      ],
+      "expected": 5
+    },
+    {
+      "id": "mt-0040",
+      "tag": 5,
+      "action": "spell_pc_index",
+      "inputs": [
+        56
+      ],
+      "expected": 8
+    },
+    {
+      "id": "mt-0041",
+      "tag": 5,
+      "action": "spell_pc_index",
+      "inputs": [
+        59
+      ],
+      "expected": 11
+    },
+    {
+      "id": "mt-0042",
+      "tag": 5,
+      "action": "spell_pc_index",
+      "inputs": [
+        62
+      ],
+      "expected": 2
+    },
+    {
+      "id": "mt-0043",
+      "tag": 5,
+      "action": "spell_pc_index",
+      "inputs": [
+        65
+      ],
+      "expected": 5
+    },
+    {
+      "id": "mt-0044",
+      "tag": 5,
+      "action": "spell_pc_index",
+      "inputs": [
+        68
+      ],
+      "expected": 8
+    },
+    {
+      "id": "mt-0045",
+      "tag": 5,
+      "action": "spell_pc_index",
+      "inputs": [
+        71
+      ],
+      "expected": 11
+    },
+    {
+      "id": "mt-0046",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0047",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        0,
+        0,
+        0,
+        5
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0048",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        0,
+        0,
+        2,
+        1
+      ],
+      "expected": 0
+    },
+    {
+      "id": "mt-0049",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        0,
+        0,
+        2,
+        5
+      ],
+      "expected": 0
+    },
+    {
+      "id": "mt-0050",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        0,
+        0,
+        3,
+        1
+      ],
+      "expected": 0
+    },
+    {
+      "id": "mt-0051",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        0,
+        0,
+        3,
+        5
+      ],
+      "expected": 0
+    },
+    {
+      "id": "mt-0052",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0053",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        0,
+        1,
+        0,
+        5
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0054",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0055",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        0,
+        1,
+        2,
+        5
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0056",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        0,
+        1,
+        3,
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0057",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        0,
+        1,
+        3,
+        5
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0058",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        2,
+        0,
+        0,
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0059",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        2,
+        0,
+        0,
+        5
+      ],
+      "expected": 0
+    },
+    {
+      "id": "mt-0060",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        2,
+        0,
+        2,
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0061",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        2,
+        0,
+        2,
+        5
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0062",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        2,
+        0,
+        3,
+        1
+      ],
+      "expected": 0
+    },
+    {
+      "id": "mt-0063",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        2,
+        0,
+        3,
+        5
+      ],
+      "expected": 0
+    },
+    {
+      "id": "mt-0064",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        2,
+        1,
+        0,
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0065",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        2,
+        1,
+        0,
+        5
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0066",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        2,
+        1,
+        2,
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0067",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        2,
+        1,
+        2,
+        5
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0068",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        2,
+        1,
+        3,
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0069",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        2,
+        1,
+        3,
+        5
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0070",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        3,
+        0,
+        0,
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0071",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        3,
+        0,
+        0,
+        5
+      ],
+      "expected": 0
+    },
+    {
+      "id": "mt-0072",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        3,
+        0,
+        2,
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0073",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        3,
+        0,
+        2,
+        5
+      ],
+      "expected": 0
+    },
+    {
+      "id": "mt-0074",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        3,
+        0,
+        3,
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0075",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        3,
+        0,
+        3,
+        5
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0076",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        3,
+        1,
+        0,
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0077",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        3,
+        1,
+        0,
+        5
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0078",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        3,
+        1,
+        2,
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0079",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        3,
+        1,
+        2,
+        5
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0080",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        3,
+        1,
+        3,
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0081",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        3,
+        1,
+        3,
+        5
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0082",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        5,
+        0,
+        0,
+        1
+      ],
+      "expected": 0
+    },
+    {
+      "id": "mt-0083",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        5,
+        0,
+        0,
+        5
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0084",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        5,
+        0,
+        2,
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0085",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        5,
+        0,
+        2,
+        5
+      ],
+      "expected": 0
+    },
+    {
+      "id": "mt-0086",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        5,
+        0,
+        3,
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0087",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        5,
+        0,
+        3,
+        5
+      ],
+      "expected": 0
+    },
+    {
+      "id": "mt-0088",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        5,
+        1,
+        0,
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0089",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        5,
+        1,
+        0,
+        5
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0090",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        5,
+        1,
+        2,
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0091",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        5,
+        1,
+        2,
+        5
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0092",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        5,
+        1,
+        3,
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0093",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        5,
+        1,
+        3,
+        5
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0094",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        6,
+        0,
+        0,
+        1
+      ],
+      "expected": 0
+    },
+    {
+      "id": "mt-0095",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        6,
+        0,
+        0,
+        5
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0096",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        6,
+        0,
+        2,
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0097",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        6,
+        0,
+        2,
+        5
+      ],
+      "expected": 0
+    },
+    {
+      "id": "mt-0098",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        6,
+        0,
+        3,
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0099",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        6,
+        0,
+        3,
+        5
+      ],
+      "expected": 0
+    },
+    {
+      "id": "mt-0100",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        6,
+        1,
+        0,
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0101",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        6,
+        1,
+        0,
+        5
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0102",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        6,
+        1,
+        2,
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0103",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        6,
+        1,
+        2,
+        5
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0104",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        6,
+        1,
+        3,
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0105",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        6,
+        1,
+        3,
+        5
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0106",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        8,
+        0,
+        0,
+        1
+      ],
+      "expected": 0
+    },
+    {
+      "id": "mt-0107",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        8,
+        0,
+        0,
+        5
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0108",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        8,
+        0,
+        2,
+        1
+      ],
+      "expected": 0
+    },
+    {
+      "id": "mt-0109",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        8,
+        0,
+        2,
+        5
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0110",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        8,
+        0,
+        3,
+        1
+      ],
+      "expected": 0
+    },
+    {
+      "id": "mt-0111",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        8,
+        0,
+        3,
+        5
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0112",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        8,
+        1,
+        0,
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0113",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        8,
+        1,
+        0,
+        5
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0114",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        8,
+        1,
+        2,
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0115",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        8,
+        1,
+        2,
+        5
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0116",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        8,
+        1,
+        3,
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0117",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        8,
+        1,
+        3,
+        5
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0118",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        12,
+        0,
+        0,
+        1
+      ],
+      "expected": 0
+    },
+    {
+      "id": "mt-0119",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        12,
+        0,
+        0,
+        5
+      ],
+      "expected": 0
+    },
+    {
+      "id": "mt-0120",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        12,
+        0,
+        2,
+        1
+      ],
+      "expected": 0
+    },
+    {
+      "id": "mt-0121",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        12,
+        0,
+        2,
+        5
+      ],
+      "expected": 0
+    },
+    {
+      "id": "mt-0122",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        12,
+        0,
+        3,
+        1
+      ],
+      "expected": 0
+    },
+    {
+      "id": "mt-0123",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        12,
+        0,
+        3,
+        5
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0124",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        12,
+        1,
+        0,
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0125",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        12,
+        1,
+        0,
+        5
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0126",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        12,
+        1,
+        2,
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0127",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        12,
+        1,
+        2,
+        5
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0128",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        12,
+        1,
+        3,
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0129",
+      "tag": 6,
+      "action": "voicing_fret_in_window",
+      "inputs": [
+        12,
+        1,
+        3,
+        5
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0130",
+      "tag": 7,
+      "action": "voicing_stretch_ok",
+      "inputs": [
+        0,
+        0,
+        4,
+        0
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0131",
+      "tag": 7,
+      "action": "voicing_stretch_ok",
+      "inputs": [
+        1,
+        4,
+        4,
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0132",
+      "tag": 7,
+      "action": "voicing_stretch_ok",
+      "inputs": [
+        2,
+        5,
+        4,
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0133",
+      "tag": 7,
+      "action": "voicing_stretch_ok",
+      "inputs": [
+        1,
+        5,
+        4,
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0134",
+      "tag": 7,
+      "action": "voicing_stretch_ok",
+      "inputs": [
+        1,
+        6,
+        4,
+        1
+      ],
+      "expected": 0
+    },
+    {
+      "id": "mt-0135",
+      "tag": 7,
+      "action": "voicing_stretch_ok",
+      "inputs": [
+        5,
+        3,
+        4,
+        1
+      ],
+      "expected": 0
+    },
+    {
+      "id": "mt-0136",
+      "tag": 8,
+      "action": "barre_string_ok",
+      "inputs": [
+        0,
+        0,
+        1,
+        2
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0137",
+      "tag": 8,
+      "action": "barre_string_ok",
+      "inputs": [
+        0,
+        0,
+        2,
+        2
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0138",
+      "tag": 8,
+      "action": "barre_string_ok",
+      "inputs": [
+        0,
+        0,
+        3,
+        2
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0139",
+      "tag": 8,
+      "action": "barre_string_ok",
+      "inputs": [
+        0,
+        1,
+        1,
+        2
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0140",
+      "tag": 8,
+      "action": "barre_string_ok",
+      "inputs": [
+        0,
+        1,
+        2,
+        2
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0141",
+      "tag": 8,
+      "action": "barre_string_ok",
+      "inputs": [
+        0,
+        1,
+        3,
+        2
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0142",
+      "tag": 8,
+      "action": "barre_string_ok",
+      "inputs": [
+        1,
+        0,
+        1,
+        2
+      ],
+      "expected": 0
+    },
+    {
+      "id": "mt-0143",
+      "tag": 8,
+      "action": "barre_string_ok",
+      "inputs": [
+        1,
+        0,
+        2,
+        2
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0144",
+      "tag": 8,
+      "action": "barre_string_ok",
+      "inputs": [
+        1,
+        0,
+        3,
+        2
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0145",
+      "tag": 8,
+      "action": "barre_string_ok",
+      "inputs": [
+        1,
+        1,
+        1,
+        2
+      ],
+      "expected": 0
+    },
+    {
+      "id": "mt-0146",
+      "tag": 8,
+      "action": "barre_string_ok",
+      "inputs": [
+        1,
+        1,
+        2,
+        2
+      ],
+      "expected": 0
+    },
+    {
+      "id": "mt-0147",
+      "tag": 8,
+      "action": "barre_string_ok",
+      "inputs": [
+        1,
+        1,
+        3,
+        2
+      ],
+      "expected": 0
+    },
+    {
+      "id": "mt-0148",
+      "tag": 9,
+      "action": "store_migrate_status",
+      "inputs": [
+        0,
+        0
+      ],
+      "expected": 2
+    },
+    {
+      "id": "mt-0149",
+      "tag": 9,
+      "action": "store_migrate_status",
+      "inputs": [
+        0,
+        1
+      ],
+      "expected": 0
+    },
+    {
+      "id": "mt-0150",
+      "tag": 9,
+      "action": "store_migrate_status",
+      "inputs": [
+        1,
+        0
+      ],
+      "expected": 2
+    },
+    {
+      "id": "mt-0151",
+      "tag": 9,
+      "action": "store_migrate_status",
+      "inputs": [
+        1,
+        1
+      ],
+      "expected": 1
+    },
+    {
+      "id": "mt-0152",
+      "tag": 9,
+      "action": "store_migrate_status",
+      "inputs": [
+        2,
+        0
+      ],
+      "expected": 2
+    },
+    {
+      "id": "mt-0153",
+      "tag": 9,
+      "action": "store_migrate_status",
+      "inputs": [
+        2,
+        1
+      ],
+      "expected": 3
+    },
+    {
+      "id": "mt-0154",
+      "tag": 9,
+      "action": "store_migrate_status",
+      "inputs": [
+        99,
+        0
+      ],
+      "expected": 2
+    },
+    {
+      "id": "mt-0155",
+      "tag": 9,
+      "action": "store_migrate_status",
+      "inputs": [
+        99,
+        1
+      ],
+      "expected": 3
+    },
+    {
+      "id": "mt-0156",
+      "tag": 10,
+      "action": "clamp_bpm_milli",
+      "inputs": [
+        10000
+      ],
+      "expected": 20000
+    },
+    {
+      "id": "mt-0157",
+      "tag": 10,
+      "action": "clamp_bpm_milli",
+      "inputs": [
+        19999
+      ],
+      "expected": 20000
+    },
+    {
+      "id": "mt-0158",
+      "tag": 10,
+      "action": "clamp_bpm_milli",
+      "inputs": [
+        20000
+      ],
+      "expected": 20000
+    },
+    {
+      "id": "mt-0159",
+      "tag": 10,
+      "action": "clamp_bpm_milli",
+      "inputs": [
+        120000
+      ],
+      "expected": 120000
+    },
+    {
+      "id": "mt-0160",
+      "tag": 10,
+      "action": "clamp_bpm_milli",
+      "inputs": [
+        300000
+      ],
+      "expected": 300000
+    },
+    {
+      "id": "mt-0161",
+      "tag": 10,
+      "action": "clamp_bpm_milli",
+      "inputs": [
+        300001
+      ],
+      "expected": 300000
+    },
+    {
+      "id": "mt-0162",
+      "tag": 10,
+      "action": "clamp_bpm_milli",
+      "inputs": [
+        400000
+      ],
+      "expected": 300000
+    }
+  ]
+}

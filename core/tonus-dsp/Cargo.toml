@@ -1,0 +1,12 @@
+[package]
+name = "tonus-dsp"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+tonus-theory = { path = "../tonus-theory" }
+lewton = { version = "0.10", features = ["ogg"] }
+
+[lints]
+workspace = true

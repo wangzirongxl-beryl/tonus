@@ -1,0 +1,241 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Spacing & layout tokens referenced from XAML chrome (zero magic numbers) -->
+    <Thickness x:Key="TonusMicBtnMargin">0,4,10,4</Thickness>
+    <Thickness x:Key="TonusMicBtnPadding">14,4,14,4</Thickness>
+    <x:Double x:Key="TonusMicBtnMinHeight">32</x:Double>
+    <Thickness x:Key="TonusContentPadding">16,12,16,16</Thickness>
+    <x:Double x:Key="TonusContentSpacing">12</x:Double>
+    <x:Double x:Key="TonusContentMaxWidth">1200</x:Double>
+    <x:Double x:Key="TonusNavPaneOpenWidth">188</x:Double>
+    <x:Double x:Key="TonusNavCompactThreshold">600</x:Double>
+    <x:Double x:Key="TonusNavExpandedThreshold">840</x:Double>
+
+    <!-- Emerald (default dark) palette -->
+    <Color x:Key="TonusEmeraldCanvasColor">#FF0E1714</Color>
+    <Color x:Key="TonusEmeraldCanvasMicaColor">#D80E1714</Color>
+    <Color x:Key="TonusEmeraldSurfaceColor">#FF15211D</Color>
+    <Color x:Key="TonusEmeraldSurfaceAltColor">#FF1D2C27</Color>
+    <Color x:Key="TonusEmeraldBorderColor">#FF2C4038</Color>
+    <Color x:Key="TonusEmeraldTextColor">#FFE7F0EC</Color>
+    <Color x:Key="TonusEmeraldMutedColor">#FF9EB3AA</Color>
+    <Color x:Key="TonusEmeraldAccentColor">#FF1FC78F</Color>
+    <Color x:Key="TonusEmeraldAccentBrightColor">#FF3CE6AD</Color>
+    <Color x:Key="TonusEmeraldAccentSoftColor">#331FC78F</Color>
+    <Color x:Key="TonusEmeraldOnAccentColor">#FF042117</Color>
+    <Color x:Key="TonusEmeraldFlatColor">#FFF5A32E</Color>
+    <Color x:Key="TonusEmeraldSharpColor">#FFF2615C</Color>
+    <Color x:Key="TonusEmeraldHeadstockBodyColor">#FF232B27</Color>
+    <Color x:Key="TonusEmeraldHeadstockTrimColor">#FF475C52</Color>
+    <Color x:Key="TonusEmeraldSlotRecessColor">#8C000000</Color>
+
+    <SolidColorBrush x:Key="TonusEmeraldCanvasBrush" Color="{StaticResource TonusEmeraldCanvasColor}" />
+    <SolidColorBrush x:Key="TonusEmeraldCanvasMicaBrush" Color="{StaticResource TonusEmeraldCanvasMicaColor}" />
+    <SolidColorBrush x:Key="TonusEmeraldSurfaceBrush" Color="{StaticResource TonusEmeraldSurfaceColor}" />
+    <SolidColorBrush x:Key="TonusEmeraldSurfaceAltBrush" Color="{StaticResource TonusEmeraldSurfaceAltColor}" />
+    <SolidColorBrush x:Key="TonusEmeraldBorderBrush" Color="{StaticResource TonusEmeraldBorderColor}" />
+    <SolidColorBrush x:Key="TonusEmeraldTextBrush" Color="{StaticResource TonusEmeraldTextColor}" />
+    <SolidColorBrush x:Key="TonusEmeraldMutedBrush" Color="{StaticResource TonusEmeraldMutedColor}" />
+    <SolidColorBrush x:Key="TonusEmeraldAccentBrush" Color="{StaticResource TonusEmeraldAccentColor}" />
+    <SolidColorBrush x:Key="TonusEmeraldAccentBrightBrush" Color="{StaticResource TonusEmeraldAccentBrightColor}" />
+    <SolidColorBrush x:Key="TonusEmeraldAccentSoftBrush" Color="{StaticResource TonusEmeraldAccentSoftColor}" />
+    <SolidColorBrush x:Key="TonusEmeraldOnAccentBrush" Color="{StaticResource TonusEmeraldOnAccentColor}" />
+    <SolidColorBrush x:Key="TonusEmeraldFlatBrush" Color="{StaticResource TonusEmeraldFlatColor}" />
+    <SolidColorBrush x:Key="TonusEmeraldSharpBrush" Color="{StaticResource TonusEmeraldSharpColor}" />
+    <SolidColorBrush x:Key="TonusEmeraldHeadstockBodyBrush" Color="{StaticResource TonusEmeraldHeadstockBodyColor}" />
+    <SolidColorBrush x:Key="TonusEmeraldHeadstockTrimBrush" Color="{StaticResource TonusEmeraldHeadstockTrimColor}" />
+    <SolidColorBrush x:Key="TonusEmeraldSlotRecessBrush" Color="{StaticResource TonusEmeraldSlotRecessColor}" />
+
+    <!-- Amber (vintage warm dark) palette -->
+    <Color x:Key="TonusAmberCanvasColor">#FF19120D</Color>
+    <Color x:Key="TonusAmberCanvasMicaColor">#D819120D</Color>
+    <Color x:Key="TonusAmberSurfaceColor">#FF231912</Color>
+    <Color x:Key="TonusAmberSurfaceAltColor">#FF2E2219</Color>
+    <Color x:Key="TonusAmberBorderColor">#FF4A3728</Color>
+    <Color x:Key="TonusAmberTextColor">#FFF4ECE3</Color>
+    <Color x:Key="TonusAmberMutedColor">#FFC2B2A2</Color>
+    <Color x:Key="TonusAmberAccentColor">#FFE09938</Color>
+    <Color x:Key="TonusAmberAccentBrightColor">#FFF5BC57</Color>
+    <Color x:Key="TonusAmberAccentSoftColor">#38E09938</Color>
+    <Color x:Key="TonusAmberOnAccentColor">#FF2B1700</Color>
+    <Color x:Key="TonusAmberFlatColor">#FFF2A83D</Color>
+    <Color x:Key="TonusAmberSharpColor">#FFEB5C47</Color>
+    <Color x:Key="TonusAmberHeadstockBodyColor">#FF382417</Color>
+    <Color x:Key="TonusAmberHeadstockTrimColor">#FF8A5C2E</Color>
+    <Color x:Key="TonusAmberSlotRecessColor">#8C000000</Color>
+
+    <SolidColorBrush x:Key="TonusAmberCanvasBrush" Color="{StaticResource TonusAmberCanvasColor}" />
+    <SolidColorBrush x:Key="TonusAmberCanvasMicaBrush" Color="{StaticResource TonusAmberCanvasMicaColor}" />
+    <SolidColorBrush x:Key="TonusAmberSurfaceBrush" Color="{StaticResource TonusAmberSurfaceColor}" />
+    <SolidColorBrush x:Key="TonusAmberSurfaceAltBrush" Color="{StaticResource TonusAmberSurfaceAltColor}" />
+    <SolidColorBrush x:Key="TonusAmberBorderBrush" Color="{StaticResource TonusAmberBorderColor}" />
+    <SolidColorBrush x:Key="TonusAmberTextBrush" Color="{StaticResource TonusAmberTextColor}" />
+    <SolidColorBrush x:Key="TonusAmberMutedBrush" Color="{StaticResource TonusAmberMutedColor}" />
+    <SolidColorBrush x:Key="TonusAmberAccentBrush" Color="{StaticResource TonusAmberAccentColor}" />
+    <SolidColorBrush x:Key="TonusAmberAccentBrightBrush" Color="{StaticResource TonusAmberAccentBrightColor}" />
+    <SolidColorBrush x:Key="TonusAmberAccentSoftBrush" Color="{StaticResource TonusAmberAccentSoftColor}" />
+    <SolidColorBrush x:Key="TonusAmberOnAccentBrush" Color="{StaticResource TonusAmberOnAccentColor}" />
+    <SolidColorBrush x:Key="TonusAmberFlatBrush" Color="{StaticResource TonusAmberFlatColor}" />
+    <SolidColorBrush x:Key="TonusAmberSharpBrush" Color="{StaticResource TonusAmberSharpColor}" />
+    <SolidColorBrush x:Key="TonusAmberHeadstockBodyBrush" Color="{StaticResource TonusAmberHeadstockBodyColor}" />
+    <SolidColorBrush x:Key="TonusAmberHeadstockTrimBrush" Color="{StaticResource TonusAmberHeadstockTrimColor}" />
+    <SolidColorBrush x:Key="TonusAmberSlotRecessBrush" Color="{StaticResource TonusAmberSlotRecessColor}" />
+
+    <!-- Paper (light) palette -->
+    <Color x:Key="TonusPaperCanvasColor">#FFF5F3EE</Color>
+    <Color x:Key="TonusPaperCanvasMicaColor">#D8F5F3EE</Color>
+    <Color x:Key="TonusPaperSurfaceColor">#FFFAF8F4</Color>
+    <Color x:Key="TonusPaperSurfaceAltColor">#FFEAE6DE</Color>
+    <Color x:Key="TonusPaperBorderColor">#FFD5CFC3</Color>
+    <Color x:Key="TonusPaperTextColor">#FF1A1C1B</Color>
+    <Color x:Key="TonusPaperMutedColor">#FF535049</Color>
+    <Color x:Key="TonusPaperAccentColor">#FF057A55</Color>
+    <Color x:Key="TonusPaperAccentBrightColor">#FF046C4E</Color>
+    <Color x:Key="TonusPaperAccentSoftColor">#24057A55</Color>
+    <Color x:Key="TonusPaperOnAccentColor">#FFFFFFFF</Color>
+    <Color x:Key="TonusPaperFlatColor">#FFA15C07</Color>
+    <Color x:Key="TonusPaperSharpColor">#FFB91C1C</Color>
+    <Color x:Key="TonusPaperHeadstockBodyColor">#FFDBD1C2</Color>
+    <Color x:Key="TonusPaperHeadstockTrimColor">#FF8F806B</Color>
+    <Color x:Key="TonusPaperSlotRecessColor">#52000000</Color>
+
+    <SolidColorBrush x:Key="TonusPaperCanvasBrush" Color="{StaticResource TonusPaperCanvasColor}" />
+    <SolidColorBrush x:Key="TonusPaperCanvasMicaBrush" Color="{StaticResource TonusPaperCanvasMicaColor}" />
+    <SolidColorBrush x:Key="TonusPaperSurfaceBrush" Color="{StaticResource TonusPaperSurfaceColor}" />
+    <SolidColorBrush x:Key="TonusPaperSurfaceAltBrush" Color="{StaticResource TonusPaperSurfaceAltColor}" />
+    <SolidColorBrush x:Key="TonusPaperBorderBrush" Color="{StaticResource TonusPaperBorderColor}" />
+    <SolidColorBrush x:Key="TonusPaperTextBrush" Color="{StaticResource TonusPaperTextColor}" />
+    <SolidColorBrush x:Key="TonusPaperMutedBrush" Color="{StaticResource TonusPaperMutedColor}" />
+    <SolidColorBrush x:Key="TonusPaperAccentBrush" Color="{StaticResource TonusPaperAccentColor}" />
+    <SolidColorBrush x:Key="TonusPaperAccentBrightBrush" Color="{StaticResource TonusPaperAccentBrightColor}" />
+    <SolidColorBrush x:Key="TonusPaperAccentSoftBrush" Color="{StaticResource TonusPaperAccentSoftColor}" />
+    <SolidColorBrush x:Key="TonusPaperOnAccentBrush" Color="{StaticResource TonusPaperOnAccentColor}" />
+    <SolidColorBrush x:Key="TonusPaperFlatBrush" Color="{StaticResource TonusPaperFlatColor}" />
+    <SolidColorBrush x:Key="TonusPaperSharpBrush" Color="{StaticResource TonusPaperSharpColor}" />
+    <SolidColorBrush x:Key="TonusPaperHeadstockBodyBrush" Color="{StaticResource TonusPaperHeadstockBodyColor}" />
+    <SolidColorBrush x:Key="TonusPaperHeadstockTrimBrush" Color="{StaticResource TonusPaperHeadstockTrimColor}" />
+    <SolidColorBrush x:Key="TonusPaperSlotRecessBrush" Color="{StaticResource TonusPaperSlotRecessColor}" />
+
+    <!-- Cobalt (midnight blue dark) palette -->
+    <Color x:Key="TonusCobaltCanvasColor">#FF0C1422</Color>
+    <Color x:Key="TonusCobaltCanvasMicaColor">#D80C1422</Color>
+    <Color x:Key="TonusCobaltSurfaceColor">#FF131E30</Color>
+    <Color x:Key="TonusCobaltSurfaceAltColor">#FF1B2A42</Color>
+    <Color x:Key="TonusCobaltBorderColor">#FF2C4161</Color>
+    <Color x:Key="TonusCobaltTextColor">#FFE6EEF8</Color>
+    <Color x:Key="TonusCobaltMutedColor">#FFA7B8CE</Color>
+    <Color x:Key="TonusCobaltAccentColor">#FF38ADF5</Color>
+    <Color x:Key="TonusCobaltAccentBrightColor">#FF5CCCFF</Color>
+    <Color x:Key="TonusCobaltAccentSoftColor">#3838ADF5</Color>
+    <Color x:Key="TonusCobaltOnAccentColor">#FF002036</Color>
+    <Color x:Key="TonusCobaltFlatColor">#FFF5A838</Color>
+    <Color x:Key="TonusCobaltSharpColor">#FFF5666B</Color>
+    <Color x:Key="TonusCobaltHeadstockBodyColor">#FF1C2B47</Color>
+    <Color x:Key="TonusCobaltHeadstockTrimColor">#FF476BA3</Color>
+    <Color x:Key="TonusCobaltSlotRecessColor">#8C000000</Color>
+
+    <SolidColorBrush x:Key="TonusCobaltCanvasBrush" Color="{StaticResource TonusCobaltCanvasColor}" />
+    <SolidColorBrush x:Key="TonusCobaltCanvasMicaBrush" Color="{StaticResource TonusCobaltCanvasMicaColor}" />
+    <SolidColorBrush x:Key="TonusCobaltSurfaceBrush" Color="{StaticResource TonusCobaltSurfaceColor}" />
+    <SolidColorBrush x:Key="TonusCobaltSurfaceAltBrush" Color="{StaticResource TonusCobaltSurfaceAltColor}" />
+    <SolidColorBrush x:Key="TonusCobaltBorderBrush" Color="{StaticResource TonusCobaltBorderColor}" />
+    <SolidColorBrush x:Key="TonusCobaltTextBrush" Color="{StaticResource TonusCobaltTextColor}" />
+    <SolidColorBrush x:Key="TonusCobaltMutedBrush" Color="{StaticResource TonusCobaltMutedColor}" />
+    <SolidColorBrush x:Key="TonusCobaltAccentBrush" Color="{StaticResource TonusCobaltAccentColor}" />
+    <SolidColorBrush x:Key="TonusCobaltAccentBrightBrush" Color="{StaticResource TonusCobaltAccentBrightColor}" />
+    <SolidColorBrush x:Key="TonusCobaltAccentSoftBrush" Color="{StaticResource TonusCobaltAccentSoftColor}" />
+    <SolidColorBrush x:Key="TonusCobaltOnAccentBrush" Color="{StaticResource TonusCobaltOnAccentColor}" />
+    <SolidColorBrush x:Key="TonusCobaltFlatBrush" Color="{StaticResource TonusCobaltFlatColor}" />
+    <SolidColorBrush x:Key="TonusCobaltSharpBrush" Color="{StaticResource TonusCobaltSharpColor}" />
+    <SolidColorBrush x:Key="TonusCobaltHeadstockBodyBrush" Color="{StaticResource TonusCobaltHeadstockBodyColor}" />
+    <SolidColorBrush x:Key="TonusCobaltHeadstockTrimBrush" Color="{StaticResource TonusCobaltHeadstockTrimColor}" />
+    <SolidColorBrush x:Key="TonusCobaltSlotRecessBrush" Color="{StaticResource TonusCobaltSlotRecessColor}" />
+
+    <!-- Studio cardstock / headstock photography backdrop & overlay tokens -->
+    <Color x:Key="TonusStudioAcousticColor">#FF1C1816</Color>
+    <Color x:Key="TonusStudioClassicalColor">#FF14191B</Color>
+    <Color x:Key="TonusStudioMinimalColor">#FF131619</Color>
+    <Color x:Key="TonusStudioElectricColor">#FF1A1B1C</Color>
+    <Color x:Key="TonusStudioBassColor">#FF1A1B1C</Color>
+    <Color x:Key="TonusStudioUkuleleColor">#FF121518</Color>
+
+    <SolidColorBrush x:Key="TonusStudioAcousticBrush" Color="{StaticResource TonusStudioAcousticColor}" />
+    <SolidColorBrush x:Key="TonusStudioClassicalBrush" Color="{StaticResource TonusStudioClassicalColor}" />
+    <SolidColorBrush x:Key="TonusStudioMinimalBrush" Color="{StaticResource TonusStudioMinimalColor}" />
+    <SolidColorBrush x:Key="TonusStudioElectricBrush" Color="{StaticResource TonusStudioElectricColor}" />
+    <SolidColorBrush x:Key="TonusStudioBassBrush" Color="{StaticResource TonusStudioBassColor}" />
+    <SolidColorBrush x:Key="TonusStudioUkuleleBrush" Color="{StaticResource TonusStudioUkuleleColor}" />
+
+    <Color x:Key="TonusCaptionDarkFgColor">#FFF0F5F2</Color>
+    <Color x:Key="TonusCaptionDarkInactiveFgColor">#FFB0C4BA</Color>
+    <Color x:Key="TonusCaptionDarkHoverBgColor">#28FFFFFF</Color>
+    <Color x:Key="TonusCaptionLightFgColor">#FF1A1C1B</Color>
+    <Color x:Key="TonusCaptionLightInactiveFgColor">#FF535049</Color>
+    <Color x:Key="TonusCaptionLightHoverBgColor">#20000000</Color>
+
+    <SolidColorBrush x:Key="TonusCaptionDarkFgBrush" Color="{StaticResource TonusCaptionDarkFgColor}" />
+    <SolidColorBrush x:Key="TonusCaptionDarkInactiveFgBrush" Color="{StaticResource TonusCaptionDarkInactiveFgColor}" />
+    <SolidColorBrush x:Key="TonusCaptionDarkHoverBgBrush" Color="{StaticResource TonusCaptionDarkHoverBgColor}" />
+    <SolidColorBrush x:Key="TonusCaptionLightFgBrush" Color="{StaticResource TonusCaptionLightFgColor}" />
+    <SolidColorBrush x:Key="TonusCaptionLightInactiveFgBrush" Color="{StaticResource TonusCaptionLightInactiveFgColor}" />
+    <SolidColorBrush x:Key="TonusCaptionLightHoverBgBrush" Color="{StaticResource TonusCaptionLightHoverBgColor}" />
+
+    <Color x:Key="TonusStudioFrameBorderColor">#28FFFFFF</Color>
+    <Color x:Key="TonusStudioHaloIdleColor">#F0FFFFFF</Color>
+    <Color x:Key="TonusDialIdleFillColor">#E0111816</Color>
+    <Color x:Key="TonusDialIdleStrokeColor">#8CFFFFFF</Color>
+    <Color x:Key="TonusDialSelectedFillColor">#FFFFFFFF</Color>
+    <Color x:Key="TonusDialActiveTextColor">#FF061812</Color>
+    <Color x:Key="TonusDialIdleTextColor">#FFF1F5F9</Color>
+    <Color x:Key="TonusOnFlatTextColor">#FF1F1302</Color>
+    <Color x:Key="TonusVignetteClearColor">#00000000</Color>
+    <Color x:Key="TonusVignetteEdgeColor">#78000000</Color>
+
+    <SolidColorBrush x:Key="TonusStudioFrameBorderBrush" Color="{StaticResource TonusStudioFrameBorderColor}" />
+    <SolidColorBrush x:Key="TonusStudioHaloIdleBrush" Color="{StaticResource TonusStudioHaloIdleColor}" />
+    <SolidColorBrush x:Key="TonusDialIdleFillBrush" Color="{StaticResource TonusDialIdleFillColor}" />
+    <SolidColorBrush x:Key="TonusDialIdleStrokeBrush" Color="{StaticResource TonusDialIdleStrokeColor}" />
+    <SolidColorBrush x:Key="TonusDialSelectedFillBrush" Color="{StaticResource TonusDialSelectedFillColor}" />
+    <SolidColorBrush x:Key="TonusDialActiveTextBrush" Color="{StaticResource TonusDialActiveTextColor}" />
+    <SolidColorBrush x:Key="TonusDialIdleTextBrush" Color="{StaticResource TonusDialIdleTextColor}" />
+    <SolidColorBrush x:Key="TonusOnFlatTextBrush" Color="{StaticResource TonusOnFlatTextColor}" />
+
+    <!-- Sculpted studio wood gradients (5-string bass maple / extended guitar rosewood) -->
+    <Color x:Key="TonusMapleTopColor">#FFCE8B36</Color>
+    <Color x:Key="TonusMapleMidColor">#FFAE6C25</Color>
+    <Color x:Key="TonusMapleDarkColor">#FF804B17</Color>
+    <Color x:Key="TonusRosewoodTopColor">#FF492A1A</Color>
+    <Color x:Key="TonusRosewoodMidColor">#FF2F1A10</Color>
+    <Color x:Key="TonusBoneNutTopColor">#FFF1ECE0</Color>
+    <Color x:Key="TonusBoneNutBotColor">#FFC9C0AB</Color>
+    <Color x:Key="TonusWoodBindingColor">#FFEBDDBE</Color>
+    <Color x:Key="TonusChromePostOuterColor">#FFE2E5E9</Color>
+    <Color x:Key="TonusChromePostInnerColor">#FF4A4F58</Color>
+    <Color x:Key="TonusBronzeStringColor">#FFD09D6C</Color>
+    <Color x:Key="TonusSteelStringColor">#FFD8DDE4</Color>
+    <Color x:Key="TonusStopDangerColor">#FFDC4C46</Color>
+    <Color x:Key="TonusStopOnDangerColor">#FFFFFFFF</Color>
+
+    <LinearGradientBrush x:Key="TonusMapleWoodBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="{StaticResource TonusMapleTopColor}" Offset="0.0" />
+        <GradientStop Color="{StaticResource TonusMapleMidColor}" Offset="0.52" />
+        <GradientStop Color="{StaticResource TonusMapleDarkColor}" Offset="1.0" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="TonusRosewoodWoodBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="{StaticResource TonusRosewoodTopColor}" Offset="0.0" />
+        <GradientStop Color="{StaticResource TonusRosewoodMidColor}" Offset="1.0" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="TonusBoneNutBrush" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="{StaticResource TonusBoneNutTopColor}" Offset="0.0" />
+        <GradientStop Color="{StaticResource TonusBoneNutBotColor}" Offset="1.0" />
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="TonusWoodBindingBrush" Color="{StaticResource TonusWoodBindingColor}" />
+    <SolidColorBrush x:Key="TonusChromePostOuterBrush" Color="{StaticResource TonusChromePostOuterColor}" />
+    <SolidColorBrush x:Key="TonusChromePostInnerBrush" Color="{StaticResource TonusChromePostInnerColor}" />
+    <SolidColorBrush x:Key="TonusBronzeStringBrush" Color="{StaticResource TonusBronzeStringColor}" />
+    <SolidColorBrush x:Key="TonusSteelStringBrush" Color="{StaticResource TonusSteelStringColor}" />
+    <SolidColorBrush x:Key="TonusStopDangerBrush" Color="{StaticResource TonusStopDangerColor}" />
+    <SolidColorBrush x:Key="TonusStopOnDangerBrush" Color="{StaticResource TonusStopOnDangerColor}" />
+</ResourceDictionary>
