@@ -4,7 +4,7 @@
     "apple/Shared/Models/TonusStore.swift": 693
   },
   "store_aggregates": {
-    "android:TonusStore": 744,
+    "android:TonusStore": 742,
     "apple:TonusStore": 693
   },
   "go_files": {}
