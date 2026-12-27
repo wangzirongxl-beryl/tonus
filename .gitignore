@@ -7,6 +7,7 @@ core/target/
 linux/target/
 web/dist/
 generated/artifacts/
+generated/abi-verified.json
 web/public/tonus_core.wasm
 web/public/contracts/
 web/public/audio/
