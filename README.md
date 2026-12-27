@@ -14,17 +14,17 @@ brew install --cask xiaolai/tap/tonus
 
 ### Platforms & Release Channels
 
-*(Artifacts become available as `v1.0.0` releases and store listings are published.)*
+*(Artifacts are published with each release on GitHub Releases and store listings.)*
 
 | Platform | Channel / Artifact | Notes |
 | --- | --- | --- |
-| **macOS** (15+, Apple Silicon) | `Tonus-1.0.0.dmg` · Homebrew · Mac App Store | Signed & notarized DMG with Sparkle 2 (`updates/appcast.xml`); MAS build ships sandboxed with zero network access |
+| **macOS** (15+, Apple Silicon) | `Tonus-1.0.1.dmg` · Homebrew · Mac App Store | Signed & notarized DMG with Sparkle 2 (`updates/appcast.xml`); MAS build ships sandboxed with zero network access |
 | **iOS / iPadOS** (18+) | App Store | Adaptive iPhone & iPad layout |
-| **Android** (API 28+) | `Tonus-1.0.0-android-arm64.apk` / `Tonus-1.0.0-android.aab` | R8-minified, Oboe low-latency audio (`arm64-v8a` sideload APK; universal AAB) |
-| **Windows** (10/11) | `Tonus-1.0.0-win-x64.zip` / `Tonus-1.0.0-win-arm64.zip` | .NET 9 WinUI 3; Authenticode self-signed |
-| **Linux** (Wayland/X11) | `tonus_1.0.0_amd64.deb` | GTK 4 / Libadwaita + PipeWire RT audio (`amd64`) |
+| **Android** (API 28+) | `Tonus-1.0.1-android-arm64.apk` / `Tonus-1.0.1-android.aab` | R8-minified, Oboe low-latency audio (`arm64-v8a` sideload APK; universal AAB) |
+| **Windows** (10/11) | `Tonus-1.0.1-win-x64.zip` / `Tonus-1.0.1-win-arm64.zip` | .NET 9 WinUI 3; Authenticode self-signed |
+| **Linux** (Wayland/X11) | `tonus_1.0.1_amd64.deb` | GTK 4 / Libadwaita + PipeWire RT audio (`amd64`) |
 | **Checksums** | `SHA256SUMS.txt` | SHA-256 verification for all published artifacts |
-| **HarmonyOS NEXT** | Planned (v1.1 / Phase 2) | Not included in v1.0.0 |
+| **HarmonyOS NEXT** | Planned (v1.1 / Phase 2) | Not included in v1.0.1 |
 
 ## Features
 
