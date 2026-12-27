@@ -1,0 +1,381 @@
+{
+  "schema_version": 1,
+  "outputs": [
+    {
+      "path": "android/generated/SpinaAdaptive.generated.kt",
+      "domain": "adaptive"
+    },
+    {
+      "path": "android/generated/SpinaDefaults.generated.kt",
+      "domain": "schema"
+    },
+    {
+      "path": "android/generated/SpinaKernelBridge.generated.kt",
+      "domain": "abi"
+    },
+    {
+      "path": "android/generated/SpinaTokens.generated.kt",
+      "domain": "tokens"
+    },
+    {
+      "path": "android/generated/res/values-b+ar/strings.xml",
+      "domain": "i18n"
+    },
+    {
+      "path": "android/generated/res/values-b+de/strings.xml",
+      "domain": "i18n"
+    },
+    {
+      "path": "android/generated/res/values-b+es/strings.xml",
+      "domain": "i18n"
+    },
+    {
+      "path": "android/generated/res/values-b+fr/strings.xml",
+      "domain": "i18n"
+    },
+    {
+      "path": "android/generated/res/values-b+he/strings.xml",
+      "domain": "i18n"
+    },
+    {
+      "path": "android/generated/res/values-b+hi/strings.xml",
+      "domain": "i18n"
+    },
+    {
+      "path": "android/generated/res/values-b+id/strings.xml",
+      "domain": "i18n"
+    },
+    {
+      "path": "android/generated/res/values-b+it/strings.xml",
+      "domain": "i18n"
+    },
+    {
+      "path": "android/generated/res/values-b+ja/strings.xml",
+      "domain": "i18n"
+    },
+    {
+      "path": "android/generated/res/values-b+ko/strings.xml",
+      "domain": "i18n"
+    },
+    {
+      "path": "android/generated/res/values-b+nl/strings.xml",
+      "domain": "i18n"
+    },
+    {
+      "path": "android/generated/res/values-b+pl/strings.xml",
+      "domain": "i18n"
+    },
+    {
+      "path": "android/generated/res/values-b+ru/strings.xml",
+      "domain": "i18n"
+    },
+    {
+      "path": "android/generated/res/values-b+sv/strings.xml",
+      "domain": "i18n"
+    },
+    {
+      "path": "android/generated/res/values-b+th/strings.xml",
+      "domain": "i18n"
+    },
+    {
+      "path": "android/generated/res/values-b+tr/strings.xml",
+      "domain": "i18n"
+    },
+    {
+      "path": "android/generated/res/values-b+uk/strings.xml",
+      "domain": "i18n"
+    },
+    {
+      "path": "android/generated/res/values-b+vi/strings.xml",
+      "domain": "i18n"
+    },
+    {
+      "path": "android/generated/res/values-b+zh+Hant/strings.xml",
+      "domain": "i18n"
+    },
+    {
+      "path": "android/generated/res/values-b+zh/strings.xml",
+      "domain": "i18n"
+    },
+    {
+      "path": "android/generated/res/values-pt-rBR/strings.xml",
+      "domain": "i18n"
+    },
+    {
+      "path": "android/generated/res/values/strings.xml",
+      "domain": "i18n"
+    },
+    {
+      "path": "apple/Generated/Localizable.xcstrings",
+      "domain": "i18n"
+    },
+    {
+      "path": "apple/Generated/SpinaAdaptive.generated.swift",
+      "domain": "adaptive"
+    },
+    {
+      "path": "apple/Generated/SpinaDefaults.generated.swift",
+      "domain": "schema"
+    },
+    {
+      "path": "apple/Generated/SpinaKernelBridge.generated.swift",
+      "domain": "abi"
+    },
+    {
+      "path": "apple/Generated/SpinaTokens.generated.swift",
+      "domain": "tokens"
+    },
+    {
+      "path": "core/generated/spina_defaults.rs",
+      "domain": "schema"
+    },
+    {
+      "path": "core/include/spina_kernel.h",
+      "domain": "abi"
+    },
+    {
+      "path": "generated/ffi-coverage.json",
+      "domain": "abi"
+    },
+    {
+      "path": "generated/manifest.json",
+      "domain": "manifest"
+    },
+    {
+      "path": "linux/generated/po/ar.po",
+      "domain": "i18n"
+    },
+    {
+      "path": "linux/generated/po/de.po",
+      "domain": "i18n"
+    },
+    {
+      "path": "linux/generated/po/en.po",
+      "domain": "i18n"
+    },
+    {
+      "path": "linux/generated/po/es.po",
+      "domain": "i18n"
+    },
+    {
+      "path": "linux/generated/po/fr.po",
+      "domain": "i18n"
+    },
+    {
+      "path": "linux/generated/po/he.po",
+      "domain": "i18n"
+    },
+    {
+      "path": "linux/generated/po/hi.po",
+      "domain": "i18n"
+    },
+    {
+      "path": "linux/generated/po/id.po",
+      "domain": "i18n"
+    },
+    {
+      "path": "linux/generated/po/it.po",
+      "domain": "i18n"
+    },
+    {
+      "path": "linux/generated/po/ja.po",
+      "domain": "i18n"
+    },
+    {
+      "path": "linux/generated/po/ko.po",
+      "domain": "i18n"
+    },
+    {
+      "path": "linux/generated/po/nl.po",
+      "domain": "i18n"
+    },
+    {
+      "path": "linux/generated/po/pl.po",
+      "domain": "i18n"
+    },
+    {
+      "path": "linux/generated/po/pt-BR.po",
+      "domain": "i18n"
+    },
+    {
+      "path": "linux/generated/po/ru.po",
+      "domain": "i18n"
+    },
+    {
+      "path": "linux/generated/po/sv.po",
+      "domain": "i18n"
+    },
+    {
+      "path": "linux/generated/po/th.po",
+      "domain": "i18n"
+    },
+    {
+      "path": "linux/generated/po/tr.po",
+      "domain": "i18n"
+    },
+    {
+      "path": "linux/generated/po/uk.po",
+      "domain": "i18n"
+    },
+    {
+      "path": "linux/generated/po/vi.po",
+      "domain": "i18n"
+    },
+    {
+      "path": "linux/generated/po/zh-Hant.po",
+      "domain": "i18n"
+    },
+    {
+      "path": "linux/generated/po/zh.po",
+      "domain": "i18n"
+    },
+    {
+      "path": "linux/generated/spina-adaptive.generated.css",
+      "domain": "adaptive"
+    },
+    {
+      "path": "linux/generated/spina-tokens.generated.css",
+      "domain": "tokens"
+    },
+    {
+      "path": "linux/generated/spina_adaptive.rs",
+      "domain": "adaptive"
+    },
+    {
+      "path": "linux/generated/spina_defaults.rs",
+      "domain": "schema"
+    },
+    {
+      "path": "web/generated/i18n.generated.json",
+      "domain": "i18n"
+    },
+    {
+      "path": "web/generated/spina-adaptive.generated.css",
+      "domain": "adaptive"
+    },
+    {
+      "path": "web/generated/spina-adaptive.generated.ts",
+      "domain": "adaptive"
+    },
+    {
+      "path": "web/generated/spina-defaults.generated.ts",
+      "domain": "schema"
+    },
+    {
+      "path": "web/generated/spina-kernel-bridge.generated.ts",
+      "domain": "abi"
+    },
+    {
+      "path": "web/generated/spina-tokens.generated.css",
+      "domain": "tokens"
+    },
+    {
+      "path": "windows/Generated/SpinaAdaptive.generated.cs",
+      "domain": "adaptive"
+    },
+    {
+      "path": "windows/Generated/SpinaDefaults.g.cs",
+      "domain": "schema"
+    },
+    {
+      "path": "windows/Generated/SpinaKernelBridge.g.cs",
+      "domain": "abi"
+    },
+    {
+      "path": "windows/Generated/SpinaKernelBridge.props",
+      "domain": "abi"
+    },
+    {
+      "path": "windows/Generated/SpinaTokens.generated.xaml",
+      "domain": "tokens"
+    },
+    {
+      "path": "windows/Generated/Strings/ar/Resources.resw",
+      "domain": "i18n"
+    },
+    {
+      "path": "windows/Generated/Strings/de/Resources.resw",
+      "domain": "i18n"
+    },
+    {
+      "path": "windows/Generated/Strings/en-US/Resources.resw",
+      "domain": "i18n"
+    },
+    {
+      "path": "windows/Generated/Strings/es/Resources.resw",
+      "domain": "i18n"
+    },
+    {
+      "path": "windows/Generated/Strings/fr/Resources.resw",
+      "domain": "i18n"
+    },
+    {
+      "path": "windows/Generated/Strings/he/Resources.resw",
+      "domain": "i18n"
+    },
+    {
+      "path": "windows/Generated/Strings/hi/Resources.resw",
+      "domain": "i18n"
+    },
+    {
+      "path": "windows/Generated/Strings/id/Resources.resw",
+      "domain": "i18n"
+    },
+    {
+      "path": "windows/Generated/Strings/it/Resources.resw",
+      "domain": "i18n"
+    },
+    {
+      "path": "windows/Generated/Strings/ja-JP/Resources.resw",
+      "domain": "i18n"
+    },
+    {
+      "path": "windows/Generated/Strings/ko/Resources.resw",
+      "domain": "i18n"
+    },
+    {
+      "path": "windows/Generated/Strings/nl/Resources.resw",
+      "domain": "i18n"
+    },
+    {
+      "path": "windows/Generated/Strings/pl/Resources.resw",
+      "domain": "i18n"
+    },
+    {
+      "path": "windows/Generated/Strings/pt-BR/Resources.resw",
+      "domain": "i18n"
+    },
+    {
+      "path": "windows/Generated/Strings/ru/Resources.resw",
+      "domain": "i18n"
+    },
+    {
+      "path": "windows/Generated/Strings/sv/Resources.resw",
+      "domain": "i18n"
+    },
+    {
+      "path": "windows/Generated/Strings/th/Resources.resw",
+      "domain": "i18n"
+    },
+    {
+      "path": "windows/Generated/Strings/tr/Resources.resw",
+      "domain": "i18n"
+    },
+    {
+      "path": "windows/Generated/Strings/uk/Resources.resw",
+      "domain": "i18n"
+    },
+    {
+      "path": "windows/Generated/Strings/vi/Resources.resw",
+      "domain": "i18n"
+    },
+    {
+      "path": "windows/Generated/Strings/zh-Hant/Resources.resw",
+      "domain": "i18n"
+    },
+    {
+      "path": "windows/Generated/Strings/zh/Resources.resw",
+      "domain": "i18n"
+    }
+  ]
+}

@@ -1,12 +1,14 @@
 {
+  "manifest_version": 2,
   "abi_version": 1,
-  "contract_sha256": "f38c27f5425e396d7f09b842551d81dedb7a5c26174c8efae94d555258aac0dd",
-  "core_sha256": "9a03b0cff31b21a652e1382e16affa57e82a10c2eb11167d5401113fbc12f15b",
+  "abi_sha256": "3764f8c0cd995303990293b8339bdfc7002dfe2754c37d9c00c34b48eb2f4804",
+  "schema_sha256": "22f823b52156451f750c6702d9df6dd55d16a6f09093ad3f7ccfa9de2edd3120",
+  "abi_surface_sha256": "ac409bee53b3b1d079ab6ea8a5902d3c97b95edc1ee28cfc322430af9cdbd8e2",
   "platforms": {
     "ios": {
       "target": "aarch64-apple-ios",
       "artifact_path": "generated/artifacts/ios.dylib",
-      "artifact_sha256": "0358c350da243d777fcb63989239166ef353f52ee539182f652b8684d2928469",
+      "artifact_sha256": "6f46ab050136577366043b2cb6d86ec72dbbfc75ebde3fa1bc8464b597724c59",
       "symbols": [
         "spina_kernel_abi_version",
         "spina_kernel_open",
@@ -20,7 +22,7 @@
     "macos": {
       "target": "aarch64-apple-darwin",
       "artifact_path": "generated/artifacts/macos.dylib",
-      "artifact_sha256": "01af991acc503f6b8e7a6b640f09addd7200b2d4489c3c77223ea15728e74058",
+      "artifact_sha256": "1977fa508737db15fc7ea063bcbab8aaae78690d4406e7cb6671d9d20596a0c7",
       "symbols": [
         "spina_kernel_abi_version",
         "spina_kernel_open",

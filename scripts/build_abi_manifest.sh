@@ -26,20 +26,23 @@ const libSrc = candidates.find((d) => fs.existsSync(path.join(d, 'hash.mjs')));
 if (!libSrc) throw new Error(`Unable to locate spina src modules from ${realBin}`);
 
 const { loadSpinaConfig } = await import(pathToFileURL(path.join(libSrc, 'config.mjs')).href);
-const { hashContractsDir, hashCoreSources } = await import(pathToFileURL(path.join(libSrc, 'hash.mjs')).href);
+const { hashContractsDir, hashAbiSurface } = await import(pathToFileURL(path.join(libSrc, 'hash.mjs')).href);
 
 const cfg = loadSpinaConfig(repoRoot);
 if (!cfg.ok) throw new Error(cfg.errors.join('; '));
+const { domains } = hashContractsDir(repoRoot, cfg.config);
 console.log(JSON.stringify({
-  contractSha: hashContractsDir(repoRoot).contractSha256,
-  coreSha: hashCoreSources(repoRoot, cfg.config),
+  abiSha: domains.abi_sha256,
+  schemaSha: domains.schema_sha256,
+  abiSurfaceSha: hashAbiSurface(repoRoot, cfg.config),
 }));
 EOF
 }
 
 PRE_HASHES="$(read_spina_hashes)"
-PRE_CONTRACT_SHA="$(node -e 'console.log(JSON.parse(process.argv[1]).contractSha)' "$PRE_HASHES")"
-PRE_CORE_SHA="$(node -e 'console.log(JSON.parse(process.argv[1]).coreSha)' "$PRE_HASHES")"
+PRE_ABI_SHA="$(node -e 'console.log(JSON.parse(process.argv[1]).abiSha)' "$PRE_HASHES")"
+PRE_SCHEMA_SHA="$(node -e 'console.log(JSON.parse(process.argv[1]).schemaSha)' "$PRE_HASHES")"
+PRE_ABI_SURFACE_SHA="$(node -e 'console.log(JSON.parse(process.argv[1]).abiSurfaceSha)' "$PRE_HASHES")"
 
 # Resolve an explicit Cargo target dir (honoring CARGO_TARGET_DIR or core/target default).
 TARGET_DIR="${CARGO_TARGET_DIR:-$ROOT/core/target}"
@@ -159,12 +162,12 @@ for item in "${_ENTRIES[@]}"; do
   mv -f "$STAGE_DIR/${_plat}.${ext}" "$ROOT/$_rel"
 done
 
-node --input-type=module - "$ROOT" "$SPINA_BIN" "$built_entries" "$PRE_CONTRACT_SHA" "$PRE_CORE_SHA" <<'EOF'
+node --input-type=module - "$ROOT" "$SPINA_BIN" "$built_entries" "$PRE_ABI_SHA" "$PRE_SCHEMA_SHA" "$PRE_ABI_SURFACE_SHA" <<'EOF'
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const [repoRoot, spinaBin, rawEntries, contractSha, coreSha] = process.argv.slice(2);
+const [repoRoot, spinaBin, rawEntries, abiSha, schemaSha, abiSurfaceSha] = process.argv.slice(2);
 const realBin = fs.realpathSync(spinaBin);
 const candidates = [
   path.resolve(path.dirname(realBin), '..', 'src'),
@@ -182,8 +185,8 @@ try { prev = JSON.parse(fs.readFileSync(manifestPath, 'utf8')); } catch {}
 
 // Retain previous records ONLY when hashes match AND the referenced binary exists locally.
 const platforms = {};
-if (prev && prev.abi_version === CABI_BYTES_ABI_VERSION
-  && prev.contract_sha256 === contractSha && prev.core_sha256 === coreSha
+if (prev && prev.manifest_version === 2 && prev.abi_version === CABI_BYTES_ABI_VERSION
+  && prev.abi_sha256 === abiSha && prev.schema_sha256 === schemaSha && prev.abi_surface_sha256 === abiSurfaceSha
   && prev.platforms && typeof prev.platforms === 'object') {
   for (const [k, v] of Object.entries(prev.platforms)) {
     if (v && typeof v.artifact_path === 'string' && fs.existsSync(path.join(repoRoot, v.artifact_path))) {
@@ -198,9 +201,11 @@ for (const item of rawEntries.split(',').filter(Boolean)) {
 }
 const sorted = Object.fromEntries(Object.keys(platforms).sort().map((k) => [k, platforms[k]]));
 const doc = {
+  manifest_version: 2,
   abi_version: CABI_BYTES_ABI_VERSION,
-  contract_sha256: contractSha,
-  core_sha256: coreSha,
+  abi_sha256: abiSha,
+  schema_sha256: schemaSha,
+  abi_surface_sha256: abiSurfaceSha,
   platforms: sorted,
 };
 const tmpManifest = `${manifestPath}.tmp.${process.pid}`;
