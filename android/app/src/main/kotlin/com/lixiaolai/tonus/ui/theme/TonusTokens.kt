@@ -6,7 +6,9 @@ import com.spina.tonus.generated.TonusTokens as SpinaTokens
 
 object TonusTokens {
     val spaceXXS = SpinaTokens.Space.xxs.dp
+    val spaceHair = 3.dp
     val spaceXS = SpinaTokens.Space.xs.dp
+    val spaceTight = 6.dp
     val spaceSM = SpinaTokens.Space.sm.dp
     val spaceMD = SpinaTokens.Space.md.dp
     val spaceLG = SpinaTokens.Space.lg.dp

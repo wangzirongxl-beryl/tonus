@@ -417,7 +417,7 @@ private fun PairedCoursesBottomStrip(store: TonusStore, preset: TuningPresetMode
                                         store.pluckString(def, it.index)
                                     }
                                     .background(if (isSel) cs.secondaryContainer else Color.Transparent)
-                                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                                    .padding(horizontal = TonusTokens.spaceSM, vertical = TonusTokens.spaceTight),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(
@@ -430,7 +430,7 @@ private fun PairedCoursesBottomStrip(store: TonusStore, preset: TuningPresetMode
                             if (subIdx == 0 && grp.items.size > 1) {
                                 Box(
                                     modifier = Modifier
-                                        .size(width = 1.dp, height = 20.dp)
+                                        .size(width = TonusTokens.cardBorder, height = TonusTokens.spaceXL)
                                         .background(cs.outlineVariant),
                                 )
                             }

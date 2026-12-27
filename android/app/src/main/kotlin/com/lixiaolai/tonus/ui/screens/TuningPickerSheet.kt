@@ -212,7 +212,7 @@ fun TuningPickerContent(
             }
         }
 
-        HorizontalDivider()
+        HorizontalDivider() // faber-allow: semantic-separator
 
         when (level) {
             PickerLevel.FAMILIES -> {
@@ -598,7 +598,7 @@ private fun PickerPresetRow(
                             Icons.Rounded.Check,
                             contentDescription = null,
                             tint = extra.accentBright,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(TonusTokens.iconSmall),
                         )
                     }
                 }
@@ -623,7 +623,7 @@ private fun PickerPresetRow(
                                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
                                     fontWeight = FontWeight.SemiBold,
                                     color = cs.onSurface,
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
+                                    modifier = Modifier.padding(horizontal = TonusTokens.spaceTight, vertical = TonusTokens.spaceHair),
                                 )
                             }
                         }

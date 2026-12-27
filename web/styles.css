@@ -1,7 +1,10 @@
 :root {
   color-scheme: light dark;
   --tonus-space-2xs: 2px;
+  --tonus-space-3xs: 3px;
   --tonus-space-xs: 4px;
+  --tonus-space-tight: 6px;
+  --tonus-space-chip-x: 7px;
   --tonus-space-sm: 8px;
   --tonus-space-md: 12px;
   --tonus-space-lg: 16px;
@@ -99,6 +102,15 @@
   --tonus-chord-h: 148px;
   --tonus-step-min: 54px;
   --tonus-step-h: 70px;
+  --tonus-dial-xs: 32px;
+  --tonus-course-chip-min: 30px;
+  --tonus-picker-max-w: 560px;
+  --tonus-picker-max-vh: 86dvh;
+  --tonus-picker-max-h: 720px;
+  --tonus-control-h: 40px;
+  --tonus-text-chip: 0.74rem;
+  --tonus-text-mini-badge: 0.72rem;
+  --tonus-picker-mini-btn: 34px;
 
   /* Adaptive default: paper light (overridden by prefers-color-scheme: dark below) */
   --tonus-bg: #eef1f4;
@@ -1549,8 +1561,8 @@ button.tonus-panel .tonus-lib-fretboard-compact {
 }
 
 .tonus-note-dial-xs {
-  width: 32px;
-  height: 32px;
+  width: var(--tonus-dial-xs);
+  height: var(--tonus-dial-xs);
 }
 
 .tonus-course-card {
@@ -1563,9 +1575,9 @@ button.tonus-panel .tonus-lib-fretboard-compact {
 }
 
 .tonus-note-chip-half {
-  min-width: 30px;
-  padding: 0 6px;
-  font-size: 0.78rem;
+  min-width: var(--tonus-course-chip-min);
+  padding: 0 var(--tonus-space-tight);
+  font-size: var(--tonus-text-sub);
   font-family: var(--tonus-font-mono);
   border-radius: 0;
 }
@@ -1600,7 +1612,7 @@ button.tonus-panel .tonus-lib-fretboard-compact {
 }
 
 .tonus-picker-trigger-badge {
-  padding: 2px 8px;
+  padding: var(--tonus-space-2xs) var(--tonus-space-sm);
   border-radius: var(--tonus-radius-pill);
   background: var(--tonus-accent-soft);
   color: var(--tonus-accent-bright);
@@ -1624,8 +1636,8 @@ button.tonus-panel .tonus-lib-fretboard-compact {
 }
 
 .tonus-picker-dialog {
-  width: min(560px, 100%);
-  max-height: min(86dvh, 720px);
+  width: min(var(--tonus-picker-max-w), 100%);
+  max-height: min(var(--tonus-picker-max-vh), var(--tonus-picker-max-h));
   display: flex;
   flex-direction: column;
   border-radius: var(--tonus-radius-lg);
@@ -1658,8 +1670,8 @@ button.tonus-panel .tonus-lib-fretboard-compact {
 
 .tonus-input {
   width: 100%;
-  min-height: 40px;
-  padding: 6px var(--tonus-space-md);
+  min-height: var(--tonus-control-h);
+  padding: var(--tonus-space-tight) var(--tonus-space-md);
   border-radius: var(--tonus-radius-sm);
   border: var(--tonus-border-thin) solid var(--tonus-border-strong);
   background: var(--tonus-surface-alt);
@@ -1740,7 +1752,7 @@ button.tonus-panel .tonus-lib-fretboard-compact {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 40px;
+  min-height: var(--tonus-control-h);
   padding: var(--tonus-space-xs) var(--tonus-space-sm);
   border-radius: var(--tonus-radius-xs);
   border: var(--tonus-border-thin) solid var(--tonus-border-subtle);
@@ -1771,7 +1783,7 @@ button.tonus-panel .tonus-lib-fretboard-compact {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--tonus-space-tight);
   padding: var(--tonus-space-xs) var(--tonus-space-sm);
   border: 0;
   background: transparent;
@@ -1800,20 +1812,20 @@ button.tonus-panel .tonus-lib-fretboard-compact {
 .tonus-picker-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: var(--tonus-space-xs);
 }
 
 .tonus-picker-note-chip,
 .tonus-picker-course-pill {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  padding: 2px 7px;
+  gap: var(--tonus-space-3xs);
+  padding: var(--tonus-space-2xs) var(--tonus-space-chip-x);
   border-radius: var(--tonus-radius-xs);
   border: var(--tonus-border-thin) solid var(--tonus-border);
   background: var(--tonus-surface);
   font-family: var(--tonus-font-mono);
-  font-size: 0.74rem;
+  font-size: var(--tonus-text-chip);
   font-weight: 600;
 }
 
@@ -1822,8 +1834,8 @@ button.tonus-panel .tonus-lib-fretboard-compact {
 }
 
 .tonus-picker-mini-btn {
-  min-width: 34px;
-  min-height: 34px;
+  min-width: var(--tonus-picker-mini-btn);
+  min-height: var(--tonus-picker-mini-btn);
   padding: 0 var(--tonus-space-sm);
   border-radius: var(--tonus-radius-xs);
   border: var(--tonus-border-thin) solid var(--tonus-border-strong);
@@ -1838,7 +1850,7 @@ button.tonus-panel .tonus-lib-fretboard-compact {
 
 .tonus-picker-row-actions {
   display: flex;
-  gap: 4px;
+  gap: var(--tonus-space-xs);
   flex-shrink: 0;
 }
 
@@ -1866,7 +1878,7 @@ button.tonus-panel .tonus-lib-fretboard-compact {
 .tonus-custom-field {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--tonus-space-xs);
   font-size: var(--tonus-text-sm);
   font-weight: 600;
 }
@@ -1891,7 +1903,7 @@ button.tonus-panel .tonus-lib-fretboard-compact {
 .tonus-custom-toggle-row > span {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--tonus-space-2xs);
 }
 
 .tonus-custom-strings-list {
@@ -1905,7 +1917,7 @@ button.tonus-panel .tonus-lib-fretboard-compact {
   align-items: center;
   justify-content: space-between;
   gap: var(--tonus-space-sm);
-  padding: 6px var(--tonus-space-sm);
+  padding: var(--tonus-space-tight) var(--tonus-space-sm);
   border-radius: var(--tonus-radius-xs);
   border: var(--tonus-border-thin) solid var(--tonus-border-subtle);
   background: var(--tonus-surface-alt);
@@ -1917,7 +1929,7 @@ button.tonus-panel .tonus-lib-fretboard-compact {
 
 .tonus-custom-str-btns {
   display: flex;
-  gap: 4px;
+  gap: var(--tonus-space-xs);
 }
 
 .tonus-custom-actions {
@@ -1946,9 +1958,9 @@ button.tonus-panel .tonus-lib-fretboard-compact {
 }
 
 .tonus-picker-mini-badge {
-  padding: 1px 6px;
+  padding: var(--tonus-border-thin) var(--tonus-space-tight);
   border-radius: var(--tonus-radius-pill);
   background: var(--tonus-surface);
   border: var(--tonus-border-thin) solid var(--tonus-border);
-  font-size: 0.72rem;
+  font-size: var(--tonus-text-mini-badge);
 }

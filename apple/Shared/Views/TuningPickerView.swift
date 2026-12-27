@@ -197,11 +197,7 @@ public struct TuningPickerSheet: View {
                     .padding(.top, TonusMetrics.spaceXS)
             }
         }
-        #if os(macOS)
         .listStyle(.inset)
-        #else
-        .listStyle(.insetGrouped)
-        #endif
     }
 
     private func familyRowContent(family: TuningFamilyDef, count: Int, isActive: Bool, showsChevron: Bool) -> some View {
@@ -285,11 +281,7 @@ public struct TuningPickerSheet: View {
                         }
                     )
                 }
-                #if os(macOS)
                 .listStyle(.inset)
-                #else
-                .listStyle(.insetGrouped)
-                #endif
             }
         }
     }
@@ -369,7 +361,7 @@ private struct FamilyTuningsView: View {
                         if isExp {
                             ForEach(Array(section.presets.enumerated()), id: \.element.id) { idx, preset in
                                 if idx > 0 || !isStandard {
-                                    Divider()
+                                    Divider() // faber-allow: semantic-separator
                                         .padding(.leading, TonusMetrics.spaceMD)
                                 }
                                 row(for: preset)
@@ -459,7 +451,7 @@ private struct FamilyTuningsView: View {
                 }
             }
         }
-        .listStyle(.insetGrouped)
+        .listStyle(.inset)
         .navigationTitle(store.localizedFamilyName(familyId))
         .onAppear {
             guard !initialized else { return }
@@ -633,7 +625,7 @@ private struct CustomTuningsListView: View {
                             } label: {
                                 Label(store.t("customTuning", "duplicate", fallback: "Duplicate"), systemImage: "plus.square.on.square")
                             }
-                            Divider()
+                            Divider() // faber-allow: semantic-separator
                             Button(role: .destructive) {
                                 deleteCandidate = preset
                             } label: {
@@ -644,11 +636,7 @@ private struct CustomTuningsListView: View {
                 }
             }
         }
-        #if os(macOS)
         .listStyle(.inset)
-        #else
-        .listStyle(.insetGrouped)
-        #endif
         .navigationTitle(store.t("instruments", "custom", fallback: "Custom tuning"))
         .alert(
             store.t("customTuning", "deleteConfirmTitle", fallback: "Delete Custom Tuning?"),
