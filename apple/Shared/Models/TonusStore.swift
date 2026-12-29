@@ -555,14 +555,7 @@ public final class TonusStore {
         if let idx = libPatterns.firstIndex(where: { $0.id == step.patternId }) { selectedPatternIndex = idx }; trainerMode = .chordDrill; selectedTab = .rhythms
     }
     private func beginTrainerSegment(now: Date, includeCountIn: Bool) { trainerSessionStartedAt = now; pushSnap(); kernel.dispatch("begin_trainer_segment", ["now_s": now.timeIntervalSince1970, "include_count_in": includeCountIn]) }
-    func observeLiveTrainerFrame(_ tf: TonusTrainerFrameSnapshot, now: Date) {
-        guard trainerPlaying, tf.playing else { return }
-        // The capo and tuner polls push the local snapshot again in this same tick.
-        // Keep the live slot here so those pushes cannot restore the previous chord.
-        trainerFrame = tf
-        pushSnap()
-        kernel.dispatchTrainerFrame(tf, nowS: now.timeIntervalSince1970)
-    }
+    func observeLiveTrainerFrame(_ tf: TonusTrainerFrameSnapshot, now: Date) { guard trainerPlaying, tf.playing else { return }; trainerFrame = tf; pushSnap(); kernel.dispatchTrainerFrame(tf, nowS: now.timeIntervalSince1970) } // Keep live slot so same-tick polls cannot push back the previous chord.
     public func toggleTrainerPlayback() {
         if trainerPlaying { stopTrainerPlayback(); return }; trainerMicNotice = nil
         let go: @MainActor () -> Void = {
