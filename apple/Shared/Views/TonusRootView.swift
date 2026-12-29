@@ -266,7 +266,7 @@ public struct TonusRootView: View {
                                     Image(systemName: tab.systemImage)
                                 } else {
                                     Label(tabLabel(tab), systemImage: tab.systemImage)
-                                        .labelStyle(.titleAndIcon)
+                                        .labelStyle(.titleAndIcon) // faber-allow: toolbar-label-style iOS compact landscape Duo toolbar only
                                         .lineLimit(1)
                                 }
                             }
