@@ -42,6 +42,47 @@ final class TonusAppTests: XCTestCase {
         return dir.appendingPathComponent("state_v1.json")
     }
 
+    func testLiveChordSurvivesOtherPolls() throws {
+        for mode in [TrainerStudioMode.demo, .chordDrill] {
+            let engine = try TonusEngineHandle()
+            let store = TonusStore(inputDevicesProvider: { [] }, stateFileURL: makeTempStateURL())
+            store.selectedTab = .rhythms
+            store.trainerMode = mode
+            store.trainerCountInBars = 0
+            store.trainerPlaying = true
+            let config = store.buildTrainerParams()
+            XCTAssertEqual(config.slots.count, 4)
+            try engine.configureTrainer(config)
+            try engine.trainerTransport(0)
+            var output = [Float](repeating: 0, count: 2048)
+            var order: [Int] = []
+            for _ in 0..<450 {
+                let frame = try engine.processSynthOnly(synthOut: &output)
+                let live = engine.readTrainerFrame()
+                guard live.playing, live.activeChordSlot != order.last else { continue }
+                store.observeLiveTrainerFrame(live, now: Date())
+                store.applyPolledCapoEstimate(store.capoEstimate)
+                store.observeFrame(frame)
+                XCTAssertEqual(store.trainerFrame.activeChordSlot, live.activeChordSlot)
+                XCTAssertEqual(store.trainerFrame.nextChordSlot, live.nextChordSlot)
+                order.append(live.activeChordSlot)
+                if order.count == 5 { break }
+            }
+            XCTAssertEqual(order, [0, 1, 2, 3, 0])
+        }
+    }
+
+    func testChordDrillShowsEveryOtherSlotInPlaybackOrder() {
+        XCTAssertEqual(PracticeChordPreviews.upcomingIndices(count: 0, active: 0), [])
+        XCTAssertEqual(PracticeChordPreviews.upcomingIndices(count: 1, active: 0), [])
+        XCTAssertEqual(PracticeChordPreviews.upcomingIndices(count: 2, active: 1), [0])
+        XCTAssertEqual(PracticeChordPreviews.upcomingIndices(count: 3, active: 1), [2, 0])
+        XCTAssertEqual(PracticeChordPreviews.upcomingIndices(count: 4, active: 0), [1, 2, 3])
+        XCTAssertEqual(PracticeChordPreviews.upcomingIndices(count: 4, active: 1), [2, 3, 0])
+        XCTAssertEqual(PracticeChordPreviews.upcomingIndices(count: 4, active: 2), [3, 0, 1])
+        XCTAssertEqual(PracticeChordPreviews.upcomingIndices(count: 4, active: 3), [0, 1, 2])
+    }
+
     func testThemeAndLanguageCycles() {
         XCTAssertEqual(TonusThemeID.allCases.count, 5)
         XCTAssertEqual(TonusLang.allCases.count, 22)
