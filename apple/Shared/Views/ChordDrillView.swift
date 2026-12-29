@@ -42,10 +42,9 @@ public struct ChordDrillView: View {
 
         GeometryReader { geo in
             // A wrapped stage must scroll with the editor instead of covering it.
-            let previewWidth = TonusMetrics.chordMiniDiagramWidth + 2 * TonusMetrics.spaceSM
             let rowWidth = 4 * TonusMetrics.spaceLG + TonusMetrics.drillRingSize
                 + TonusMetrics.spaceXL + TonusMetrics.chordDiagramWidth
-                + CGFloat(upcoming.count) * (previewWidth + TonusMetrics.spaceMD)
+                + CGFloat(upcoming.count) * (PracticeChordPreviews.previewCardWidth + TonusMetrics.spaceMD)
             let canPinStage = geo.size.height >= TonusMetrics.practiceDrillPinMinHeight
                 && geo.size.width >= max(TonusMetrics.practiceDemoInlineMinWidth, rowWidth)
             let stage = stageCard(
@@ -176,7 +175,7 @@ public struct ChordDrillView: View {
                                 .font(.largeTitle.weight(.bold))
                                 .foregroundStyle(store.palette.accentBright)
                                 .lineLimit(1)
-                                .minimumScaleFactor(0.6)
+                                .minimumScaleFactor(TonusMetrics.practiceChordTitleMinScaleFactor)
                                 .frame(width: TonusMetrics.chordDiagramWidth, alignment: .leading)
                             FretboardDiagramView(
                                 voicing: active.voicing,
@@ -677,6 +676,8 @@ public struct ChordDrillView: View {
 }
 
 struct PracticeChordPreviews: View {
+    static let previewCardWidth: CGFloat = TonusMetrics.chordMiniDiagramWidth + 2 * TonusMetrics.spaceSM
+
     let store: TonusStore
     let slots: [TrainerSlotDisplay]
     let upcoming: [Int]
@@ -691,9 +692,9 @@ struct PracticeChordPreviews: View {
         let previews = ForEach(upcoming, id: \.self) { index in
             previewCard(slots[index], index: index, isNext: index == upcoming.first)
         }
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: TonusMetrics.spaceMD) { previews }
-            if upcoming.count == 3 {
+        if upcoming.count == 3 {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: TonusMetrics.spaceMD) { previews }
                 VStack(spacing: TonusMetrics.spaceSM) {
                     previewCard(slots[upcoming[0]], index: upcoming[0], isNext: true)
                     HStack(spacing: TonusMetrics.spaceSM) {
@@ -702,8 +703,13 @@ struct PracticeChordPreviews: View {
                         }
                     }
                 }
+                VStack(spacing: TonusMetrics.spaceSM) { previews }
             }
-            VStack(spacing: TonusMetrics.spaceSM) { previews }
+        } else {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: TonusMetrics.spaceMD) { previews }
+                VStack(spacing: TonusMetrics.spaceSM) { previews }
+            }
         }
     }
 

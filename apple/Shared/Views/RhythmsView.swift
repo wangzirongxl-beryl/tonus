@@ -180,14 +180,22 @@ public struct RhythmsView: View {
         return GeometryReader { geo in
             let hasFingerRow = (store.activeLibPattern?.category == 1)
                 || (store.activeLibPattern?.steps.contains(where: { $0.action == 5 }) == true)
+            let upcomingCount = PracticeChordPreviews.upcomingIndices(count: store.trainerSlotDisplays().count, active: 0).count
+            let demoChordsWidth = TonusMetrics.chordDiagramWidth
+                + CGFloat(upcomingCount) * (PracticeChordPreviews.previewCardWidth + TonusMetrics.spaceMD)
+            let demoStageMinWidth = 4 * TonusMetrics.spaceLG
+                + demoChordsWidth
+                + TonusMetrics.spaceXL
+                + TonusMetrics.sidebarIdealWidth * 1.4
             let requiredPinHeight = TonusMetrics.practiceDemoPinMinHeight
                 + (hasFingerRow ? TonusMetrics.practiceDemoFingerRowExtraHeight : 0)
                 + (store.useProgressionLoop ? TonusMetrics.practiceDemoProgressionExtraHeight : 0)
+            // Keep the stacked progression stage unpinned so the 62-pattern grid stays usable at 980-1180pt widths.
             let canPinStage = !dynamicTypeSize.isAccessibilitySize
                 && dynamicTypeSize < .xxLarge
                 && (store.activeLibPattern?.steps.count ?? 0) <= 8
                 && geo.size.height >= requiredPinHeight
-                && geo.size.width >= TonusMetrics.timelineWrapMinDetailWidth
+                && geo.size.width >= max(TonusMetrics.timelineWrapMinDetailWidth, demoStageMinWidth)
             // Dedicated subview isolates 60 Hz `trainerFrame.stringPulseQ8` updates from the 62-pattern grid.
             let stage = DemoStageCardView(
                 store: store,

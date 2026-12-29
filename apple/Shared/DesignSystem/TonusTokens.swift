@@ -211,6 +211,7 @@ public enum TonusMetrics {
     public static let practiceDemoInlineMinWidth: CGFloat = 680
     public static let practiceDrillPinMinHeight: CGFloat = 430
     public static let practicePresetsPinMinHeight: CGFloat = 320
+    public static let practiceChordTitleMinScaleFactor: CGFloat = 0.6
 
     public static let metroBpmSize: CGFloat = 68
     public static let metroHeroBpmSize: CGFloat = 76

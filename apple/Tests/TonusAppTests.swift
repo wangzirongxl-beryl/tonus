@@ -65,6 +65,8 @@ final class TonusAppTests: XCTestCase {
                 store.observeFrame(frame)
                 XCTAssertEqual(store.trainerFrame.activeChordSlot, live.activeChordSlot)
                 XCTAssertEqual(store.trainerFrame.nextChordSlot, live.nextChordSlot)
+                XCTAssertEqual(store.trainerFrame.practiceBar, live.practiceBar)
+                XCTAssertEqual(store.trainerFrame.activeStep, live.activeStep)
                 order.append(live.activeChordSlot)
                 if order.count == 5 { break }
             }
