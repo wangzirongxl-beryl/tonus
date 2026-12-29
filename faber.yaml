@@ -46,25 +46,119 @@ targets:
     viewport: [1120, 740]
 routes:
   tuner:
-    title: "Tuner"
+    title: "Tonus Tuner"
     web: {open: "/tuner"}
+    macos:
+      open: "tuner"
+      ready: "tuner-preset-picker-button"
+      fixtures:
+        empty: {seedData: "idle_no_mic", description: "Idle tuner before microphone capture"}
+        populated: {seedData: "active_pitch_lock", description: "Active pitch lock on D3"}
+    ios:
+      open: "tuner"
+      ready: "tuner-preset-picker-button"
+      fixtures:
+        empty: {seedData: "idle_no_mic", description: "Idle tuner before microphone capture"}
+        populated: {seedData: "active_pitch_lock", description: "Active pitch lock on D3"}
   metronome:
     title: "Metronome"
     web: {open: "/metronome"}
+    macos: {open: "metronome", ready: "metronome"}
+    ios: {open: "metronome", ready: "metronome"}
   chords:
     title: "Chords"
     web: {open: "/chords"}
+    macos: {open: "chords", ready: "capo-view-mode-picker"}
+    ios: {open: "chords", ready: "capo-view-mode-picker"}
   rhythms:
     title: "Rhythms"
     web: {open: "/rhythms"}
+    macos: {open: "rhythms", ready: "rhythms"}
+    ios: {open: "rhythms", ready: "rhythms"}
   settings:
     title: "Settings"
     web: {open: "/settings"}
+    macos:
+      open: "settings"
+      ready: "settings"
+      fixtures:
+        populated: {seedData: "settings_toggles_on", description: "Settings with user toggles enabled"}
+    ios:
+      open: "settings"
+      ready: "settings"
+      fixtures:
+        populated: {seedData: "settings_toggles_on", description: "Settings with user toggles enabled"}
+  keyboard_shortcuts:
+    title: "Keyboard Shortcuts"
+    macos:
+      open: "sheet:keyboard-shortcuts"
+      ready: "Keyboard Shortcuts"
+      fixtures:
+        empty: {seedData: "idle_no_mic", description: "Keyboard shortcuts reference sheet"}
+        populated: {seedData: "idle_no_mic", description: "Keyboard shortcuts reference sheet"}
+    ios:
+      open: "sheet:keyboard-shortcuts"
+      ready: "Keyboard Shortcuts"
+      fixtures:
+        empty: {seedData: "idle_no_mic", description: "Keyboard shortcuts reference sheet"}
+        populated: {seedData: "idle_no_mic", description: "Keyboard shortcuts reference sheet"}
+  tuning_picker:
+    title: "Tuning Picker"
+    macos:
+      open: "sheet:tuning-picker"
+      ready: "tuning-picker-search-field"
+      fixtures:
+        empty: {seedData: "idle_no_mic", description: "Tuning picker empty search / custom tunings empty state"}
+        populated: {seedData: "idle_no_mic", description: "Tuning picker instrument families"}
+    ios:
+      open: "sheet:tuning-picker"
+      ready: "tuning-family-guitar"
+      fixtures:
+        empty: {seedData: "idle_no_mic", description: "Tuning picker empty search / custom tunings empty state"}
+        populated: {seedData: "idle_no_mic", description: "Tuning picker instrument families"}
+  capo_popover:
+    title: "Capo Popover"
+    macos:
+      open: "popover:capo"
+      ready: "capo-popover"
+      fixtures:
+        empty: {seedData: "capo_detecting", description: "Capo detection waiting for strings"}
+        populated: {seedData: "capo_detected", description: "Capo +2 detected popover"}
+    ios:
+      open: "popover:capo"
+      ready: "capo-popover"
+      fixtures:
+        empty: {seedData: "capo_detecting", description: "Capo detection waiting for strings"}
+        populated: {seedData: "capo_detected", description: "Capo +2 detected popover"}
+  chord_slot_picker:
+    title: "Chord Slot Picker"
+    macos:
+      open: "popover:chord-slot-picker"
+      ready: "Practice Chord"
+      fixtures:
+        empty: {seedData: "trainer_chord_drill_idle", description: "Practice chord picker idle state"}
+        populated: {seedData: "trainer_chord_drill", description: "Practice chord picker active drill"}
+    ios:
+      open: "popover:chord-slot-picker"
+      ready: "Practice Chord"
+      fixtures:
+        empty: {seedData: "trainer_chord_drill_idle", description: "Practice chord picker idle state"}
+        populated: {seedData: "trainer_chord_drill", description: "Practice chord picker active drill"}
 fixtures:
+  empty:
+    web: {ready: "main"}
+    macos: {ready: "tuner-preset-picker-button"}
+    ios: {ready: "tuner-preset-picker-button"}
+  populated:
+    web: {ready: "main"}
+    macos: {ready: "tuner-preset-picker-button"}
+    ios: {ready: "tuner-preset-picker-button"}
   resting:
     web: {ready: "main"}
   active_pitch_lock:
     web: {ready: "main"}
+    macos: {ready: "tuner-preset-picker-button"}
+    ios: {ready: "tuner-preset-picker-button"}
   manual_peg_lock:
     web: {ready: "main"}
   bass_b0_lock:
@@ -81,6 +175,20 @@ fixtures:
     web: {ready: "main"}
   settings_toggles_on:
     web: {ready: "main"}
+    macos: {ready: "settings"}
+    ios: {ready: "settings"}
+  capo_detecting:
+    macos: {ready: "capo-popover"}
+    ios: {ready: "capo-popover"}
+  capo_detected:
+    macos: {ready: "capo-popover"}
+    ios: {ready: "capo-popover"}
+  trainer_chord_drill_idle:
+    macos: {ready: "Practice Chord"}
+    ios: {ready: "Practice Chord"}
+  trainer_chord_drill:
+    macos: {ready: "Practice Chord"}
+    ios: {ready: "Practice Chord"}
 matrix:
   tuner_light_en: {target: "web", route: "tuner", fixture: "resting", theme: light, locale: "en"}
   tuner_dark_zh: {target: "web", route: "tuner", fixture: "active_pitch_lock", theme: dark, locale: "zh"}

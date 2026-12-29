@@ -91,7 +91,7 @@ window.tonus-theme-cobalt scale:disabled slider { background-color: @tonus_cobal
 window.tonus-theme-cobalt .tonus-card-active, window.tonus-theme-cobalt .tonus-step-active { border: 2px solid @tonus_cobalt_accent; }
 
 .tonus-card-pad { padding: var(--tonus-space-md); }
-.tonus-note-badge { padding: 2px 6px; border-radius: 6px; border: 1px solid alpha(currentColor, 0.22); }
+.tonus-note-badge { padding: var(--tonus-space-xxs) var(--tonus-badge-pad-x); border-radius: var(--tonus-radius-xs); border: 1px solid alpha(currentColor, 0.22); }
 .tonus-hs-photo-frame { border: 1px solid alpha(white, 0.16); background-color: @tonus_studio_acoustic; }
 .tonus-hs-bg-acoustic { background-color: @tonus_studio_acoustic; }
 .tonus-hs-bg-classical { background-color: @tonus_studio_classical; }

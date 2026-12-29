@@ -145,6 +145,7 @@ public struct TuningPickerSheet: View {
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
+                .help(store.t("tuningPicker", "clearSearch", fallback: "Clear Search"))
                 .accessibilityLabel(store.t("tuningPicker", "clearSearch", fallback: "Clear Search"))
             }
         }
@@ -355,6 +356,7 @@ private struct FamilyTuningsView: View {
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
+                            .help(store.localizedCategoryName(section.category))
                             .accessibilityIdentifier("tuning-group-\(familyId)-\(section.category)")
                         }
 
@@ -441,6 +443,7 @@ private struct FamilyTuningsView: View {
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .help(store.localizedCategoryName(section.category))
                         .accessibilityIdentifier("tuning-group-\(familyId)-\(section.category)")
                         if isExp {
                             ForEach(section.presets) { preset in
@@ -961,6 +964,7 @@ private struct CustomTuningEditorView: View {
             }
             .buttonStyle(.plain)
             .disabled(midi <= Int32(TonusMetrics.customMinMidi))
+            .help(store.t("customTuning", "noteDown", fallback: "Lower semitone"))
             .accessibilityLabel(store.t("customTuning", "noteDown", fallback: "Lower semitone"))
 
             Text(noteText)
@@ -982,6 +986,7 @@ private struct CustomTuningEditorView: View {
             }
             .buttonStyle(.plain)
             .disabled(midi >= Int32(TonusMetrics.customMaxMidi))
+            .help(store.t("customTuning", "noteUp", fallback: "Raise semitone"))
             .accessibilityLabel(store.t("customTuning", "noteUp", fallback: "Raise semitone"))
 
             Button {

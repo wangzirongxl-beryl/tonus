@@ -49,6 +49,7 @@
   --tonus-ctrl-photo-w: 152px;
   --tonus-ctrl-photo-h: 204px;
   --tonus-font-metro-bpm: 48px;
+  --tonus-badge-pad-x: 6px;
 }
 
 .navigation-sidebar row { border-radius: var(--tonus-radius-xs); margin: var(--tonus-space-xxs) var(--tonus-space-xs); }

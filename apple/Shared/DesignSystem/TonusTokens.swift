@@ -299,6 +299,8 @@ public enum TonusMetrics {
     public static let menuBarBpmSize: CGFloat = 28
     public static let menuBarStepperSize: CGFloat = 26
     public static let shortcutsSheetWidth: CGFloat = 440
+    public static let shortcutsSheetMinHeight: CGFloat = 360
+    public static let shortcutsSheetIdealHeight: CGFloat = 416
     public static let keycapBadgeHeight: CGFloat = 24
     public static let keycapBadgeMinWidth: CGFloat = 28
     public static let tunerHintMinHeight: CGFloat = 28

@@ -60,7 +60,12 @@ public struct KeyboardShortcutsView: View {
             )
         }
         .padding(TonusMetrics.spaceLG)
-        .frame(width: TonusMetrics.shortcutsSheetWidth)
+        .frame(
+            minWidth: TonusMetrics.shortcutsSheetWidth,
+            idealWidth: TonusMetrics.shortcutsSheetWidth,
+            minHeight: TonusMetrics.shortcutsSheetMinHeight,
+            idealHeight: TonusMetrics.shortcutsSheetIdealHeight
+        )
         .background(store.palette.surfaceTint)
         .tint(store.uiTint)
         .preferredColorScheme(store.effectivePreferredColorScheme)

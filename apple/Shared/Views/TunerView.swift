@@ -48,6 +48,14 @@ public struct TunerView: View {
         .tonusScrollEdgeEffect()
         .sheet(isPresented: $showPicker) {
             TuningPickerSheet(store: store)
+                #if os(macOS)
+                .frame(
+                    minWidth: TonusMetrics.tuningPickerMinWidth,
+                    idealWidth: TonusMetrics.tuningPickerIdealWidth,
+                    minHeight: TonusMetrics.tuningPickerMinHeight,
+                    idealHeight: TonusMetrics.tuningPickerIdealHeight
+                )
+                #endif
         }
         .onAppear {
             if store.fixtureShowCapoPopover {

@@ -179,6 +179,7 @@ public struct TonusMenuBarView: View {
                 }
                 .tonusGlassButtonStyle(prominent: false)
                 .controlSize(.small)
+                .help(store.t("metronome", "decreaseBpm", fallback: "Decrease BPM"))
                 .accessibilityLabel(store.t("metronome", "decreaseBpm", fallback: "Decrease BPM"))
 
                 HStack(alignment: .firstTextBaseline, spacing: TonusMetrics.spaceXS) {
@@ -200,6 +201,7 @@ public struct TonusMenuBarView: View {
                 }
                 .tonusGlassButtonStyle(prominent: false)
                 .controlSize(.small)
+                .help(store.t("metronome", "increaseBpm", fallback: "Increase BPM"))
                 .accessibilityLabel(store.t("metronome", "increaseBpm", fallback: "Increase BPM"))
             }
 
@@ -299,6 +301,7 @@ public struct TonusMenuBarView: View {
                         .foregroundStyle(.primary.opacity(TonusMetrics.opacityStrong))
                 }
                 .buttonStyle(.borderless)
+                .help(store.t("errors", "dismissError", fallback: "Dismiss audio error"))
                 .accessibilityLabel(store.t("errors", "dismissError", fallback: "Dismiss audio error"))
             }
             if store.audioErrorNeedsMicSettings {

@@ -54,6 +54,14 @@ public struct TonusRootView: View {
         .focusedSceneValue(\.showShortcutsSheet, $showShortcutsSheet)
         .sheet(isPresented: $showShortcutsSheet) {
             KeyboardShortcutsView(store: store)
+                #if os(macOS)
+                .frame(
+                    minWidth: TonusMetrics.shortcutsSheetWidth,
+                    idealWidth: TonusMetrics.shortcutsSheetWidth,
+                    minHeight: TonusMetrics.shortcutsSheetMinHeight,
+                    idealHeight: TonusMetrics.shortcutsSheetIdealHeight
+                )
+                #endif
         }
         .background {
             if store.isAuditioningChord {
@@ -266,6 +274,7 @@ public struct TonusRootView: View {
                             .symbolVariant(isSelected ? .fill : .none)
                         }
                         .tint(isSelected ? (store.uiTint ?? Color.accentColor) : .secondary)
+                        .help(tabLabel(tab))
                         .accessibilityLabel(tabLabel(tab))
                         .accessibilityAddTraits(isSelected ? .isSelected : [])
                         .tonusMinTouchTarget(adaptive)
