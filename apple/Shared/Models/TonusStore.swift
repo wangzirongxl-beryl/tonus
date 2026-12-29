@@ -555,7 +555,14 @@ public final class TonusStore {
         if let idx = libPatterns.firstIndex(where: { $0.id == step.patternId }) { selectedPatternIndex = idx }; trainerMode = .chordDrill; selectedTab = .rhythms
     }
     private func beginTrainerSegment(now: Date, includeCountIn: Bool) { trainerSessionStartedAt = now; pushSnap(); kernel.dispatch("begin_trainer_segment", ["now_s": now.timeIntervalSince1970, "include_count_in": includeCountIn]) }
-    func observeLiveTrainerFrame(_ tf: TonusTrainerFrameSnapshot, now: Date) { guard trainerPlaying, tf.playing else { return }; pushSnap(); kernel.dispatchTrainerFrame(tf, nowS: now.timeIntervalSince1970) }
+    func observeLiveTrainerFrame(_ tf: TonusTrainerFrameSnapshot, now: Date) {
+        guard trainerPlaying, tf.playing else { return }
+        // The capo and tuner polls push the local snapshot again in this same tick.
+        // Keep the live slot here so those pushes cannot restore the previous chord.
+        trainerFrame = tf
+        pushSnap()
+        kernel.dispatchTrainerFrame(tf, nowS: now.timeIntervalSince1970)
+    }
     public func toggleTrainerPlayback() {
         if trainerPlaying { stopTrainerPlayback(); return }; trainerMicNotice = nil
         let go: @MainActor () -> Void = {
@@ -618,7 +625,7 @@ public final class TonusStore {
         do { updateMixAction(mixParams()); try startOutputAudioEngine(runtimeParams(), metroParams()); rearmActiveTransports(wasMetro: wasMetro, wasTrainer: wasTrainer) }
         catch { if wasTrainer { stopTrainerPlayback(recordCredit: false) }; if wasMetro { metroRunning = false; if transportOwner == .metronome { transportOwner = .none } }; if surfaceError { audioErrorNeedsMicSettings = false; audioErrorMessage = error.localizedDescription } }
     }
-    private func observeFrame(_ fr: TonusFrameSnapshot) {
+    func observeFrame(_ fr: TonusFrameSnapshot) {
         pushSnap(); _ = kernel.dispatchFrame("observe_frame", frame: fr, nowS: Date().timeIntervalSinceReferenceDate)
         if let ns = kernel.snapshot() { pullSnap(ns) }; drainEffects()
     }

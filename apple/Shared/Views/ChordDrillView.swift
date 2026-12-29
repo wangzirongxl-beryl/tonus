@@ -25,9 +25,7 @@ public struct ChordDrillView: View {
     public var body: some View {
         let slots = store.trainerSlotDisplays()
         let activeIdx = slots.isEmpty ? 0 : (store.trainerPlaying ? (store.trainerFrame.activeChordSlot % slots.count) : 0)
-        let nextIdx = slots.isEmpty ? 0 : (store.trainerPlaying ? (store.trainerFrame.nextChordSlot % slots.count) : (1 % slots.count))
-        let activeSlot = slots.indices.contains(activeIdx) ? slots[activeIdx] : nil
-        let nextSlot = slots.indices.contains(nextIdx) ? slots[nextIdx] : nil
+        let upcoming = PracticeChordPreviews.upcomingIndices(count: slots.count, active: activeIdx)
         let totalBeats = max(1, store.trainerBeatsPerChord)
         let beatsLeft = Int(store.trainerFrame.beatsUntilChange)
         let elapsedBeat = max(0, min(totalBeats - 1, totalBeats - min(totalBeats, beatsLeft)))
@@ -43,12 +41,17 @@ public struct ChordDrillView: View {
         let displayDotCount = min(4, totalBeats)
 
         GeometryReader { geo in
+            // A wrapped stage must scroll with the editor instead of covering it.
+            let previewWidth = TonusMetrics.chordMiniDiagramWidth + 2 * TonusMetrics.spaceSM
+            let rowWidth = 4 * TonusMetrics.spaceLG + TonusMetrics.drillRingSize
+                + TonusMetrics.spaceXL + TonusMetrics.chordDiagramWidth
+                + CGFloat(upcoming.count) * (previewWidth + TonusMetrics.spaceMD)
             let canPinStage = geo.size.height >= TonusMetrics.practiceDrillPinMinHeight
-                && geo.size.width >= TonusMetrics.practiceDemoInlineMinWidth
+                && geo.size.width >= max(TonusMetrics.practiceDemoInlineMinWidth, rowWidth)
             let stage = stageCard(
                 slots: slots,
-                activeSlot: activeSlot,
-                nextSlot: nextSlot,
+                activeIdx: activeIdx,
+                upcoming: upcoming,
                 displayDotCount: displayDotCount,
                 elapsedBeat: elapsedBeat,
                 ringProgress: ringProgress,
@@ -104,15 +107,15 @@ public struct ChordDrillView: View {
 
     private func stageCard(
         slots: [TrainerSlotDisplay],
-        activeSlot: TrainerSlotDisplay?,
-        nextSlot: TrainerSlotDisplay?,
+        activeIdx: Int,
+        upcoming: [Int],
         displayDotCount: Int,
         elapsedBeat: Int,
         ringProgress: Double,
         pulses: [Float]
     ) -> some View {
-        // Drill Stage with lifted Play + BPM + beat anticipation dots header
-        TonusCard(palette: store.palette) {
+        let activeSlot = slots.indices.contains(activeIdx) ? slots[activeIdx] : nil
+        return TonusCard(palette: store.palette) {
             VStack(alignment: .leading, spacing: TonusMetrics.spaceMD) {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: TonusMetrics.spaceMD) {
@@ -169,9 +172,12 @@ public struct ChordDrillView: View {
                 let activeChordBlock: AnyView? = activeSlot.map { active in
                     AnyView(
                         VStack(alignment: .leading, spacing: TonusMetrics.spaceXS) {
-                            Text(active.symbol)
+                            Text(verbatim: "\(activeIdx + 1) · \(active.symbol)")
                                 .font(.largeTitle.weight(.bold))
                                 .foregroundStyle(store.palette.accentBright)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.6)
+                                .frame(width: TonusMetrics.chordDiagramWidth, alignment: .leading)
                             FretboardDiagramView(
                                 voicing: active.voicing,
                                 palette: store.palette,
@@ -188,51 +194,32 @@ public struct ChordDrillView: View {
                     )
                 }
 
-                let nextChordBlock: AnyView? = (nextSlot != nil && slots.count > 1) ? nextSlot.map { next in
-                    AnyView(
-                        VStack(alignment: .center, spacing: TonusMetrics.spaceXS) {
-                            Text(verbatim: "\(store.t("practice", "nextChord", fallback: "Next")): \(next.symbol)")
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                            FretboardDiagramView(
-                                voicing: next.voicing,
-                                palette: store.palette,
-                                displayMode: store.chordDisplayMode,
-                                leftHanded: store.leftHanded,
-                                mini: true
-                            )
-                        }
-                        .padding(TonusMetrics.spaceSM)
-                        .background(RoundedRectangle(cornerRadius: TonusMetrics.radiusMD, style: .continuous).fill(Color.primary.opacity(TonusMetrics.opacitySubtle * 0.35)))
-                    )
-                } : nil
-
-                let chordsRow = ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .bottom, spacing: TonusMetrics.spaceMD) {
-                        if let activeChordBlock { activeChordBlock }
-                        if let nextChordBlock { nextChordBlock }
-                    }
-                    .frame(minWidth: TonusMetrics.duoHorizontalStageMinWidth)
-
-                    VStack(alignment: .center, spacing: TonusMetrics.spaceMD) {
-                        if let activeChordBlock { activeChordBlock }
-                        if let nextChordBlock { nextChordBlock }
-                    }
-                }
+                let previews = PracticeChordPreviews(store: store, slots: slots, upcoming: upcoming)
 
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: TonusMetrics.spaceXL) {
                         ring
-                        chordsRow
-                        Spacer(minLength: TonusMetrics.spaceSM)
+                        HStack(alignment: .bottom, spacing: TonusMetrics.spaceMD) {
+                            if let activeChordBlock { activeChordBlock }
+                            previews
+                        }
                     }
                     VStack(spacing: TonusMetrics.spaceMD) {
-                        ring
-                        chordsRow
-                            .frame(maxWidth: .infinity, alignment: .center)
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: TonusMetrics.spaceXL) {
+                                ring
+                                if let activeChordBlock { activeChordBlock }
+                            }
+                            VStack(spacing: TonusMetrics.spaceMD) {
+                                ring
+                                if let activeChordBlock { activeChordBlock }
+                            }
+                        }
+                        previews
                     }
+                    .frame(maxWidth: .infinity)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
 
                 PracticeMixBar(store: store)
             }
@@ -685,6 +672,63 @@ public struct ChordDrillView: View {
             onClose: {
                 editingSlotIndex = nil
             }
+        )
+    }
+}
+
+struct PracticeChordPreviews: View {
+    let store: TonusStore
+    let slots: [TrainerSlotDisplay]
+    let upcoming: [Int]
+
+    // Match the sequencer's cyclic order, including during count-in and live slot edits.
+    static func upcomingIndices(count: Int, active: Int) -> [Int] {
+        guard count > 1 else { return [] }
+        return (1..<min(count, 4)).map { (active + $0) % count }
+    }
+
+    var body: some View {
+        let previews = ForEach(upcoming, id: \.self) { index in
+            previewCard(slots[index], index: index, isNext: index == upcoming.first)
+        }
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: TonusMetrics.spaceMD) { previews }
+            if upcoming.count == 3 {
+                VStack(spacing: TonusMetrics.spaceSM) {
+                    previewCard(slots[upcoming[0]], index: upcoming[0], isNext: true)
+                    HStack(spacing: TonusMetrics.spaceSM) {
+                        ForEach(upcoming.dropFirst(), id: \.self) { index in
+                            previewCard(slots[index], index: index, isNext: false)
+                        }
+                    }
+                }
+            }
+            VStack(spacing: TonusMetrics.spaceSM) { previews }
+        }
+    }
+
+    private func previewCard(_ slot: TrainerSlotDisplay, index: Int, isNext: Bool) -> some View {
+        let label = "\(index + 1) · \(slot.symbol)"
+        let next = store.t("practice", "nextChord", fallback: "Next")
+        return VStack(spacing: TonusMetrics.spaceXS) {
+            Text(verbatim: isNext ? "\(next): \(label)" : label)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(isNext ? store.palette.accentBright : Color.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(width: TonusMetrics.chordMiniDiagramWidth)
+            FretboardDiagramView(
+                voicing: slot.voicing,
+                palette: store.palette,
+                displayMode: store.chordDisplayMode,
+                leftHanded: store.leftHanded,
+                mini: true
+            )
+        }
+        .padding(TonusMetrics.spaceSM)
+        .background(
+            RoundedRectangle(cornerRadius: TonusMetrics.radiusMD, style: .continuous)
+                .fill(isNext ? store.palette.accentSoft : Color.primary.opacity(TonusMetrics.opacitySubtle * 0.35))
         )
     }
 }

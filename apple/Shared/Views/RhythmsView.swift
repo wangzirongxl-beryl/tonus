@@ -560,9 +560,8 @@ private struct DemoStageCardView: View {
     var body: some View {
         let slots = store.trainerSlotDisplays()
         let activeIdx = slots.isEmpty ? 0 : (store.trainerPlaying ? (store.trainerFrame.activeChordSlot % slots.count) : 0)
-        let nextIdx = slots.isEmpty ? 0 : (store.trainerPlaying ? (store.trainerFrame.nextChordSlot % slots.count) : ((activeIdx + 1) % slots.count))
+        let upcoming = PracticeChordPreviews.upcomingIndices(count: slots.count, active: activeIdx)
         let activeSlot = slots.indices.contains(activeIdx) ? slots[activeIdx] : nil
-        let nextSlot = slots.indices.contains(nextIdx) ? slots[nextIdx] : nil
         let pattern = store.activeLibPattern
         let pulses = (0..<max(4, store.chordInstrument.openMidis.count)).map { store.trainerFrame.pulse(for: $0) }
         let singleCapo = store.useProgressionLoop ? UInt8(0) : store.capoFret
@@ -612,36 +611,15 @@ private struct DemoStageCardView: View {
             )
         }
 
-        let nextChordBlock: AnyView? = (nextSlot != nil && slots.count > 1) ? nextSlot.map { next in
-            AnyView(
-                VStack(alignment: .center, spacing: TonusMetrics.spaceXS) {
-                    Text(verbatim: "\(store.t("practice", "nextChord", fallback: "Next")) · \(next.symbol)")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                    FretboardDiagramView(
-                        voicing: next.voicing,
-                        palette: store.palette,
-                        displayMode: .fingers,
-                        leftHanded: store.leftHanded,
-                        mini: true
-                    )
-                }
-                .padding(TonusMetrics.spaceSM)
-                .background(RoundedRectangle(cornerRadius: TonusMetrics.radiusMD, style: .continuous).fill(Color.primary.opacity(TonusMetrics.opacitySubtle * 0.35)))
-            )
-        } : nil
-
+        let previews = PracticeChordPreviews(store: store, slots: slots, upcoming: upcoming)
         let stageChords = ViewThatFits(in: .horizontal) {
             HStack(alignment: .bottom, spacing: TonusMetrics.spaceMD) {
                 if let activeChordBlock { activeChordBlock }
-                if let nextChordBlock { nextChordBlock }
+                if !upcoming.isEmpty { previews }
             }
-            .frame(minWidth: TonusMetrics.duoHorizontalStageMinWidth)
-
-            VStack(alignment: .center, spacing: TonusMetrics.spaceMD) {
+            VStack(spacing: TonusMetrics.spaceMD) {
                 if let activeChordBlock { activeChordBlock }
-                if let nextChordBlock { nextChordBlock }
+                if !upcoming.isEmpty { previews }
             }
         }
 
