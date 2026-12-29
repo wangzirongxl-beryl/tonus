@@ -42,6 +42,71 @@ final class TonusAppTests: XCTestCase {
         return dir.appendingPathComponent("state_v1.json")
     }
 
+    func testDemoPreviewAndPausePreservePlaybackPosition() throws {
+        let engine = try TonusEngineHandle()
+        let reference = try TonusEngineHandle()
+        let store = TonusStore(
+            inputDevicesProvider: { [] },
+            isEngineRunningProvider: { true },
+            pushTrainerConfigHandler: { try! engine.configureTrainer($0) },
+            metronomeTransportHandler: { try! engine.metronomeTransport($0) },
+            trainerTransportHandler: { try! engine.trainerTransport($0) },
+            stateFileURL: makeTempStateURL()
+        )
+        store.selectedTab = .rhythms
+        store.trainerMode = .demo
+        store.useProgressionLoop = true
+        let slots = store.trainerSlotDisplays()
+        XCTAssertEqual(slots.map(\.symbol), ["C", "G", "Am", "F"])
+        for i in [1, 2, 3, 0, 2] {
+            store.previewDemoChord(at: i)
+            XCTAssertEqual(store.demoDisplayIndex(count: slots.count), i)
+            XCTAssertFalse(store.trainerPlaying)
+        }
+        try reference.configureTrainer(store.buildTrainerParams())
+        try reference.trainerTransport(0)
+        store.toggleTrainerPlayback()
+        XCTAssertEqual(store.demoDisplayIndex(count: 4), 0)
+        var out = [Float](repeating: 0, count: 2048)
+        for _ in 0..<200 {
+            _ = try reference.processSynthOnly(synthOut: &out)
+            _ = try engine.processSynthOnly(synthOut: &out)
+            if engine.readTrainerFrame().activeChordSlot == 1 { break }
+        }
+        let held = engine.readTrainerFrame()
+        XCTAssertEqual(held.activeChordSlot, 1)
+        store.observeLiveTrainerFrame(held, now: Date())
+        store.toggleDemoPause()
+        XCTAssertTrue(store.demoPaused)
+        XCTAssertNil(store.trainerSessionStartedAt)
+        XCTAssertEqual(store.demoDisplayIndex(count: 4), 1)
+        store.previewDemoChord(at: 3)
+        for _ in 0..<200 { _ = try engine.processSynthOnly(synthOut: &out) }
+        XCTAssertEqual(engine.readTrainerFrame().activeChordSlot, 1)
+        XCTAssertEqual(store.demoDisplayIndex(count: 4), 3)
+        store.toggleDemoPause()
+        XCTAssertFalse(store.demoPaused)
+        XCTAssertEqual(store.demoDisplayIndex(count: 4), 1)
+        var visited = Set<Int>()
+        for _ in 0..<320 {
+            _ = try reference.processSynthOnly(synthOut: &out)
+            _ = try engine.processSynthOnly(synthOut: &out)
+            let live = engine.readTrainerFrame()
+            let expected = reference.readTrainerFrame()
+            XCTAssertEqual(live.activeStep, expected.activeStep)
+            XCTAssertEqual(live.activeChordSlot, expected.activeChordSlot)
+            XCTAssertEqual(live.practiceBar, expected.practiceBar)
+            visited.insert(live.activeChordSlot)
+        }
+        XCTAssertEqual(visited, [0, 1, 2, 3])
+        store.previewDemoChord(at: 2)
+        XCTAssertTrue(store.demoPaused)
+        XCTAssertEqual(store.demoDisplayIndex(count: 4), 2)
+        store.stopTrainerPlayback()
+        XCTAssertFalse(store.demoPaused)
+        XCTAssertEqual(store.demoDisplayIndex(count: 4), 0)
+    }
+
     func testLiveChordSurvivesOtherPolls() throws {
         for mode in [TrainerStudioMode.demo, .chordDrill] {
             let engine = try TonusEngineHandle()

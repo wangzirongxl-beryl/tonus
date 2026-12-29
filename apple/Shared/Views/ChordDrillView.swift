@@ -681,6 +681,7 @@ struct PracticeChordPreviews: View {
     let store: TonusStore
     let slots: [TrainerSlotDisplay]
     let upcoming: [Int]
+    var onSelect: ((Int) -> Void)? = nil
 
     // Match the sequencer's cyclic order, including during count-in and live slot edits.
     static func upcomingIndices(count: Int, active: Int) -> [Int] {
@@ -713,10 +714,11 @@ struct PracticeChordPreviews: View {
         }
     }
 
+    @ViewBuilder
     private func previewCard(_ slot: TrainerSlotDisplay, index: Int, isNext: Bool) -> some View {
         let label = "\(index + 1) · \(slot.symbol)"
         let next = store.t("practice", "nextChord", fallback: "Next")
-        return VStack(spacing: TonusMetrics.spaceXS) {
+        let card = VStack(spacing: TonusMetrics.spaceXS) {
             Text(verbatim: isNext ? "\(next): \(label)" : label)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(isNext ? store.palette.accentBright : Color.secondary)
@@ -736,6 +738,15 @@ struct PracticeChordPreviews: View {
             RoundedRectangle(cornerRadius: TonusMetrics.radiusMD, style: .continuous)
                 .fill(isNext ? store.palette.accentSoft : Color.primary.opacity(TonusMetrics.opacitySubtle * 0.35))
         )
+        if let onSelect {
+            Button { onSelect(index) } label: {
+                card.contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(verbatim: label))
+        } else {
+            card
+        }
     }
 }
 
