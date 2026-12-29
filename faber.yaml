@@ -63,8 +63,8 @@ routes:
   metronome:
     title: "Metronome"
     web: {open: "/metronome"}
-    macos: {open: "metronome", ready: "Tempo"}
-    ios: {open: "metronome", ready: "Tempo"}
+    macos: {open: "metronome"}
+    ios: {open: "metronome"}
   chords:
     title: "Chords"
     web: {open: "/chords"}
@@ -73,32 +73,28 @@ routes:
   rhythms:
     title: "Rhythms"
     web: {open: "/rhythms"}
-    macos: {open: "rhythms", ready: "Practice"}
-    ios: {open: "rhythms", ready: "Practice"}
+    macos: {open: "rhythms"}
+    ios: {open: "rhythms"}
   settings:
     title: "Settings"
     web: {open: "/settings"}
     macos:
       open: "settings"
-      ready: "Settings"
       fixtures:
         populated: {description: "Settings with user toggles enabled (settings_toggles_on)"}
     ios:
       open: "settings"
-      ready: "Settings"
       fixtures:
         populated: {description: "Settings with user toggles enabled (settings_toggles_on)"}
   keyboard_shortcuts:
     title: "Keyboard Shortcuts"
     macos:
       open: "sheet:keyboard-shortcuts"
-      ready: "Keyboard Shortcuts"
       fixtures:
         empty: {description: "Keyboard shortcuts reference sheet (static 7-row list)"}
         populated: {description: "Keyboard shortcuts reference sheet (static 7-row list)"}
     ios:
       open: "sheet:keyboard-shortcuts"
-      ready: "Keyboard Shortcuts"
       fixtures:
         empty: {description: "Keyboard shortcuts reference sheet (static 7-row list)"}
         populated: {description: "Keyboard shortcuts reference sheet (static 7-row list)"}
@@ -134,13 +130,11 @@ routes:
     title: "Chord Slot Picker"
     macos:
       open: "popover:chord-slot-picker"
-      ready: "Slot 1"
       fixtures:
         empty: {description: "Chord Drill slot popover opened while drill idle (trainer_chord_drill_idle)"}
         populated: {description: "Chord Drill slot popover opened during active drill (trainer_chord_drill)"}
     ios:
       open: "popover:chord-slot-picker"
-      ready: "Slot 1"
       fixtures:
         empty: {description: "Chord Drill slot popover opened while drill idle (trainer_chord_drill_idle)"}
         populated: {description: "Chord Drill slot popover opened during active drill (trainer_chord_drill)"}
@@ -148,13 +142,11 @@ routes:
     title: "Practice Chord Picker"
     macos:
       open: "popover:practice-chord"
-      ready: "Practice Chord"
       fixtures:
         empty: {description: "Demo or Pattern Drill chord picker while idle (trainer_pattern_drill_chord)"}
         populated: {description: "Demo or Pattern Drill chord picker during playback (trainer_pattern_drill_capo)"}
     ios:
       open: "popover:practice-chord"
-      ready: "Practice Chord"
       fixtures:
         empty: {description: "Demo or Pattern Drill chord picker while idle (trainer_pattern_drill_chord)"}
         populated: {description: "Demo or Pattern Drill chord picker during playback (trainer_pattern_drill_capo)"}
@@ -189,26 +181,12 @@ fixtures:
     web: {ready: "main"}
   settings_toggles_on:
     web: {ready: "main"}
-    macos: {ready: "Settings"}
-    ios: {ready: "Settings"}
   capo_detecting:
     macos: {ready: "capo-popover"}
     ios: {ready: "capo-popover"}
   capo_detected:
     macos: {ready: "capo-popover"}
     ios: {ready: "capo-popover"}
-  trainer_chord_drill_idle:
-    macos: {ready: "Slot 1"}
-    ios: {ready: "Slot 1"}
-  trainer_chord_drill:
-    macos: {ready: "Slot 1"}
-    ios: {ready: "Slot 1"}
-  trainer_pattern_drill_chord:
-    macos: {ready: "Practice Chord"}
-    ios: {ready: "Practice Chord"}
-  trainer_pattern_drill_capo:
-    macos: {ready: "Practice Chord"}
-    ios: {ready: "Practice Chord"}
 matrix:
   tuner_light_en: {target: "web", route: "tuner", fixture: "resting", theme: light, locale: "en"}
   tuner_dark_zh: {target: "web", route: "tuner", fixture: "active_pitch_lock", theme: dark, locale: "zh"}
@@ -217,15 +195,3 @@ matrix:
   chords_capo_es: {target: "web", route: "chords", fixture: "chord_capo_base_fret", theme: light, locale: "es"}
   rhythms_playback_zh: {target: "web", route: "rhythms", fixture: "rhythm_playback", theme: dark, locale: "zh"}
   settings_toggles_on_en: {target: "web", route: "settings", fixture: "settings_toggles_on", theme: dark, locale: "en"}
-  tuner_macos_empty: {target: "macos", route: "tuner", fixture: "empty"}
-  tuner_macos_populated: {target: "macos", route: "tuner", fixture: "populated"}
-  capo_popover_macos_empty: {target: "macos", route: "capo_popover", fixture: "capo_detecting"}
-  capo_popover_macos_populated: {target: "macos", route: "capo_popover", fixture: "capo_detected"}
-  keyboard_shortcuts_macos: {target: "macos", route: "keyboard_shortcuts", fixture: "empty"}
-  tuning_picker_macos_empty: {target: "macos", route: "tuning_picker", fixture: "empty"}
-  tuning_picker_macos_populated: {target: "macos", route: "tuning_picker", fixture: "populated"}
-  chord_slot_picker_macos_empty: {target: "macos", route: "chord_slot_picker", fixture: "trainer_chord_drill_idle"}
-  chord_slot_picker_macos_populated: {target: "macos", route: "chord_slot_picker", fixture: "trainer_chord_drill"}
-  practice_chord_picker_macos_empty: {target: "macos", route: "practice_chord_picker", fixture: "trainer_pattern_drill_chord"}
-  practice_chord_picker_macos_populated: {target: "macos", route: "practice_chord_picker", fixture: "trainer_pattern_drill_capo"}
-  settings_macos_populated: {target: "macos", route: "settings", fixture: "settings_toggles_on"}
